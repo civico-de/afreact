@@ -145,11 +145,21 @@ function uiTab(node: ElementNode, index: number, context: ExpressionContext): Ta
 }
 
 /** The tabs of a tab set, in layout order. */
-export function tabsOf(tabset: ElementNode, context: ExpressionContext): Tab[] {
+export function tabsOf(
+  tabset: ElementNode,
+  context: ExpressionContext,
+  hiddenIndices?: ReadonlySet<number>,
+): Tab[] {
   const make = tabset["#tag"] === "af-tabset" ? afTab : uiTab;
-  return (tabset["#children"] ?? [])
-    .filter((child) => isTabOf(tabset, child))
-    .map((child, index) => make(child, index, context));
+  const tabs: Tab[] = [];
+  let tabIndex = 0;
+  for (const [childIndex, child] of (tabset["#children"] ?? []).entries()) {
+    if (!isTabOf(tabset, child)) continue;
+    const index = tabIndex++;
+    if (hiddenIndices?.has(childIndex)) continue;
+    tabs.push(make(child, index, context));
+  }
+  return tabs;
 }
 
 /** afTabset's first tab: the first candidate naming a tab (URL, selected-tab, remembered), else the first tab. */

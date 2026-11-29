@@ -34,21 +34,28 @@ class GetForm extends AbstractAction {
     // Afform.get with permission checks drops forms the user may not open.
     $afform = Afform::get($this->getCheckPermissions())
       ->addWhere('name', '=', $this->name)
-      ->addSelect('name', 'title', 'type', 'autosave_draft', 'module_name')
+      ->addSelect('type', 'module_name', ...Afforms::META_FIELDS)
       ->execute()
       ->first();
     if ($afform === NULL) {
       throw new UnauthorizedException(E::ts('Form "%1" does not exist or you may not open it.', [1 => $this->name]));
     }
-    // Unset on forms saved before the option existed.
-    $afform['autosave_draft'] = !empty($afform['autosave_draft']);
+    $meta = Afforms::metaFrom($this->name, $afform);
     $module = Afforms::field($afform, 'module_name');
-    $afform['strings'] = Afforms::cached("strings_{$module}", static fn (): array => Afforms::translatedStrings(
+    $strings = Afforms::cached("strings_{$module}", static fn (): array => Afforms::translatedStrings(
       $module,
     ));
-    $afform['layout'] = self::layout($module, $afform['strings']);
-    $afform['meta'] = Afforms::meta($this->name);
-    $result[] = $afform;
+    $result[] = [
+      'name' => Afforms::field($afform, 'name'),
+      'title' => $afform['title'] ?? NULL,
+      'type' => Afforms::field($afform, 'type'),
+      // Unset on forms saved before the option existed.
+      'autosave_draft' => !empty($afform['autosave_draft']),
+      'module_name' => $module,
+      'strings' => $strings,
+      'layout' => self::layout($module, $strings),
+      'meta' => $meta,
+    ];
   }
 
   /**

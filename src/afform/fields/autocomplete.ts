@@ -1,4 +1,4 @@
-import { api4 } from "../../api/civi";
+import { api4, isRecord } from "../../api/civi";
 import type { FieldDefn } from "../types";
 import type { FieldEnv } from "./env";
 
@@ -203,8 +203,4 @@ export function createdId(data: unknown): string | number | undefined {
     if ((typeof value === "number" || typeof value === "string") && value) id = value;
   }
   return id;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

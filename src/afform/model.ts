@@ -1,3 +1,4 @@
+import { isRecord } from "../api/civi";
 import { splitHash } from "../url/hash";
 import type { ElementNode, EntityItem, FormData, LayoutNode, Scope, Values } from "./types";
 import { isElement, isFieldDefn } from "./types";
@@ -16,9 +17,6 @@ export interface EntityDeclaration {
   data: Values;
   actions: Record<string, unknown>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The form's af-entity declarations by name; afEntity defaults the actions to create and update. */
 export function entityDeclarations(layout: LayoutNode[]): Record<string, EntityDeclaration> {

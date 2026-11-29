@@ -39,10 +39,7 @@ final class AdminSettings {
     if (isset($modules['afGuiEditor'])) {
       // The canvas renders core's af-gui-* markup, styled by the editor module's stylesheet.
       \Civi::resources()->addStyleFile('org.civicrm.afform_admin', 'ang/afGuiEditor.css');
-      $vars['attributeTypes'] = Afforms::cached(
-        'attributeTypes',
-        static fn (): array => (new AttributeSchema())->attributeTypes(),
-      );
+      $vars['attributeTypes'] = AttributeSchema::cached();
     }
     \Civi::resources()->addVars('afreactAdmin', $vars);
   }

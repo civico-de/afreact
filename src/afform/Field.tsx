@@ -11,7 +11,7 @@ import { Location } from "./fields/Location";
 import { Range } from "./fields/Range";
 import { RichTextEditor } from "./fields/RichTextEditor";
 import { RANGE_TYPES, SearchRange } from "./fields/SearchRange";
-import type { FieldDefn, FieldOption } from "./types";
+import { fieldLabel, type FieldDefn, type FieldOption } from "./types";
 import { Markup } from "./Markup";
 import { Unsupported } from "./Unsupported";
 import { fromLocalDateTime, showsTime, toLocalDateTime } from "./fields/dateTime";
@@ -48,7 +48,7 @@ function emptied(required: boolean, numeric: boolean): string | null | undefined
  * ngModel trims typed text, while the control keeps the raw text so "John Smith" survives typing.
  * Text the model no longer matches (a reset, a prefill, a token default) replaces the shown text.
  */
-function useTrimmedText(
+export function useTrimmedText(
   enabled: boolean,
   value: unknown,
   required: boolean,
@@ -98,12 +98,15 @@ export const INPUT_TYPES: ReadonlySet<string> = new Set([
   "CheckoutBlock",
 ]);
 
-function noteLabel(defn: FieldDefn): string {
-  return defn.label === false ? defn.name : (defn.label ?? defn.name);
+export function inputTypeNote(defn: FieldDefn): string {
+  return `field type ${defn.input_type} (${fieldLabel(defn)})`;
 }
 
-export function inputTypeNote(defn: FieldDefn): string {
-  return `field type ${defn.input_type} (${noteLabel(defn)})`;
+function normalizeBoolean(defn: FieldDefn, value: unknown): unknown {
+  if (defn.data_type !== "Boolean") return value;
+  if (value === 1 || value === "1" || value === "true") return true;
+  if (value === 0 || value === "0" || value === "false") return false;
+  return value;
 }
 
 /** The template core registers for an input type; CheckoutBlock's comes from civi_contribute. */
@@ -116,7 +119,7 @@ function ownTemplate(type: string): string {
 /** afField ng-includes defn.template; one other than the input type's own is Angular markup. */
 export function templateNote(defn: FieldDefn): string | null {
   if (defn.template === undefined || defn.template === ownTemplate(defn.input_type)) return null;
-  return `field template ${String(defn.template)} (${noteLabel(defn)})`;
+  return `field template ${String(defn.template)} (${fieldLabel(defn)})`;
 }
 
 /** The classes afField adds to its element: af-field-type-<kebab input type>, plus -multiple. */
@@ -314,7 +317,6 @@ export function Field({ defn, value, onChange, disabled, operator }: FieldProps)
     }
     switch (defn.input_type) {
       case "TextArea": {
-        const text = textValue(value);
         const countId = `${id}-count`;
         return (
           <>
@@ -333,7 +335,7 @@ export function Field({ defn, value, onChange, disabled, operator }: FieldProps)
               {...trimmed}
             />
             {!!attrs.maxlength && (
-              <CharacterCount id={countId} length={text.length} max={attrs.maxlength} />
+              <CharacterCount id={countId} length={trimmed.value.length} max={attrs.maxlength} />
             )}
           </>
         );
@@ -443,15 +445,7 @@ export function Field({ defn, value, onChange, disabled, operator }: FieldProps)
                   className="form-control"
                   title={ts("Select Value")}
                   aria-label={named(ts("Select Value"))}
-                  value={textValue(
-                    defn.data_type === "Boolean"
-                      ? value === 1 || value === "1" || value === "true"
-                        ? true
-                        : value === 0 || value === "0" || value === "false"
-                          ? false
-                          : value
-                      : value,
-                  )}
+                  value={textValue(normalizeBoolean(defn, value))}
                   onChange={(event) => {
                     onChange(
                       // deviation:boolean-select-cleared-null
@@ -648,14 +642,7 @@ function RadioGroup({ defn, value, onChange, disabled, labelId, helpId, invalid 
       >
         {fieldOptions(defn).map((option) => {
           const id = `${name}-${String(option.id)}`;
-          const normalized =
-            defn.data_type === "Boolean"
-              ? value === 1 || value === "1" || value === "true"
-                ? true
-                : value === 0 || value === "0" || value === "false"
-                  ? false
-                  : value
-              : value;
+          const normalized = normalizeBoolean(defn, value);
           const checked = String(normalized) === String(option.id) && hasValue(normalized);
           return (
             <label

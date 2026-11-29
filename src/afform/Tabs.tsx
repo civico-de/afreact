@@ -65,6 +65,8 @@ export interface TabsetProps {
   element: (node: ElementNode, children: ReactNode) => ReactNode;
   /** The page navigation's submit button inside af-form; undefined elsewhere, as afFormCtrl. */
   submit?: { shown: boolean; disabled: boolean };
+  /** Child indices whose af-if / afreact-if evaluated false, skipped without shifting later keys/names. */
+  hiddenIndices?: ReadonlySet<number>;
 }
 
 type Counts = Record<string, number>;
@@ -270,16 +272,30 @@ function PageNav({ node, names, selected, select, panelIds, submit }: PageNavPro
   );
 }
 
-/** Each child's place among the tabs, undefined for a child that is no tab. */
-function tabPositions(node: ElementNode, children: LayoutNode[]): (number | undefined)[] {
+/** Each child's place among the visible tabs, undefined for a hidden child or one that is no tab. */
+function tabPositions(
+  node: ElementNode,
+  children: LayoutNode[],
+  hiddenIndices?: ReadonlySet<number>,
+): (number | undefined)[] {
   let position = 0;
-  return children.map((child) => (isTabOf(node, child) ? position++ : undefined));
+  return children.map((child, childIndex) =>
+    !hiddenIndices?.has(childIndex) && isTabOf(node, child) ? position++ : undefined,
+  );
 }
 
 /** af-tabset or a crm-ui-tab-set element, by the tag of `node`. */
-export function Tabset({ node, formName, expressions, nodes, element, submit }: TabsetProps) {
+export function Tabset({
+  node,
+  formName,
+  expressions,
+  nodes,
+  element,
+  submit,
+  hiddenIndices,
+}: TabsetProps) {
   const ui = node["#tag"] !== "af-tabset";
-  const tabs = tabsOf(node, expressions);
+  const tabs = tabsOf(node, expressions, hiddenIndices);
   const names = tabs.map((tab) => tab.name);
   const { selected, select, shown } = useSelection(names, node, formName);
   const [counts, setCounts] = useState<Counts>({});
@@ -347,8 +363,9 @@ export function Tabset({ node, formName, expressions, nodes, element, submit }: 
   });
 
   const children = node["#children"] ?? [];
-  const positions = tabPositions(node, children);
+  const positions = tabPositions(node, children, hiddenIndices);
   const panels = children.map((child, key) => {
+    if (hiddenIndices?.has(key)) return null;
     const index = positions[key];
     if (index === undefined) return <Fragment key={key}>{nodes([child])}</Fragment>;
     const tab = tabs[index];

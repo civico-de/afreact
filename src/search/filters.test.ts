@@ -303,4 +303,17 @@ describe("Location filters", () => {
     });
     expect(state.values).toEqual({ "address_primary.proximity": near });
   });
+
+  it("does not turn null or empty values into 0 for Number or 'null' for non-Number ranges", () => {
+    const age = field("age", { input_type: "Number", data_type: "Integer" });
+    const created = field("created_date", {
+      input_type: "Date",
+      data_type: "Timestamp",
+      search_range: true,
+    });
+    expect(assignValue(empty, age, null).values.age).toBeNull();
+    expect(assignValue(empty, age, "").values.age).toBe("");
+    expect(assignValue(empty, created, null).values.created_date).toEqual({});
+    expect(assignValue(empty, created, "").values.created_date).toEqual({});
+  });
 });

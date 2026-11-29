@@ -9,6 +9,7 @@ import {
   islandModule,
   loadAngular,
 } from "../../angular/island";
+import { isRecord } from "../../api/civi";
 import { useDebugFacts } from "../../debug/debug";
 import { FormContext, type FormState } from "../Layout";
 import type { Values } from "../types";
@@ -34,9 +35,6 @@ interface CheckoutIslandProps {
   /** Told when the island starts loading, is up, or failed. */
   onPhase: (phase: "loading" | "ready" | "failed") => void;
 }
-
-const isRecord = (value: unknown): value is Values =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 interface Live {
   props: CheckoutIslandProps;

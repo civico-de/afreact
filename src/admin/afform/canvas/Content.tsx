@@ -326,15 +326,17 @@ export function RichTextInput({
     const enabled = () => element.input.classList.contains("crm-wysiwyg-enabled");
     let pending = false;
     let parked = false;
-    const close = () => {
-      element.closeEditor();
-      element.remove();
-    };
-    new MutationObserver(() => {
+    const observer = new MutationObserver(() => {
       if (!enabled()) return;
       pending = false;
       if (parked) close();
-    }).observe(element.input, { attributeFilter: ["class"] });
+    });
+    const close = () => {
+      observer.disconnect();
+      element.closeEditor();
+      element.remove();
+    };
+    observer.observe(element.input, { attributeFilter: ["class"] });
     const onOpen = (event: Event) => {
       if (event.target === element && !enabled()) pending = true;
     };

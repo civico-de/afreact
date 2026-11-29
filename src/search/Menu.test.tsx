@@ -141,6 +141,26 @@ describe("Menu", () => {
     expect(isPopoverOpen(list)).toBe(false);
   });
 
+  it("ignores clicks on disabled items and keeps the menu open", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <Menu
+        buttonClass="btn"
+        label="Actions"
+        links={links}
+        alignRight={false}
+        isDisabled={(link) => link.text === "Edit"}
+        onLinkClick={onLinkClick}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Actions" });
+    const list = screen.getByRole("menu", { hidden: true });
+    await userEvent.click(button);
+    await userEvent.click(item("Edit"));
+    expect(onLinkClick).not.toHaveBeenCalled();
+    expect(isPopoverOpen(list)).toBe(true);
+  });
+
   it("aligns the menu right when asked", () => {
     render(<Menu buttonClass="btn" label="Add" links={links} alignRight />);
     expect(screen.getByRole("menu", { hidden: true })).toHaveClass("dropdown-menu-right");

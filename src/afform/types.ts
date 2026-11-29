@@ -133,6 +133,10 @@ export function isFieldDefn(value: unknown): value is FieldDefn {
   );
 }
 
+export function fieldLabel(defn: FieldDefn): string {
+  return defn.label === false ? defn.name : (defn.label ?? defn.name);
+}
+
 export function isElement(node: LayoutNode): node is ElementNode {
   return "#tag" in node;
 }

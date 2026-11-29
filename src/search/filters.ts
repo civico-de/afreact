@@ -60,7 +60,8 @@ function correctValueType(value: unknown, dataType: string): unknown {
     return Object.fromEntries(
       Object.entries(value).map(([key, item]) => [key, correctValueType(item, dataType)]),
     );
-  if (dataType === "Integer" || dataType === "Float") return Number(value);
+  if (dataType === "Integer" || dataType === "Float")
+    return value === "" || value === undefined ? value : Number(value);
   if (dataType === "Boolean") return value === true || value === 1 || value === "1";
   return value;
 }
@@ -132,17 +133,22 @@ export function convertValue(defn: FieldDefn, raw: unknown, context: ValueContex
     );
   }
   const bounds = (text: string) => text.split("-");
+  const empty = value === null || value === undefined || value === "";
   if (isNumberRange) {
-    if (!isPlainObject(value)) value = numberRange(String(value));
+    if (!isPlainObject(value)) value = empty ? {} : numberRange(String(value));
   } else if (defn.input_type === "Number") {
-    value = Number(value);
+    if (!empty && typeof value !== "object") value = Number(value);
   } else if (
     defn.search_range &&
     !isPlainObject(value) &&
     !(Array.isArray(defn.options) && defn.options.some((option) => option.id === value))
   ) {
-    const [low = "", high = ""] = bounds(String(value));
-    value = { ">=": low, "<=": high };
+    if (empty) {
+      value = {};
+    } else {
+      const [low = "", high = ""] = bounds(String(value));
+      value = { ">=": low, "<=": high };
+    }
   }
   return value;
 }

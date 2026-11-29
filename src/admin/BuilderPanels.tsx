@@ -2,8 +2,10 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { loadPluginElement } from "../search/ElementDisplay";
 import { adminVars } from "./vars";
 
+const EMPTY: string[] = [];
+
 /** The panel elements other extensions name for this builder page, in their order. */
-export const builderPanels = () => adminVars().panels ?? [];
+export const builderPanels = () => adminVars().panels ?? EMPTY;
 
 const plugins = (root: ParentNode) => [...root.querySelectorAll("[data-afreact-plugin]")];
 
@@ -139,6 +141,7 @@ export function BuilderPanels({
   });
 
   useEffect(() => {
+    let live = true;
     const created = tags.map((tag) => {
       const element = document.createElement(tag);
       element.setAttribute("data-afreact-plugin", "");
@@ -152,6 +155,7 @@ export function BuilderPanels({
       const panel = { element, alert, defined: false };
       loadPluginElement(tag).then(
         () => {
+          if (!live) return;
           // A constructor that threw during the upgrade leaves a plain element behind.
           if (!(element instanceof (customElements.get(tag) ?? HTMLElement))) {
             fail(panel, ts("The element %1 could not be created.", { 1: tag }));
@@ -161,6 +165,7 @@ export function BuilderPanels({
           apply(panel);
         },
         (error: unknown) => {
+          if (!live) return;
           fail(panel, error instanceof Error ? error.message : String(error));
         },
       );
@@ -169,6 +174,7 @@ export function BuilderPanels({
     panels.current = created;
     host.current?.append(...created.flatMap((panel) => [panel.element, panel.alert]));
     return () => {
+      live = false;
       panels.current = [];
       for (const panel of created) {
         panel.element.remove();

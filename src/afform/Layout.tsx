@@ -251,37 +251,62 @@ function FormNode({ node }: { node: ElementNode }) {
 
 function TabsetNode({ node }: { node: ElementNode }) {
   const hidden = useContext(HiddenContext);
+  const scope = useContext(ScopeContext);
   const form = useForm();
-  const { formName, expressions, showSubmitButton, submitDisabled, draft } = form;
-  if (hidden !== null) return <Nodes nodes={node["#children"] ?? []} />;
-  // Filter out tabs whose af-if / afreact-if evaluates false, and render their fields under HiddenContext.
+  const { formName, expressions, showSubmitButton, submitDisabled, draft, update, joinOffsets, routeParams } = form;
+  const [detached] = useState(() => document.createElement("div"));
+  const previouslyHidden = useRef<Set<number> | null>(null);
   const rawChildren = node["#children"] ?? [];
+  const hiddenIndices = new Set<number>();
   const hiddenTabs: LayoutNode[] = [];
-  const visibleChildren = rawChildren.filter((child) => {
-    if (!isElement(child)) return true;
-    const result = conditionResult(child, form, "af-if");
-    if (result && "value" in result && !result.value) {
-      hiddenTabs.push(...(child["#children"] ?? []));
-      return false;
+  const errors: string[] = [];
+  if (hidden === null) {
+    for (const [index, child] of rawChildren.entries()) {
+      if (!isElement(child)) continue;
+      const result = visibility(child, form.data, scope);
+      if ("error" in result) {
+        errors.push(result.error);
+        hiddenIndices.add(index);
+      } else if (!result.value) {
+        hiddenIndices.add(index);
+        hiddenTabs.push(...(child["#children"] ?? []));
+      }
     }
-    return true;
-  });
-  const visibleNode = hiddenTabs.length > 0 ? { ...node, "#children": visibleChildren } : node;
+  }
+  const hiddenKey = [...hiddenIndices].join(",");
+  useEffect(() => {
+    if (hidden !== null) return;
+    const prev = previouslyHidden.current;
+    if (prev !== null) {
+      const revealed = rawChildren.filter((_, index) => prev.has(index) && !hiddenIndices.has(index));
+      if (revealed.length > 0) {
+        update((current) => initialiseNodes(revealed, current, scope, joinOffsets, routeParams));
+      }
+    }
+    previouslyHidden.current = new Set(hiddenIndices);
+  }, [hidden, hiddenKey, rawChildren, update, scope, joinOffsets, routeParams]);
+  if (hidden !== null) return <Nodes nodes={rawChildren} />;
   // The draft handlers exist on a layout with an af-form, whose afFormCtrl shows the button.
   const submit = draft ? { shown: showSubmitButton, disabled: submitDisabled } : undefined;
   return (
     <>
+      {errors.map((error) => (
+        <Unsupported key={error} what={error} />
+      ))}
       <Tabset
-        node={visibleNode}
+        node={node}
         {...{ formName, expressions, submit }}
+        hiddenIndices={hiddenIndices.size > 0 ? hiddenIndices : undefined}
         nodes={(nodes) => <Nodes nodes={nodes} />}
         element={(outer, children) => <Element node={outer}>{children}</Element>}
       />
-      {hiddenTabs.length > 0 && (
-        <HiddenContext.Provider value={form.data}>
-          <Nodes nodes={hiddenTabs} />
-        </HiddenContext.Provider>
-      )}
+      {hiddenTabs.length > 0 &&
+        createPortal(
+          <HiddenContext.Provider value={form.data}>
+            <Nodes nodes={hiddenTabs} />
+          </HiddenContext.Provider>,
+          detached,
+        )}
     </>
   );
 }

@@ -15,7 +15,7 @@ import {
 } from "../expr";
 import { formatValue, inputKind } from "../condition";
 import type { EntityLink, SchemaField, SearchAdminMetadata } from "../meta";
-import { md5 } from "./md5";
+export { createSqlName } from "../sqlName";
 
 /**
  * crmSearchAdminDisplay and the display type editors as functions over a copy of the display:
@@ -963,14 +963,6 @@ export function initAutocomplete(ctx: DisplayContext, draft: Draft): void {
 }
 
 // searchAdminDisplayEntity
-
-/** Core's preview of the SQL column name the server derives from a column key. */
-export function createSqlName(key: string): string {
-  const name = key.split(":")[0] ?? "";
-  return name.length <= 58
-    ? window.CRM.utils.munge(name, "_")
-    : window.CRM.utils.munge(name, "_", 42) + md5(name).substring(0, 16);
-}
 
 // Latin-1 letters that fold to more than one ASCII letter, as in core's js/Common.js.
 const DEBURRED: Record<string, string> = {

@@ -39,8 +39,7 @@ final class EmbeddedDisplay {
         ->execute()
         ->first()
       : SearchDisplay::getDefault(FALSE)->setSavedSearch($search)->addSelect('label')->execute()->first();
-    $label = is_array($found) ? $found['label'] ?? NULL : NULL;
-    return is_string($label) ? $label : '';
+    return Record::string($found, 'label') ?? '';
   }
 
 }

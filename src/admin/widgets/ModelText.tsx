@@ -37,9 +37,11 @@ export function ModelText({
   multiline?: boolean;
   rows?: number;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ text: string; at: string } | null>(null);
   const parse = (text: string) => (trim ? text.trim() : text);
-  const pending = draft !== null && parse(draft) !== value;
+  const activeDraft =
+    draft && (draft.at === value || (live && parse(draft.text) === value)) ? draft.text : null;
+  const pending = activeDraft !== null && parse(activeDraft) !== value;
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (pending) event.preventDefault();
@@ -51,14 +53,15 @@ export function ModelText({
   }, [pending]);
   const bound = {
     ...attributes,
-    value: draft ?? value,
+    value: activeDraft ?? value,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const text = event.target.value;
-      setDraft(text);
-      if (live && parse(text) !== value) onChange(parse(text));
+      const parsed = parse(text);
+      setDraft({ text, at: value });
+      if (live && parsed !== value) onChange(parsed);
     },
     onBlur: () => {
-      if (pending) onChange(parse(draft));
+      if (pending) onChange(parse(activeDraft));
       setDraft(null);
     },
   };

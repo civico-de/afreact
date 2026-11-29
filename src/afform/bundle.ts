@@ -112,7 +112,7 @@ function singleQuoteToJson(js: string): string | null {
 export function rawProps(js: string): [string | number, string][] {
   const chars = Array.from(js.slice(1));
   const isObject = js[0] === "{";
-  const end = js.length - 2;
+  const end = chars.length - 1;
   const open: Record<string, number> = { "{": 0, "(": 0, "[": 0, "?": 0 };
   const result: [string | number, string][] = [];
   let key: string | number | null = isObject ? null : 0;

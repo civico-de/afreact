@@ -15,6 +15,7 @@ interface WidgetOptions {
 interface CaptchaApi<Id> {
   render: (container: HTMLElement, options: WidgetOptions) => Id;
   reset: (widget: Id) => void;
+  remove?: (widget: Id) => void;
 }
 
 interface Grecaptcha extends CaptchaApi<number> {
@@ -31,14 +32,23 @@ declare global {
 const RECAPTCHA_API = "https://www.google.com/recaptcha/api.js?render=explicit";
 const TURNSTILE_API = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
-/** Renders a widget into its box and returns what resets it. */
-type RenderWidget = (box: HTMLElement, options: WidgetOptions) => () => void;
+/** Renders a widget into its box and returns handles to reset and tear it down. */
+type RenderWidget = (
+  box: HTMLElement,
+  options: WidgetOptions,
+) => { reset: () => void; destroy: () => void };
 
 function renderer<Id>(api: CaptchaApi<Id>): RenderWidget {
   return (box, options) => {
     const id = api.render(box, options);
-    return () => {
-      api.reset(id);
+    return {
+      reset: () => {
+        api.reset(id);
+      },
+      destroy: () => {
+        api.remove?.(id);
+        box.replaceChildren();
+      },
     };
   };
 }
@@ -153,10 +163,12 @@ function Widget({ className, load, respond, failures, sitekey, theme }: WidgetPr
 
   useEffect(() => {
     let live = true;
+    let destroy: (() => void) | null = null;
+    setError(null);
     load().then(
       (render) => {
         if (!live || !box.current) return;
-        reset.current = render(box.current, {
+        const handle = render(box.current, {
           sitekey,
           theme,
           callback: respond,
@@ -164,6 +176,8 @@ function Widget({ className, load, respond, failures, sitekey, theme }: WidgetPr
             respond(null);
           },
         });
+        reset.current = handle.reset;
+        destroy = handle.destroy;
       },
       (failure: unknown) => {
         if (live) setError(failure instanceof Error ? failure.message : String(failure));
@@ -172,6 +186,7 @@ function Widget({ className, load, respond, failures, sitekey, theme }: WidgetPr
     return () => {
       live = false;
       reset.current = null;
+      destroy?.();
       respond(null);
     };
   }, [load, respond, sitekey, theme]);

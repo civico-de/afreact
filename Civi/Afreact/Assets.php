@@ -7,7 +7,6 @@ namespace Civi\Afreact;
 use Civi\Api4\Afform;
 use Civi\Api4\Afreact;
 use Civi\API\Exception\UnauthorizedException;
-use Civi\Core\AssetBuilder;
 use CRM_Afreact_ExtensionUtil as E;
 
 /**
@@ -40,7 +39,10 @@ final class Assets {
     // Fixed file names: CiviCRM's resource cache code busts browser caches after flushes and upgrades.
     \Civi::resources()
       ->addModuleFile(E::LONG_NAME, 'dist/afreact.js')
-      ->addMarkup(self::preloads(), ['region' => 'html-header'])
+      ->addMarkup(\Civi::$statics[self::class . '::preloads'] ??= self::preloads(), [
+        'name' => 'afreact-preloads',
+        'region' => 'html-header',
+      ])
       ->addStyleFile(E::LONG_NAME, 'dist/afreact.css')
       // The styles core's Angular modules bring for the markup the elements share with them.
       ->addStyleFile('civicrm', 'ang/crmUI.css')
@@ -131,37 +133,36 @@ final class Assets {
    */
   private static function bundle(array $names): array {
     $forms = [];
-    $records = Afform::get()
-      ->addSelect('name', 'module_name', 'title', 'type', 'autosave_draft')
-      ->addWhere('name', 'IN', $names)
-      ->execute();
-    foreach ($records as $form) {
-      $forms[Afforms::field($form, 'name')] = [
-        'module' => Afforms::field($form, 'module_name'),
-        // Afform titles are optional.
-        'title' => is_array($form) && is_string($form['title'] ?? NULL) ? $form['title'] : NULL,
-        'type' => Afforms::field($form, 'type'),
-        'autosave_draft' => is_array($form) && !empty($form['autosave_draft']),
-        'meta' => Afforms::meta(Afforms::field($form, 'name')),
-      ];
+    if ($names !== []) {
+      $records = Afform::get()
+        ->addSelect('module_name', 'type', ...Afforms::META_FIELDS)
+        ->addWhere('name', 'IN', $names)
+        ->execute();
+      foreach ($records as $form) {
+        $name = Afforms::field($form, 'name');
+        $forms[$name] = [
+          'module' => Afforms::field($form, 'module_name'),
+          // Afform titles are optional.
+          'title' => Record::string($form, 'title'),
+          'type' => Afforms::field($form, 'type'),
+          'autosave_draft' => is_array($form) && !empty($form['autosave_draft']),
+          'meta' => is_array($form) ? Afforms::metaFrom($name, $form) : Afforms::meta($name),
+        ];
+      }
     }
     $modules = array_column($forms, 'module');
     sort($modules);
     $embedded = Afforms::cached('bundle_' . implode(',', $modules), static fn (): array => Afforms::withBlocks(
       $modules,
     ));
-    $assets = \Civi::service('asset_builder');
-    if (!$assets instanceof AssetBuilder) {
-      throw new \CRM_Core_Exception('The asset builder service is not available.');
-    }
     return [
       // Core reads an empty module list as every module.
       'url' => $embedded
-        ? $assets->getUrl('angular-modules.json', ['modules' => implode(',', array_keys($embedded))])
+        ? Afforms::assetBuilder()->getUrl('angular-modules.json', ['modules' => implode(',', array_keys($embedded))])
         : NULL,
       'forms' => $forms,
       'blocks' => array_flip(array_filter($embedded)),
-      'attributeTypes' => Afforms::cached('attributeTypes', static fn (): array => (new AttributeSchema())->attributeTypes()),
+      'attributeTypes' => AttributeSchema::cached(),
     ];
   }
 

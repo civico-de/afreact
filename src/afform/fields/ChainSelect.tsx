@@ -88,13 +88,13 @@ export function ChainSelect({
   // afField's validateValue() runs when the option ids change, starting from none.
   const ids = new Set(options.map((option) => String(option.id)));
   const key = chained ? `${JSON.stringify(controlValue)}:${[...ids].join(",")}` : "";
-  const [validatedFor, setValidatedFor] = useState("");
+  const validatedFor = useRef("");
   useEffect(() => {
-    if (control === null || !settled || key === validatedFor) return;
-    setValidatedFor(key);
+    if (control === null || !settled || key === validatedFor.current) return;
+    validatedFor.current = key;
     const kept = keepOffered(value, ids);
     if (kept.changed) onChange(kept.value);
-  });
+  }, [control, settled, key, value, onChange]);
 
   const [controlLabel, setControlLabel] = useState<string | null>(null);
   useEffect(() => {

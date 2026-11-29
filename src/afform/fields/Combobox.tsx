@@ -68,7 +68,15 @@ interface Results {
   loading: boolean;
   loadingMore: boolean;
   error: string | null;
+  searchId: number;
 }
+
+let nextSearchId = 0;
+function allocateSearchId(): number {
+  nextSearchId += 1;
+  return nextSearchId;
+}
+const loadingMoreIds = new Set<number>();
 
 const NO_RESULTS: Results = {
   scopeKey: "",
@@ -79,6 +87,7 @@ const NO_RESULTS: Results = {
   loading: false,
   loadingMore: false,
   error: null,
+  searchId: 0,
 };
 
 const classes = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -207,14 +216,16 @@ export function Combobox(props: ComboboxProps) {
   useEffect(() => {
     if (!searching || !isRemote) return undefined;
     let current = true;
+    const id = allocateSearchId();
     const timer = setTimeout(() => {
-      setResults({ ...NO_RESULTS, scopeKey, term, loading: true });
+      setResults({ ...NO_RESULTS, scopeKey, term, loading: true, searchId: id });
       load(term, { searchField: null, searchFields: [], previousIds: [] }).then(
         (page) => {
-          if (current) setResults({ ...NO_RESULTS, scopeKey, term, ...page });
+          if (current) setResults({ ...NO_RESULTS, scopeKey, term, searchId: id, ...page });
         },
         (error: unknown) => {
-          if (current) setResults({ ...NO_RESULTS, scopeKey, term, error: failure(error) });
+          if (current)
+            setResults({ ...NO_RESULTS, scopeKey, term, searchId: id, error: failure(error) });
         },
       );
     }, SEARCH_DELAY_MS);
@@ -225,12 +236,29 @@ export function Combobox(props: ComboboxProps) {
   }, [searching, term, isRemote, scopeKey]);
 
   function loadMore() {
-    const { context, more, loadingMore, term: searched, scopeKey: searchedScope } = results;
-    if (!more || loadingMore || !context || !remote || searchedScope !== scopeKey) return;
+    const {
+      context,
+      more,
+      loadingMore,
+      term: searched,
+      scopeKey: searchedScope,
+      searchId: id,
+    } = results;
+    if (
+      !more ||
+      loadingMore ||
+      loadingMoreIds.has(id) ||
+      !context ||
+      !remote ||
+      searchedScope !== scopeKey
+    )
+      return;
+    loadingMoreIds.add(id);
     setResults({ ...results, loadingMore: true });
     const update = (change: (previous: Results) => Results) => {
+      loadingMoreIds.delete(id);
       setResults((previous) =>
-        previous.term === searched && previous.scopeKey === searchedScope
+        previous.searchId === id && previous.term === searched && previous.scopeKey === searchedScope
           ? change(previous)
           : previous,
       );

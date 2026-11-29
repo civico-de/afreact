@@ -197,7 +197,8 @@ export function useTasks(options: TasksOptions) {
         const ids = new Set(found);
         const keys = [...ids].filter((key) => !run.gone.has(key));
         // deviation:select-all-latest-choice
-        if (pendingAll.current === run) select({ keys, all: keys.length === ids.size });
+        if (pendingAll.current === run)
+          select({ keys, all: keys.length > 0 && keys.length === ids.size });
       })
       .catch((error: unknown) => {
         // deviation:bulk-select-all-error

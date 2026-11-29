@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 namespace Civi\Afreact;
 
-use Civi\Core\AssetBuilder;
-
 /**
  * What core's AngularLoader would add to a page for some Angular modules, as URLs and settings an
  * island loads on demand; AngularJS itself is on every page (CRM_Core_Resources::addCoreResources).
@@ -26,10 +24,7 @@ final class AngularAssets {
       array_push($permissions, ...self::strings($perms, 'permission'));
     }
     \Civi::resources()->addPermissions(array_values(array_unique($permissions)));
-    $assetBuilder = \Civi::service('asset_builder');
-    if (!$assetBuilder instanceof AssetBuilder) {
-      throw new \CRM_Core_Exception('The asset builder service is not available.');
-    }
+    $assetBuilder = Afforms::assetBuilder();
     $params = ['modules' => implode(',', $modules)];
     $settings = self::settings($angular, $modules);
     $settings['angular'] = [

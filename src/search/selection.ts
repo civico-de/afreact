@@ -17,7 +17,8 @@ export function isSelected(selection: Selection, key: Key): boolean {
 
 /** selectPage(): this page's rows, all of them when the page holds every row. */
 export function selectPage(pageKeys: Key[], rowCount: number | null): Selection {
-  return { keys: [...new Set(pageKeys)], all: rowCount !== null && rowCount <= pageKeys.length };
+  const keys = [...new Set(pageKeys)];
+  return { keys, all: keys.length > 0 && rowCount !== null && rowCount <= keys.length };
 }
 
 /** The nearest selected row from `position` in direction `step`, as checkRange(). */

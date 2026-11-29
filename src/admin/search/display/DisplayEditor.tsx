@@ -356,9 +356,12 @@ function Preview({
   display: EditorDisplay | null;
   icon: string | undefined;
 }) {
-  const [shown, setShown] = useState<{ key: string; draft: Draft; display: EditorDisplay } | null>(
-    null,
-  );
+  const [shown, setShown] = useState<{
+    key: string;
+    search: SearchInfo;
+    draft: Draft;
+    display: EditorDisplay;
+  } | null>(null);
   const key = draft && display ? JSON.stringify([search.api_params, display]) : null;
   const stale = !shown || shown.key !== key;
   return (
@@ -369,7 +372,12 @@ function Preview({
         disabled={!stale || !key}
         onClick={() => {
           if (draft && display && key)
-            setShown({ key, draft: structuredClone(draft), display: structuredClone(display) });
+            setShown({
+              key,
+              search: structuredClone(search),
+              draft: structuredClone(draft),
+              display: structuredClone(display),
+            });
         }}
       >
         <i className={`crm-i ${icon ?? ""}`} role="img" aria-hidden="true" />{" "}
@@ -377,12 +385,12 @@ function Preview({
       </button>
       <hr />
       {shown?.draft.type === "autocomplete" && (
-        <AutocompletePreview key={shown.key} search={search} draft={shown.draft} />
+        <AutocompletePreview key={shown.key} search={shown.search} draft={shown.draft} />
       )}
       {shown && shown.draft.type !== "autocomplete" && (
         <PreviewDisplay
           key={shown.key}
-          search={search}
+          search={shown.search}
           draft={shown.draft}
           display={shown.display}
         />

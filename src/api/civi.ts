@@ -147,6 +147,10 @@ export function get<E extends keyof Entities, S extends keyof Entities[E]>(
   return api4<Pick<Entities[E], S>>(entity, "get", params);
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function isApiError(error: unknown): error is ApiError {
   return (
     typeof error === "object" &&

@@ -24,6 +24,7 @@ export function InlineEdit({
   className,
 }: InlineEditProps) {
   const span = useRef<HTMLSpanElement>(null);
+  const cancelled = useRef(false);
   const shown = value || defaultValue;
 
   useLayoutEffect(() => {
@@ -49,11 +50,16 @@ export function InlineEdit({
         } else if (event.key === "Escape") {
           event.preventDefault();
           event.stopPropagation();
+          cancelled.current = true;
           event.currentTarget.textContent = shown;
           event.currentTarget.blur();
         }
       }}
       onBlur={(event) => {
+        if (cancelled.current) {
+          cancelled.current = false;
+          return;
+        }
         let text = event.currentTarget.textContent;
         if (!text) {
           text = defaultValue;

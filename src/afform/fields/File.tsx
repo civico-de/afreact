@@ -1,6 +1,6 @@
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { onButtonKey } from "../../keys";
-import type { FieldDefn } from "../types";
+import { fieldLabel, type FieldDefn } from "../types";
 import { Unsupported } from "../Unsupported";
 import { ItemPathContext, useFieldEnv, useInvalid } from "./env";
 import { isFileInfo, UploadsContext, type PendingUpload } from "./upload";
@@ -15,8 +15,7 @@ interface FileFieldProps {
 }
 
 export function fileOutsideFormNote(defn: FieldDefn): string {
-  const label = defn.label === false ? defn.name : (defn.label ?? defn.name);
-  return `file upload outside a form (${label})`;
+  return `file upload outside a form (${fieldLabel(defn)})`;
 }
 
 /**

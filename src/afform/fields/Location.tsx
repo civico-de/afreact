@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useInvalid } from "./env";
 
 interface LocationProps {
   id: string;
@@ -35,6 +36,7 @@ export function Location({
   describedBy,
   required,
 }: LocationProps) {
+  const invalid = useInvalid(id);
   const unit = window.CRM.vars?.afreact?.distanceUnit;
   const [values, setValues] = useState<LocationValue>(() =>
     isLocation(value) ? value : { distance: null, distance_unit: unit ?? "", address: "" },
@@ -63,7 +65,12 @@ export function Location({
     onChange(complete ? next : null);
   };
   return (
-    <div className="form-inline" role="group" aria-labelledby={labelId}>
+    <div
+      className="form-inline"
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={describedBy}
+    >
       <input
         id={id}
         className="form-control"
@@ -71,6 +78,7 @@ export function Location({
         placeholder={ts("Distance")}
         aria-label={ts("Distance")}
         aria-describedby={describedBy}
+        aria-invalid={invalid}
         disabled={disabled}
         // deviation:required-rich-text-location
         required={required}
@@ -95,6 +103,8 @@ export function Location({
         className="form-control"
         placeholder={ts("Street, City, State, Country")}
         aria-label={ts("Address")}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         disabled={disabled}
         required={required}
         value={address}

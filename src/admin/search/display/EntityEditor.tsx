@@ -54,7 +54,9 @@ export function EntityEditor(props: Editing & { adopt: (change: (draft: Draft) =
   const id = useId();
   const s = draft.settings;
   const tableMode = (s.data_mode ?? "table") === "table";
-  const refresh = useRefreshInfo(draft.name, !!draft.id);
+  // Query the saved entity name rather than live unsaved keystrokes in the API Name input.
+  const [savedName] = useState(draft.name);
+  const refresh = useRefreshInfo(savedName, !!draft.id);
   const loadedJob = refresh.data?.job;
   useEffect(() => {
     if (loadedJob && !draft._job)

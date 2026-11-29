@@ -7,12 +7,18 @@ namespace Civi\Afreact;
 use Civi\Afform\StringVisitor;
 use Civi\Angular\Manager;
 use Civi\Api4\Afform;
+use Civi\Core\AssetBuilder;
 use CRM_Afreact_ExtensionUtil as E;
 
 /**
  * Typed access to Afform records, core's Angular manager and its cache.
  */
 final class Afforms {
+
+  /**
+   * The fields Afform::get() must select for metaFrom().
+   */
+  public const META_FIELDS = ['redirect', 'name', 'title', 'autosave_draft', 'confirmation_type', 'confirmation_message'];
 
   /**
    * Caches a value that is the same for every user in core's Angular cache, which
@@ -55,6 +61,14 @@ final class Afforms {
     return $angular;
   }
 
+  public static function assetBuilder(): AssetBuilder {
+    $assets = \Civi::service('asset_builder');
+    if (!$assets instanceof AssetBuilder) {
+      throw new \CRM_Core_Exception('The asset builder service is not available.');
+    }
+    return $assets;
+  }
+
   /**
    * @return array<string, string>
    *   Block directive name => Angular module name.
@@ -79,16 +93,27 @@ final class Afforms {
    */
   public static function meta(string $name): array {
     $record = Afform::get(checkPermissions: FALSE)
-      ->addSelect('redirect', 'name', 'title', 'autosave_draft', 'confirmation_type', 'confirmation_message')
+      ->addSelect(...self::META_FIELDS)
       ->addWhere('name', '=', $name)
       ->execute()
       ->first();
     if (!is_array($record)) {
       throw new \CRM_Core_Exception("The form {$name} does not exist.");
     }
+    return self::metaFrom($name, $record);
+  }
+
+  /**
+   * Extracts and translates the metadata subset from an already-loaded Afform record.
+   *
+   * @param array<mixed> $record
+   * @return array<mixed>
+   */
+  public static function metaFrom(string $name, array $record): array {
+    $meta = array_intersect_key($record, array_flip(self::META_FIELDS));
     // deviation:form-strings-extension-domain
-    (new StringVisitor())->visitMetadata($record, FormStrings::translator($name));
-    return $record;
+    (new StringVisitor())->visitMetadata($meta, FormStrings::translator($name));
+    return $meta;
   }
 
   public static function field(mixed $afform, string $field): string {

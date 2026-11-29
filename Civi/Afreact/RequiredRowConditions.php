@@ -21,13 +21,16 @@ final class RequiredRowConditions extends AutoSubscriber {
     $values = $event->getSubmittedValues();
     $submitted = SubmittedValues::of($event, $values);
     foreach (RowConditionFields::of($event->getAfform()) as $field) {
+      if ($field->required === NULL) {
+        continue;
+      }
       $defn = $field->value->extra ?? $event->getEntityFieldDefn(
         $field->at->entity,
         $field->value->name,
         $field->at->join,
-      );
+      ) ?? [];
       $core = CoreConditions::of($event->getFormDataModel(), $field, $values);
-      if ($field->required === NULL || $core->exempts($defn)) {
+      if ($core->exempts($defn)) {
         continue;
       }
       $label = $defn['label'] ?? $defn['title'] ?? $field->value->name;

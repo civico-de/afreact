@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { FieldDefn } from "../types";
 import { useInvalid } from "./env";
 
@@ -41,9 +41,12 @@ export function Range({ id, defn, value, onChange, disabled, describedBy }: Rang
   const label = options.find((option) => String(option.id) === shown)?.label;
 
   // A search filter, which nothing initialises, filters by the position the browser shows.
+  const initialise = useEffectEvent((initial: number) => {
+    onChange(initial);
+  });
   useEffect(() => {
-    if (typeof value !== "number" && input.current) onChange(Number(input.current.value));
-  }, [value, onChange]);
+    if (typeof value !== "number" && input.current) initialise(Number(input.current.value));
+  }, [value]);
 
   return (
     <>

@@ -1,20 +1,17 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { api4, errorMessage } from "../api/civi";
-import { EntityRefInput } from "./EntityRefInput";
 import { Icon } from "./LinkContent";
+import { RelationshipContactFields } from "./RelationshipContactFields";
 import {
   caseRoleBatch,
   caseRoleReplaceCall,
   caseRolesCall,
-  fieldEditableInfo,
   presetValues,
   type ApiBatch,
   type Key,
-  type RelationshipType,
   type SearchTask,
 } from "./searchTasks";
-import type { Row } from "./types";
 
 interface CaseRoleDialogProps {
   task: SearchTask;
@@ -24,20 +21,6 @@ interface CaseRoleDialogProps {
   onSave: (apiBatch: ApiBatch) => void;
   onCancel: () => void;
 }
-
-const NO_ROW: Row = { key: "", columns: [] };
-
-/** The contact taking the role, as crm-autocomplete on the type's contact type. */
-const contactInfo = (type: RelationshipType) => ({
-  ...fieldEditableInfo("Relationship", {
-    name: "contact_id",
-    label: ts("Contact"),
-    input_type: "EntityRef",
-    data_type: "Integer",
-    fk_entity: type.contact_type,
-  }),
-  nullable: false,
-});
 
 /**
  * civiCaseTaskCaseRole.html: the role among the case types' roles, the contact taking it, and
@@ -136,60 +119,22 @@ export function CaseRoleDialog({ task, ids, onSave, onCancel }: CaseRoleDialogPr
           void submit();
         }}
       >
-        <div className="form-inline">
-          <label htmlFor={`${titleId}-type`}>
-            {ts("Role Type")} <i className="crm-marker">*</i>
-          </label>{" "}
-          <select
-            id={`${titleId}-type`}
-            className="form-control"
-            required
-            disabled={preset.disableRelationshipSelect === true || saving}
-            value={type}
-            onChange={(event) => {
-              // Another role may take another contact type, so the contact is picked again.
-              setType(event.target.value);
-              setContactId(null);
-              setMode("");
-            }}
-          >
-            <option value="">{ts("- select -")}</option>
-            {types.map((item) => (
-              <option key={item.id} value={item.id} title={item.description ?? undefined}>
-                {item.text}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-inline">
-          <label id={`${titleId}-contact-label`} htmlFor={`${titleId}-contact`}>
-            {ts("Contact")} <i className="crm-marker">*</i>
-          </label>{" "}
-          {chosen ? (
-            <EntityRefInput
-              key={chosen.id}
-              kind="entityref"
-              multiple={false}
-              info={contactInfo(chosen)}
-              row={NO_ROW}
-              value={contactId}
-              nullable={false}
-              labelId={`${titleId}-contact-label`}
-              common={{
-                id: `${titleId}-contact`,
-                required: true,
-                "aria-invalid": undefined,
-                "aria-describedby": undefined,
-              }}
-              params={{ filters: { contact_sub_type: chosen.contact_sub_type ?? null } }}
-              onChange={(next) => {
-                setContactId(typeof next === "number" ? next : null);
-              }}
-            />
-          ) : (
-            <input id={`${titleId}-contact`} className="form-control" disabled />
-          )}
-        </div>
+        <RelationshipContactFields
+          idPrefix={titleId}
+          typeLabel={ts("Role Type")}
+          types={types}
+          type={type}
+          chosen={chosen}
+          typeDisabled={preset.disableRelationshipSelect === true || saving}
+          contactId={contactId}
+          onTypeChange={(next) => {
+            // Another role may take another contact type, so the contact is picked again.
+            setType(next);
+            setContactId(null);
+            setMode("");
+          }}
+          onContactChange={setContactId}
+        />
         {existing.isError && (
           <p className="alert alert-danger" role="alert">
             {errorMessage(existing.error)}

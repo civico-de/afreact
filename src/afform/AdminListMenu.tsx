@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createElement, useState } from "react";
 import { adminVars } from "../admin/vars";
-import { api4, errorMessage } from "../api/civi";
+import { api4, errorMessage, isRecord } from "../api/civi";
 import { Menu } from "../search/Menu";
 import type { Link } from "../search/types";
 import type { ElementNode } from "./types";
@@ -19,8 +19,6 @@ export const listMenuTabNote = (tab: unknown) =>
 
 export const LIST_MENU_SETTINGS_NOTE = "af-admin-list-menu outside FormBuilder's listing";
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 const text = (value: unknown) => (typeof value === "string" ? value : "");
 
 /** The label of a form type, from afAdmin's Afform field metadata. */

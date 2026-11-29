@@ -55,16 +55,24 @@ final class DisabledRowConditions extends AutoSubscriber {
   ): array {
     $join = $field->at->join;
     if ($join === NULL) {
+      if (!array_key_exists('fields', $record)) {
+        return $record;
+      }
       $fields = Record::array($record, 'fields');
       $row = new SubmittedRow($field->at->entity, $index);
       // deviation:row-conditions
       if ($field->shows($submitted, $row) && $disabled->holds($submitted, $row)) {
         unset($fields[$field->value->name]);
+        return ['fields' => $fields] + $record;
       }
-      return ['fields' => $fields] + $record;
+      return $record;
     }
     $joins = Record::array($record, 'joins');
+    if (!array_key_exists($join, $joins)) {
+      return $record;
+    }
     $rows = Record::array($joins, $join);
+    $changed = FALSE;
     foreach ($rows as $joinIndex => $joinValues) {
       $row = new SubmittedRow($field->at->entity, $index, $join, $joinIndex);
       $other = $field->at->joinIndex !== NULL && $field->at->joinIndex !== $joinIndex;
@@ -73,8 +81,9 @@ final class DisabledRowConditions extends AutoSubscriber {
       }
       unset($joinValues[$field->value->name]);
       $rows[$joinIndex] = $joinValues;
+      $changed = TRUE;
     }
-    return ['joins' => [$join => $rows] + $joins] + $record;
+    return $changed ? ['joins' => [$join => $rows] + $joins] + $record : $record;
   }
 
 }

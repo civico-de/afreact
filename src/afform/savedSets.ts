@@ -1,5 +1,6 @@
+import { isRecord } from "../api/civi";
 import type { FilterField, FilterValues } from "../search/filters";
-import type { FieldDefn } from "./types";
+import { fieldLabel, type FieldDefn } from "./types";
 
 /** A saved filter set as afSearchParamSets lists it. */
 export interface SavedSet {
@@ -16,9 +17,6 @@ export interface CurrentParams {
   filters: FilterValues;
   columns: Record<string, Record<string, string>>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Core's loose `o.id == v`, for the ids and values options and filters hold. */
 function sameId(id: unknown, value: unknown): boolean {
@@ -60,7 +58,7 @@ export function setDetails(
   const rendered: Record<string, string> = {};
   for (const [name, value] of Object.entries(set.filters ?? {})) {
     const defn = fields.find((field) => field.name === name)?.defn;
-    const label = defn?.label === false ? name : (defn?.label ?? name);
+    const label = defn ? fieldLabel(defn) : name;
     rendered[label] = formatValue(value, defn);
   }
   const displays = columnsOf(set.columns);

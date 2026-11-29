@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { isRecord } from "../../api/civi";
 import { ClearButton } from "../Field";
 import { fromLocalDateTime, toLocalDateTime } from "./dateTime";
-import type { FieldDefn, FieldOption } from "../types";
+import { fieldLabel, type FieldDefn, type FieldOption } from "../types";
 import { showsTime } from "./dateTime";
 
 /** The input types whose afField templates have a `search_range` branch. */
@@ -29,9 +30,6 @@ interface SearchRangeProps {
   disabled: boolean;
 }
 
-const isRange = (value: unknown): value is Range =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 function boundText(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
@@ -41,9 +39,9 @@ function boundText(value: unknown): string {
  * and a high input writing `{">=": …, "<=": …}`, each named "… from" and "… to".
  */
 export function SearchRange({ id, labelId, defn, value, onChange, disabled }: SearchRangeProps) {
-  const label = defn.label === false ? defn.name : (defn.label ?? defn.name);
+  const label = fieldLabel(defn);
   const attrs = defn.input_attrs ?? {};
-  const range = isRange(value) ? value : {};
+  const range: Range = isRecord(value) ? value : {};
   const set = (bound: Bound, next: unknown) => {
     onChange({ ...range, [bound]: next });
   };
@@ -181,7 +179,7 @@ function DateBound({ time, value, onChange, ...input }: DateBoundProps) {
  */
 function RelativeDate({ id, labelId, defn, value, onChange, disabled }: SearchRangeProps) {
   const options = Array.isArray(defn.options) ? defn.options : [];
-  const chosen = isRange(value) ? CHOOSE_DATES : boundText(value);
+  const chosen = isRecord(value) ? CHOOSE_DATES : boundText(value);
   const title = ts("Select Value");
   return (
     <div className={`form-inline ${defn.input_style ?? ""}`.trim()}>
@@ -197,7 +195,7 @@ function RelativeDate({ id, labelId, defn, value, onChange, disabled }: SearchRa
           value={chosen}
           onChange={(event) => {
             const next = event.target.value;
-            if (next === CHOOSE_DATES) onChange(isRange(value) ? value : {});
+            if (next === CHOOSE_DATES) onChange(isRecord(value) ? value : {});
             else onChange(next === "" ? null : next);
           }}
         >

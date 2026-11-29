@@ -10,11 +10,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { api4, errorMessage, isApiError } from "../api/civi";
+import { api4, errorMessage, isApiError, isRecord } from "../api/civi";
 import { DebugFacts, debugMode, DebugSection } from "../debug/debug";
 import { crmAlert } from "../html";
 import { RouteOptionsContext } from "../search/displayFilters";
-import { isRecord } from "../search/searchTasks";
 import type { ExpressionContext } from "./expressions";
 import { DisplayCountContext, useHashParams } from "../url/UrlState";
 import { uploadAll, UploadsContext, type Uploads, type UploadsState } from "./fields/upload";
@@ -564,7 +563,7 @@ function LoadedForm(props: LoadedFormProps) {
         });
     },
     onSettled: (result) => {
-      if (!result?.response[0]?.redirect) submitting.current = false;
+      if (result?.failed.length || !result?.response[0]?.redirect) submitting.current = false;
     },
   });
   const snapshot = useMemo(() => JSON.stringify([data, fileChanges]), [data, fileChanges]);

@@ -16,6 +16,7 @@ describe("selectPage", () => {
     expect(selectPage(page, 20)).toEqual(some(1, 2, 3, 4, 5));
     expect(selectPage(page, 5)).toEqual({ keys: page, all: true });
     expect(selectPage([1, 1, 2], null)).toEqual(some(1, 2));
+    expect(selectPage([], 0)).toEqual(NO_SELECTION);
   });
 });
 

@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useContext, useEffect, useId, useRef, useState } from "react";
 import type { AngularAssets } from "../../angular/island";
-import { api4, errorMessage } from "../../api/civi";
+import { api4, errorMessage, isRecord } from "../../api/civi";
+import { useTrimmedText } from "../Field";
 import { FormContext } from "../Layout";
 import type { FieldOption } from "../types";
 import { Unsupported } from "../Unsupported";
@@ -57,8 +58,7 @@ interface CheckoutBlockProps {
 
 type Params = Record<string, unknown>;
 
-const isParams = (value: unknown): value is Params =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+const isParams = isRecord;
 
 const COUNTRY = "billing_country_id-";
 const STATE = "billing_state_province_id-";
@@ -175,8 +175,9 @@ function TrimmedInput({
   disabled,
   onChange,
 }: TrimmedInputProps) {
-  const [shown, setShown] = useState(model);
-  if (shown.trim() !== model) setShown(model);
+  const trimmed = useTrimmedText(true, model, required, undefined, (next) => {
+    onChange(typeof next === "string" ? next : undefined);
+  });
   return (
     <input
       id={id}
@@ -185,15 +186,9 @@ function TrimmedInput({
       aria-label={label}
       placeholder={placeholder}
       pattern={pattern}
-      value={shown}
       required={required}
       disabled={disabled}
-      onChange={(event) => {
-        const text = event.target.value;
-        setShown(text);
-        const trimmed = text.trim();
-        onChange(trimmed === "" && required ? undefined : trimmed);
-      }}
+      {...trimmed}
     />
   );
 }

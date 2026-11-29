@@ -63,7 +63,7 @@ final class RenderPage {
     if ($form === NULL) {
       throw new UnauthorizedException(E::ts('Form "%1" does not exist or you may not open it.', [1 => $name]));
     }
-    $title = is_string($form['title'] ?? NULL) ? $form['title'] : $name;
+    $title = Record::string($form, 'title') ?? $name;
     \CRM_Utils_System::setTitle($title);
     $entities = $options === NULL ? PlacementArguments::entities($form) : [];
     $picked = PlacementArguments::picked($entities);

@@ -214,6 +214,10 @@ export function Menu({
                 aria-label={itemLabel?.(link)}
                 aria-disabled={isDisabled?.(link) ? true : undefined}
                 onClick={(event) => {
+                  if (isDisabled?.(link)) {
+                    event.preventDefault();
+                    return;
+                  }
                   onLinkClick?.(link, event);
                   menu.current?.hidePopover();
                 }}

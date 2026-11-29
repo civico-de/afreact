@@ -7,7 +7,6 @@ namespace Civi\Afreact;
 use Civi\Afform\Behavior\ContactAutofillBasedOnCase;
 use Civi\Angular\ChangeSet;
 use Civi\Angular\Coder;
-use Civi\Core\AssetBuilder;
 use Civi\Core\Event\GenericHookEvent;
 
 /**
@@ -70,10 +69,7 @@ final class BuilderReport {
     if ($modules === []) {
       return [];
     }
-    $assets = \Civi::service('asset_builder');
-    if (!$assets instanceof AssetBuilder) {
-      throw new \CRM_Core_Exception('The asset builder service is not available.');
-    }
+    $assets = Afforms::assetBuilder();
     $asset = json_decode(
       Record::string($assets->render('angular-modules.json', ['modules' => implode(',', $modules)]), 'content') ?? '',
       TRUE,

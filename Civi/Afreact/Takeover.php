@@ -53,7 +53,7 @@ final class Takeover {
       ->execute();
     foreach ($forms as $form) {
       $name = Afforms::field($form, 'name');
-      $title = is_array($form) && is_string($form['title'] ?? NULL) ? $form['title'] : '';
+      $title = Record::string($form, 'title') ?? '';
       $options[$name] = $title === '' ? $name : "{$title} ({$name})";
     }
     return $options;

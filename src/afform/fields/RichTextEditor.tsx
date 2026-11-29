@@ -26,6 +26,7 @@ export function RichTextEditor({
   const invalid = useInvalid(id);
   const element = useRef<HTMLTextAreaElement>(null);
   const ready = useRef(false);
+  const runId = useRef(0);
   const text = typeof value === "string" ? value : "";
   const wysiwyg = window.CRM.wysiwyg;
 
@@ -45,10 +46,12 @@ export function RichTextEditor({
   useEffect(() => {
     const target = element.current;
     if (!target || !wysiwyg) return undefined;
+    const thisRun = ++runId.current;
     let mounted = true;
     wysiwyg.create(target).done(() => {
       if (!mounted) {
-        wysiwyg.destroy(target);
+        // Only destroy if no newer effect run has already started a replacement editor on `target`.
+        if (runId.current === thisRun) wysiwyg.destroy(target);
         return;
       }
       ready.current = true;

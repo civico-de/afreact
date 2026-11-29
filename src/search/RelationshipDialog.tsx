@@ -2,14 +2,13 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { api4, errorMessage } from "../api/civi";
 import { Input } from "./EditableCell";
-import { EntityRefInput } from "./EntityRefInput";
 import { editorFor } from "./inlineEdit";
 import { Icon } from "./LinkContent";
+import { RelationshipContactFields } from "./RelationshipContactFields";
 import {
   fieldEditableInfo,
   presetValues,
   relationshipFieldsCall,
-  type RelationshipType,
   type SearchTask,
   type UpdateField,
 } from "./searchTasks";
@@ -23,18 +22,6 @@ interface RelationshipDialogProps {
 }
 
 const NO_ROW: Row = { key: "", columns: [] };
-
-/** The contact side b of the relationship, as crm-autocomplete on the type's contact type. */
-const contactInfo = (type: RelationshipType) => ({
-  ...fieldEditableInfo("Relationship", {
-    name: "contact_id",
-    label: ts("Contact"),
-    input_type: "EntityRef",
-    data_type: "Integer",
-    fk_entity: type.contact_type,
-  }),
-  nullable: false,
-});
 
 /**
  * crmSearchTaskRelationship.html: the relationship type, the contact on its other side and the
@@ -87,59 +74,21 @@ export function RelationshipDialog({ task, onSave, onCancel }: RelationshipDialo
           if (ready && contactId !== null) onSave(type, contactId, values);
         }}
       >
-        <div className="form-inline">
-          <label htmlFor={`${titleId}-type`}>
-            {ts("Relationship Type")} <i className="crm-marker">*</i>
-          </label>{" "}
-          <select
-            id={`${titleId}-type`}
-            className="form-control"
-            required
-            disabled={lockType === true}
-            value={type}
-            onChange={(event) => {
-              setType(event.target.value);
-              setContactId(null);
-              setValues({});
-            }}
-          >
-            <option value="">{ts("- select -")}</option>
-            {types.map((item) => (
-              <option key={item.id} value={item.id} title={item.description ?? undefined}>
-                {item.text}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-inline">
-          <label id={`${titleId}-contact-label`} htmlFor={`${titleId}-contact`}>
-            {ts("Contact")} <i className="crm-marker">*</i>
-          </label>{" "}
-          {chosen ? (
-            <EntityRefInput
-              key={chosen.id}
-              kind="entityref"
-              multiple={false}
-              info={contactInfo(chosen)}
-              row={NO_ROW}
-              value={contactId}
-              nullable={false}
-              labelId={`${titleId}-contact-label`}
-              common={{
-                id: `${titleId}-contact`,
-                required: true,
-                "aria-invalid": undefined,
-                "aria-describedby": undefined,
-              }}
-              params={{ filters: { contact_sub_type: chosen.contact_sub_type ?? null } }}
-              onChange={(next) => {
-                setContactId(typeof next === "number" ? next : null);
-              }}
-            />
-          ) : (
-            <input id={`${titleId}-contact`} className="form-control" disabled />
-          )}
-        </div>
+        <RelationshipContactFields
+          idPrefix={titleId}
+          typeLabel={ts("Relationship Type")}
+          types={types}
+          type={type}
+          chosen={chosen}
+          typeDisabled={lockType === true}
+          contactId={contactId}
+          onTypeChange={(next) => {
+            setType(next);
+            setContactId(null);
+            setValues({});
+          }}
+          onContactChange={setContactId}
+        />
         {fields.isError && (
           <p className="alert alert-danger" role="alert">
             {errorMessage(fields.error)}

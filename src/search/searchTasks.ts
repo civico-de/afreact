@@ -1,5 +1,5 @@
 import { decodeJs, rawProps } from "../afform/bundle";
-import type { ApiResult } from "../api/civi";
+import { isRecord, type ApiResult } from "../api/civi";
 import { editorFor } from "./inlineEdit";
 import type { DisplaySettings, EditableInfo, EditOption, RowKey } from "./types";
 
@@ -90,8 +90,7 @@ export interface TaskList {
   entityInfo: EntityInfo;
 }
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+export { isRecord } from "../api/civi";
 
 const isString = (value: unknown): value is string => typeof value === "string";
 

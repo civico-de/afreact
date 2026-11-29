@@ -310,18 +310,23 @@ export function EntityRef({
   };
   const buttons = statics ?? (!!op && CONTACTS.includes(entity) ? [currentUserItem()] : []);
   const [known, setKnown] = useState<ReadonlyMap<string, AutocompleteItem>>(new Map());
+  const cacheKey = (v: string | number) => `${entity}:${String(v)}`;
   const ids = valueIds(value);
   const fixed = new Map([currentUserItem(), ...buttons].map((item) => [String(item.id), item]));
-  const missing = ids.filter((v) => !fixed.has(String(v)) && !known.has(String(v)));
+  const missing = ids.filter((v) => !fixed.has(String(v)) && !known.has(cacheKey(v)));
   const resolved = useQuery({
     queryKey: [entity, "autocomplete", params, missing],
     queryFn: missing.length ? () => resolveIds(entity, params, missing) : skipToken,
   });
-  const lookup = new Map([...fixed, ...known]);
+  const lookup = new Map(fixed);
+  for (const v of ids) {
+    const cached = known.get(cacheKey(v));
+    if (cached) lookup.set(String(v), cached);
+  }
   for (const item of resolved.data ?? []) lookup.set(String(item.id), item);
   const selected = ids.flatMap((v) => lookup.get(String(v)) ?? []);
   const choose = (item: AutocompleteItem) => {
-    setKnown((previous) => new Map(previous).set(String(item.id), item));
+    setKnown((previous) => new Map(previous).set(cacheKey(item.id), item));
     onChange(multiple ? [...ids, item.id] : item.id);
   };
   return (
@@ -596,7 +601,14 @@ function LocationInput(props: SearchInputProps) {
         onChange={(event) => {
           setAddressDraft({ base: storedAddress, value: event.target.value });
         }}
-        onBlur={() => void lookup(address)}
+        onBlur={() => {
+          if (addressDraft === null) return;
+          if (address === storedAddress && (location.geo_code_1 != null || !address)) {
+            setAddressDraft(null);
+            return;
+          }
+          void lookup(address);
+        }}
       />
       {error && (
         <span className="crm-error" role="alert">

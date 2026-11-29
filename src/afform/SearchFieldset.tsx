@@ -14,7 +14,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { api4, errorMessage } from "../api/civi";
+import { api4, errorMessage, isRecord } from "../api/civi";
 import { AfreactSearch } from "../search/AfreactSearch";
 import { savedColumnsOf } from "../search/ColumnPicker";
 import { evaluateDisplayFilters, routeKeys, RouteOptionsContext } from "../search/displayFilters";
@@ -119,9 +119,6 @@ export function fieldsetName(nodes: LayoutNode[]): string {
 function storesValues(value: unknown): boolean {
   return typeof value === "string" && !["", "0", "false"].includes(value.trim());
 }
-
-const isRecord = (value: unknown): value is FilterValues =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function readStored(key: string): FilterValues | undefined {
   const stored = window.CRM.cache?.get(key, {});

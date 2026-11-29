@@ -14,6 +14,14 @@ final class AttributeSchema extends \CRM_Afform_ArrayHtml {
    * @return array<string, array<string, string>>
    *   Tag ('*' for every tag) => attribute ('*' for every attribute) => 'text' or 'js'.
    */
+  public static function cached(): array {
+    return Afforms::cached('attributeTypes', static fn (): array => (new self())->attributeTypes());
+  }
+
+  /**
+   * @return array<string, array<string, string>>
+   *   Tag ('*' for every tag) => attribute ('*' for every attribute) => 'text' or 'js'.
+   */
   public function attributeTypes(): array {
     $result = [];
     foreach ($this->getSchema() as $tag => $attributes) {

@@ -6,7 +6,9 @@ export type ListKind = "text" | "integer" | "float" | "date";
 
 const items = (value: unknown): (string | number)[] =>
   Array.isArray(value)
-    ? value.filter((item): item is string | number => typeof item !== "object" || item === null)
+    ? value.filter(
+        (item): item is string | number => typeof item === "string" || typeof item === "number",
+      )
     : [];
 
 /** The entered text as the list's next value, or nothing when the kind cannot take it. */

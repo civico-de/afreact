@@ -353,6 +353,7 @@ function BatchEditor({
   };
 
   const deleteRow = async (rowId: number) => {
+    await pending.current;
     // deviation:batch-delete-then-remove
     await api4(apiName, "delete", { where: [["_id", "=", rowId]] });
     // Rows may have been added while the delete ran.

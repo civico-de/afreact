@@ -90,8 +90,9 @@ function PageSize({ limit, onLimit }: { limit: number; onLimit: (limit: number) 
     setDraft(null);
   });
   useEffect(() => {
+    if (draft === null) return undefined;
     const timer = setTimeout(() => {
-      if (draft !== null) commit(draft);
+      commit(draft);
     }, SEARCH_DELAY_MS);
     return () => {
       clearTimeout(timer);

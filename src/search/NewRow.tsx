@@ -191,7 +191,7 @@ function NewCell(props: NewCellProps) {
             info={info}
             row={{ key: "", columns: [], data: rowData }}
             value={value}
-            nullable={false}
+            nullable={info.nullable}
             labelId={`${id}-label`}
             common={{
               id: `${id}-input`,

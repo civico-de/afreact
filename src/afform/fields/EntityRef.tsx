@@ -1,5 +1,5 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { errorMessage } from "../../api/civi";
 import { ClearButton } from "../Field";
 import type { FieldDefn } from "../types";
@@ -83,14 +83,29 @@ export function EntityRef({ id, defn, value, onChange, disabled, describedBy }: 
       throw new Error(errorMessage(error), { cause: error });
     }
   };
+  const latest = useRef({ ids, change });
+  useEffect(() => {
+    latest.current = { ids, change };
+  });
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const links = entity === null ? [] : quickAddLinks(defn, entity, env);
   // deviation:quick-add-links-reachable
   // $.fn.crmAutocomplete's quick-add click: the popup's submit response names the new record.
   const quickAdd = (url: string) => {
     window.CRM.loadForm(url).on("crmFormSuccess", (_event, data) => {
+      if (!mounted.current) return;
       const created = createdId(data);
       if (created === undefined) setFailed(ts("The form saved no record to select."));
-      else change(multiple ? [...ids, created] : [created]);
+      else {
+        const current = latest.current;
+        current.change(multiple ? [...current.ids, created] : [created]);
+      }
     });
   };
   const problem = entityRefProblem(defn);

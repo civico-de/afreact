@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useQueryStates } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 import { Unsupported } from "../afform/Unsupported";
-import { api4, errorMessage, get, type ApiResult } from "../api/civi";
+import { api4, errorMessage, get, isRecord, type ApiResult } from "../api/civi";
 import { useUrlPrefix } from "../url/UrlState";
 import { ColumnPicker, toggledColumns, useColumnToggles } from "./ColumnPicker";
 import { matchesDisplay, useInlineEdit } from "./inlineEdit";
@@ -384,8 +384,6 @@ function ResultDisplay({
   );
 
   if (loaded.error) return <Failure error={loaded.error} />;
-  if (!givenType && loadedType !== undefined && !isDisplayType(loadedType))
-    return <Unsupported what={`display type ${loadedType}`} />;
   if (!settings) return <p role="status">{ts("Loading…")}</p>;
   // deviation:form-display-named
   const label = loaded.data?.label ?? givenLabel;
@@ -409,7 +407,11 @@ function ResultDisplay({
     });
     // The click returns to page 1, so that page is the one to load afresh.
     void client
-      .fetchQuery({ queryKey: pageKey(1), queryFn: () => fetchPage(1), staleTime: 0 })
+      .fetchQuery({
+        queryKey: pageKey(1, toggles.nextParams),
+        queryFn: () => fetchPage(1, toggles.nextParams),
+        staleTime: 0,
+      })
       .then(() => {
         // A short first page has counted itself, as on the first search.
         if (client.getQueryState(countKey)?.dataUpdatedAt === before)
@@ -552,8 +554,4 @@ async function withAutoColumns(search: string, settings: unknown): Promise<unkno
   });
   const columns = isRecord(defaults?.settings) ? defaults.settings.columns : undefined;
   return { ...settings, columns };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
