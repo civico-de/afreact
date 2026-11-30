@@ -28,7 +28,7 @@ parameters:
 		- afreact.civix.php
 		# FormBuilder's ExtensionUtil, for core's page strings in its text domain.
 		- /var/www/html/core/ext/afform/admin/afform_admin.civix.php
-	# phpstanBootstrap.php already autoloads core's own ext packages and
+	# the image's phpstan bootstrap already autoloads core's own ext packages and
 	# every extension in info.xml <requires>. Add here what neither covers:
 	# an extension this repo does not <require>, or a package whose classes
 	# sit off the civix layout.
