@@ -1,6 +1,6 @@
 /**
- * Browser scenarios against the dev stack (.docker, ckup picks the port):
- *   CIVICRM_BASE_URL=http://localhost:8081 bun run test:e2e
+ * Browser scenarios against the dev stack (.docker) at http://afreact.localhost:
+ *   bun run test:e2e
  */
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH } from "./tests/browser/harness";
@@ -12,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
-    baseURL: process.env.CIVICRM_BASE_URL ?? "http://localhost:8080",
+    baseURL: process.env.CIVICRM_BASE_URL ?? "http://afreact.localhost",
     trace: "retain-on-failure",
   },
   projects: [

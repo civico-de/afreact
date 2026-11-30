@@ -102,8 +102,8 @@ release at its newest patch, the next release branch and core's master.
 ### Browser and video tests
 
 ```sh
-CIVICRM_BASE_URL=http://localhost:8080 bun run test:e2e
-CIVICRM_BASE_URL=http://localhost:8080 bun run video:tour   # needs ffmpeg
+CIVICRM_BASE_URL=http://afreact.localhost bun run test:e2e
+CIVICRM_BASE_URL=http://afreact.localhost bun run video:tour   # needs ffmpeg
 ```
 
 [docs/testing.md](docs/testing.md) lists every spec, the sweeps, the

@@ -8,7 +8,7 @@ browser tests below run with Playwright against the dev stack, logged in as
 `admin`:
 
 ```sh
-CIVICRM_BASE_URL=http://localhost:8080 bun run test:e2e
+CIVICRM_BASE_URL=http://afreact.localhost bun run test:e2e
 ```
 
 Specs that compare React with core's builders open core's routes; they turn
@@ -28,7 +28,7 @@ serve the bundle built in this checkout.
 
 ```sh
 AFREACT_SOURCEMAP=1 bun run build
-CIVICRM_BASE_URL=http://localhost:8080 E2E_COVERAGE=1 bun run test:e2e
+CIVICRM_BASE_URL=http://afreact.localhost E2E_COVERAGE=1 bun run test:e2e
 bun run coverage --coverage.reporter=json   # optional
 bun tests/browser/coverage-report.ts        # writes coverage/e2e/coverage-final.json
 ```
@@ -123,7 +123,7 @@ the same for the tour's pages, with `PAGES_ROUNDS`.
 ## Demo video
 
 ```sh
-CIVICRM_BASE_URL=http://localhost:8080 bun run video   # needs ffmpeg
+CIVICRM_BASE_URL=http://afreact.localhost bun run video   # needs ffmpeg
 ```
 
 `tests/browser/demo.video.ts` records the same session on both renderers:
@@ -133,7 +133,7 @@ up side by side in `video/angular-vs-react.mp4`, and the label in each
 half shows when that page was ready. The suite does not run it.
 
 ```sh
-CIVICRM_BASE_URL=http://localhost:8080 bun run video:tour
+CIVICRM_BASE_URL=http://afreact.localhost bun run video:tour
 ```
 
 `tests/browser/tour.video.ts` records a longer tour: a bulk action, editing

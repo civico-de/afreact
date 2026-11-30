@@ -1,6 +1,6 @@
 /**
  * Records the demo video, outside the test suite (bun run video):
- *   CIVICRM_BASE_URL=http://localhost:8081 bun run video
+ *   bun run video   # against the dev stack at http://afreact.localhost
  */
 import { defineConfig, devices } from "@playwright/test";
 import { AUTH } from "./harness";
@@ -14,7 +14,7 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"], ["html", { open: "never", outputFolder: "../../playwright-report" }]],
   use: {
-    baseURL: process.env.CIVICRM_BASE_URL ?? "http://localhost:8080",
+    baseURL: process.env.CIVICRM_BASE_URL ?? "http://afreact.localhost",
   },
   projects: [
     { name: "setup", testMatch: /.*\.setup\.ts/ },
