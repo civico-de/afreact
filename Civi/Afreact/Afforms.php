@@ -18,7 +18,14 @@ final class Afforms {
   /**
    * The fields Afform::get() must select for metaFrom().
    */
-  public const META_FIELDS = ['redirect', 'name', 'title', 'autosave_draft', 'confirmation_type', 'confirmation_message'];
+  public const META_FIELDS = [
+    'redirect',
+    'name',
+    'title',
+    'autosave_draft',
+    'confirmation_type',
+    'confirmation_message',
+  ];
 
   /**
    * Caches a value that is the same for every user in core's Angular cache, which
@@ -117,8 +124,8 @@ final class Afforms {
   }
 
   public static function field(mixed $afform, string $field): string {
-    $value = is_array($afform) ? $afform[$field] ?? NULL : NULL;
-    if (!is_string($value)) {
+    $value = Record::string($afform, $field);
+    if ($value === NULL) {
       throw new \CRM_Core_Exception("Afform record without {$field}.");
     }
     return $value;

@@ -174,7 +174,10 @@ describe("compileBundle", () => {
 
   it("keeps the last property when a JS attribute holds non-BMP Unicode (e.g. emoji)", () => {
     const file: ModuleFile = {
-      afformA: partial("afformA", `<af-field name="x" defn="{label: '🎉 Party', required: true}"></af-field>`),
+      afformA: partial(
+        "afformA",
+        `<af-field name="x" defn="{label: '🎉 Party', required: true}"></af-field>`,
+      ),
     };
     expect(compileBundle(vars, file, "afformA").layout).toEqual([
       { "#tag": "af-field", name: "x", defn: { label: "🎉 Party", required: true } },

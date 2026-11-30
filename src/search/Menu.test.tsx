@@ -142,7 +142,7 @@ describe("Menu", () => {
   });
 
   it("ignores clicks on disabled items and keeps the menu open", async () => {
-    const onLinkClick = vi.fn();
+    const onLinkClick = vi.fn<NonNullable<MenuProps["onLinkClick"]>>();
     render(
       <Menu
         buttonClass="btn"

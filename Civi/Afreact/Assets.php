@@ -35,11 +35,24 @@ final class Assets {
    * Adds the bundle and lets plugins add theirs once per request and builder, for `$builder` on a
    * builder page and '' elsewhere.
    */
+  /**
+   * The preload markup, built once per request.
+   */
+  private static function cachedPreloads(): string {
+    $key = self::class . '::preloads';
+    $preloads = \Civi::$statics[$key] ?? NULL;
+    if (!is_string($preloads)) {
+      $preloads = self::preloads();
+      \Civi::$statics[$key] = $preloads;
+    }
+    return $preloads;
+  }
+
   public static function load(string $builder = ''): void {
     // Fixed file names: CiviCRM's resource cache code busts browser caches after flushes and upgrades.
     \Civi::resources()
       ->addModuleFile(E::LONG_NAME, 'dist/afreact.js')
-      ->addMarkup(\Civi::$statics[self::class . '::preloads'] ??= self::preloads(), [
+      ->addMarkup(self::cachedPreloads(), [
         'name' => 'afreact-preloads',
         'region' => 'html-header',
       ])

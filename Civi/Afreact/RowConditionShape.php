@@ -35,10 +35,7 @@ final class RowConditionShape {
     }
     [$head, $second] = $expression + [NULL, NULL];
     if (is_string($head) && in_array($head, ['AND', 'OR', 'NOT'], TRUE)) {
-      return is_array($second)
-        && array_is_list($second)
-        && array_filter($second, 'is_array') === $second
-        && self::all($second);
+      return is_array($second) && array_is_list($second) && self::all($second);
     }
     return RowToken::parse($head) !== NULL && is_string($second);
   }

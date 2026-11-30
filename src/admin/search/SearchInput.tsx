@@ -603,7 +603,7 @@ function LocationInput(props: SearchInputProps) {
         }}
         onBlur={() => {
           if (addressDraft === null) return;
-          if (address === storedAddress && (location.geo_code_1 != null || !address)) {
+          if (address === storedAddress && ((location.geo_code_1 ?? null) !== null || !address)) {
             setAddressDraft(null);
             return;
           }

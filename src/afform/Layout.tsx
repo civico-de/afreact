@@ -253,7 +253,16 @@ function TabsetNode({ node }: { node: ElementNode }) {
   const hidden = useContext(HiddenContext);
   const scope = useContext(ScopeContext);
   const form = useForm();
-  const { formName, expressions, showSubmitButton, submitDisabled, draft, update, joinOffsets, routeParams } = form;
+  const {
+    formName,
+    expressions,
+    showSubmitButton,
+    submitDisabled,
+    draft,
+    update,
+    joinOffsets,
+    routeParams,
+  } = form;
   const [detached] = useState(() => document.createElement("div"));
   const previouslyHidden = useRef<Set<number> | null>(null);
   const rawChildren = node["#children"] ?? [];
@@ -278,7 +287,9 @@ function TabsetNode({ node }: { node: ElementNode }) {
     if (hidden !== null) return;
     const prev = previouslyHidden.current;
     if (prev !== null) {
-      const revealed = rawChildren.filter((_, index) => prev.has(index) && !hiddenIndices.has(index));
+      const revealed = rawChildren.filter(
+        (_, index) => prev.has(index) && !hiddenIndices.has(index),
+      );
       if (revealed.length > 0) {
         update((current) => initialiseNodes(revealed, current, scope, joinOffsets, routeParams));
       }

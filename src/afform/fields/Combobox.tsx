@@ -216,16 +216,16 @@ export function Combobox(props: ComboboxProps) {
   useEffect(() => {
     if (!searching || !isRemote) return undefined;
     let current = true;
-    const id = allocateSearchId();
+    const searchId = allocateSearchId();
     const timer = setTimeout(() => {
-      setResults({ ...NO_RESULTS, scopeKey, term, loading: true, searchId: id });
+      setResults({ ...NO_RESULTS, scopeKey, term, loading: true, searchId });
       load(term, { searchField: null, searchFields: [], previousIds: [] }).then(
         (page) => {
-          if (current) setResults({ ...NO_RESULTS, scopeKey, term, searchId: id, ...page });
+          if (current) setResults({ ...NO_RESULTS, scopeKey, term, searchId, ...page });
         },
         (error: unknown) => {
           if (current)
-            setResults({ ...NO_RESULTS, scopeKey, term, searchId: id, error: failure(error) });
+            setResults({ ...NO_RESULTS, scopeKey, term, searchId, error: failure(error) });
         },
       );
     }, SEARCH_DELAY_MS);
@@ -242,23 +242,25 @@ export function Combobox(props: ComboboxProps) {
       loadingMore,
       term: searched,
       scopeKey: searchedScope,
-      searchId: id,
+      searchId,
     } = results;
     if (
       !more ||
       loadingMore ||
-      loadingMoreIds.has(id) ||
+      loadingMoreIds.has(searchId) ||
       !context ||
       !remote ||
       searchedScope !== scopeKey
     )
       return;
-    loadingMoreIds.add(id);
+    loadingMoreIds.add(searchId);
     setResults({ ...results, loadingMore: true });
     const update = (change: (previous: Results) => Results) => {
-      loadingMoreIds.delete(id);
+      loadingMoreIds.delete(searchId);
       setResults((previous) =>
-        previous.searchId === id && previous.term === searched && previous.scopeKey === searchedScope
+        previous.searchId === searchId &&
+        previous.term === searched &&
+        previous.scopeKey === searchedScope
           ? change(previous)
           : previous,
       );

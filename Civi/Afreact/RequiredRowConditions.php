@@ -28,7 +28,7 @@ final class RequiredRowConditions extends AutoSubscriber {
         $field->at->entity,
         $field->value->name,
         $field->at->join,
-      ) ?? [];
+      );
       $core = CoreConditions::of($event->getFormDataModel(), $field, $values);
       if ($core->exempts($defn)) {
         continue;

@@ -16,8 +16,7 @@ function munge(name: string, length: number): string {
 /** The DB entity column name the server makes from a column key (`searchMeta.createSqlName`). */
 export function createSqlName(key: string): string {
   const name = key.split(":")[0] ?? "";
-  const crmMunge =
-    typeof window !== "undefined" ? window.CRM?.utils?.munge : undefined;
+  const crmMunge = typeof window !== "undefined" ? window.CRM?.utils?.munge : undefined;
   if (crmMunge) {
     return name.length <= 58
       ? crmMunge(name, "_")
