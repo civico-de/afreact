@@ -30,9 +30,9 @@ React renderer keeps the loaded and copied values.
 rejects such a block with an error. `deviation:self-including-block-rejected`
 (S47)
 
-**Confirmation message is not escaped.** Reported privately as
-security/core#230; a patch is merged for the next security release. afreact
-escapes the submitted values in core's confirmation message and URL-encodes them
+**Confirmation message is not escaped.** Fixed in 6.20.1 (security/core#230).
+On 6.20.0 afreact escapes the submitted values in core's confirmation message
+and URL-encodes them
 in the redirect, whichever renderer shows the form
 (`Civi/Afreact/ConfirmationMessage.php`). A message or redirect another listener
 set, such as the checkout's, is left as it is.
@@ -46,11 +46,12 @@ and leaves the default's text without it. `deviation:token-null-empty` (S26)
 React renderer keeps the loaded value until a referenced field changes.
 `deviation:token-default-keeps-loaded` (S38)
 
-**A paged form's submit button has no text without `page-nav-submit-text`.** The
-React renderer labels it "Submit". `deviation:page-nav-submit-label` (S18)
+**A paged form's submit button has no text without `page-nav-submit-text`.**
+Fixed on `master` for 6.22 (`b8bf241842`). The React renderer labels it
+"Submit", as that fix does. `deviation:page-nav-submit-label` (S18)
 
-**Titles in the edit menu are compiled as Angular templates.** Reported
-privately as security/core#249. React renders the titles as text.
+**Titles in the edit menu are compiled as Angular templates.** Fixed in 6.20.1
+(security/core#249). React renders the titles as text.
 `deviation:admin-menu-title-text`
 
 **An extension's form texts are translated in core's catalog only.** Fixed on
@@ -60,9 +61,9 @@ domain of the extension that ships the form, then in core's, as that fix does.
 
 **A plural message stays in English.** A `ts()` with `plural` and `count`, as
 in "%count tags removed.", finds neither form, because core looks both up as
-unrelated texts. Open PR
-[civicrm/civicrm-core#38172](https://github.com/civicrm/civicrm-core/pull/38172)
-adds `CRM_Utils_JS::translateStrings()`; afreact uses it where core has it.
+unrelated texts. Fixed for 6.21 by
+[civicrm/civicrm-core#38172](https://github.com/civicrm/civicrm-core/pull/38172),
+which adds `CRM_Utils_JS::translateStrings()`; afreact uses it where core has it.
 (C09)
 
 ## Drafts and submission
@@ -88,8 +89,10 @@ the server, so the React renderer shares this. Open PR
 [civicrm-core#38175](https://github.com/civicrm/civicrm-core/pull/38175) adds
 `getEntityIds(string $entityName)` to the event. (S99)
 
-**A failed save reports success.** The submit runs on the server and its answer
-is the same either way, so the React renderer shows the same success. A
+**A failed save reports success.** Fixed on `master` for 6.22 (`ab52ca9a63`):
+the submit fails and rolls back on any save error. Before that, the submit runs
+on the server and its answer is the same either way, so the React renderer shows
+the same success. A
 `civi.afform.validate` listener that runs the checks first turns them into form
 errors. (S92)
 
@@ -241,9 +244,9 @@ form. `deviation:loaded-joins-replace-stored` (S80)
 
 **Repeat buttons without a name.** The remove button is named on `master` for
 6.22 by
-[civicrm-core#38074](https://github.com/civicrm/civicrm-core/pull/38074); the
-add button is not. The React renderer shows the same content and adds a
-screen-reader name, "Add" or "Remove item n". `deviation:repeat-button-names`
+[civicrm-core#38074](https://github.com/civicrm/civicrm-core/pull/38074), which
+also makes it a trash icon; the add button is not named. The React renderer
+shows the same content and adds a screen-reader name, "Add" or "Remove item n". `deviation:repeat-button-names`
 (S60)
 
 **Join blocks are numbered in link order.** (S120)
@@ -369,8 +372,8 @@ for a checkout template submits only while the form's submit button is enabled.
 
 ## Search displays
 
-**Notifications run a tag label as HTML.** Reported privately as
-security/core#248; a patch is merged for the next security release. afreact
+**Notifications run a tag label as HTML.** Fixed in 6.20.1 (security/core#248).
+afreact
 escapes the text and title of every notification it raises; where a screen has
 no notification container, `CRM.alert()` opens a dialog that shows text, and
 gets it unescaped. `deviation:alert-text-escaped`
@@ -777,10 +780,8 @@ buttons per item. `deviation:segment-item-move-buttons` (S234)
 6.20.1 by
 [civicrm-core#38021](https://github.com/civicrm/civicrm-core/pull/38021) and
 [civicrm-core#38026](https://github.com/civicrm/civicrm-core/pull/38026).
-afreact prunes both when a column goes. Fixed on `master` in
-[civicrm-core#38021](https://github.com/civicrm/civicrm-core/pull/38021) and on
-the 6.20 branch in [#38026](https://github.com/civicrm/civicrm-core/pull/38026),
-in no release yet (2026-11-18). `deviation:removed-column-prunes-sort` (S235)
+afreact prunes both when a column goes, on 6.20.0 too.
+`deviation:removed-column-prunes-sort` (S235)
 
 **Removing a join leaves aggregates and groupings on it.** afreact drops every
 select and group-by expression that refers to the removed join or its nested
@@ -797,10 +798,12 @@ button for that column on either tab. `deviation:smart-group-column-kept` (S238)
 the joins drops the first column, afreact moves a contact ID that needs no
 aggregate to the front. `deviation:smart-group-column-leads` (S239)
 
-**Grouping a smart group counts its contact column.** afreact refuses to save a
-smart group whose first column is an aggregate that returns no ID of its rows,
-as `COUNT` or `SUM` do; grouping by the contact ID, or choosing `MIN` or `MAX`
-for the column, still saves. `deviation:smart-group-aggregate-refused` (G15)
+**Grouping a smart group counts its contact column.** Fixed for 6.21 by
+[civicrm-core#37632](https://github.com/civicrm/civicrm-core/pull/37632).
+afreact refuses, on 6.20 too, to save a smart group whose first column, in the
+search or any of its sets, is an aggregate that returns no ID of its rows, as
+`COUNT` or `SUM` do; grouping by the contact ID, or choosing `MIN` or `MAX` for
+the column, still saves. `deviation:smart-group-aggregate-refused` (G15)
 
 **Selected columns stay selectable.** afreact leaves selected columns out of the
 list. `deviation:selected-columns-not-offered` (S240)
