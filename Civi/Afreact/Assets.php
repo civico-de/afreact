@@ -69,7 +69,10 @@ final class Assets {
       // React's form layout; its selectors outrank the theme's and afCore's.
       ->addStyleFile(E::LONG_NAME, 'css/afreact-form.css')
       // What AfformMetadataInjector::preprocess() writes into afLocationInput's unit select.
-      ->addVars('afreact', ['distanceUnit' => \CRM_Utils_Address::getDefaultDistanceUnit()])
+      ->addVars('afreact', [
+        'distanceUnit' => \CRM_Utils_Address::getDefaultDistanceUnit(),
+        'coreVersion' => \CRM_Utils_System::version(),
+      ])
       // CRM.checkPerm() for the batch display's link to all import batches, afform_admin's edit
       // menus and the debug mode.
       ->addPermissions(['administer queues', 'view debug output', ...self::EDIT_MENU_PERMISSIONS]);

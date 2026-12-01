@@ -1,6 +1,6 @@
 import { getEntity, parseExpr, type ApiParams, type SearchInfo } from "./expr";
 import type { SearchAdminMetadata } from "./meta";
-import { coreHas } from "../version";
+import { coreHas } from "../../coreVersion";
 import { invalidDefaults } from "./display/model";
 import { setsOf } from "./entitySets";
 

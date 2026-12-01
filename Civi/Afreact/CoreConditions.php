@@ -5,7 +5,6 @@ declare(strict_types = 1);
 namespace Civi\Afreact;
 
 use Civi\Afform\FormDataModel;
-use Civi\Api4\Action\Afform\Submit;
 
 /**
  * Core's af-if, af-required and af-disabled of one field, as FormDataModel decodes them.
@@ -54,12 +53,12 @@ final readonly class CoreConditions {
    * @param array<mixed> $defn
    */
   public function disables(array $defn): bool {
-    $lists = Record::array($this->attributes, 'af-disabled');
+    $lists = CoreExpression::lists($this->attributes, 'af-disabled');
     if ($lists === []) {
       return ($defn['disabled'] ?? NULL) === TRUE;
     }
     foreach ($lists as $conditions) {
-      if (is_array($conditions) && Submit::checkAfformConditional($conditions, $this->submitted)) {
+      if (CoreExpression::holds($conditions, $this->submitted)) {
         return TRUE;
       }
     }
@@ -70,12 +69,12 @@ final readonly class CoreConditions {
    * Whether every condition list of the attribute holds; `$none` without any.
    */
   private function holds(string $attribute, bool $none): bool {
-    $lists = Record::array($this->attributes, $attribute);
+    $lists = CoreExpression::lists($this->attributes, $attribute);
     if ($lists === []) {
       return $none;
     }
     foreach ($lists as $conditions) {
-      if (is_array($conditions) && !Submit::checkAfformConditional($conditions, $this->submitted)) {
+      if (!CoreExpression::holds($conditions, $this->submitted)) {
         return FALSE;
       }
     }

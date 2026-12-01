@@ -5,7 +5,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { test } from "./coverage";
-import { coreHas } from "../../src/admin/version";
+import { coreHas } from "../../src/coreVersion";
 import { api, API_PAGE, AUTH, coreVersion, type Renderer } from "./harness";
 
 const render = (renderer: Renderer, suffix = "") =>

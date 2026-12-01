@@ -4,7 +4,7 @@
  */
 import { expect, type Browser, type Page } from "@playwright/test";
 import { test } from "./coverage";
-import { coreHas } from "../../src/admin/version";
+import { coreHas } from "../../src/coreVersion";
 import { api, AUTH, coreVersion, isRecord, quietApi, type Renderer } from "./harness";
 
 const RUN = Date.now().toString(36);

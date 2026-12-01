@@ -6,6 +6,12 @@ All notable changes to this extension are documented in this file. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- CiviCRM 6.22 support for conditions written as JSON with tokens: the renderer, the server-side
+  checks and the FormBuilder dialog read them, and the dialog writes them where core's builder
+  does. Earlier cores keep the data-path form.
+
 ### Fixed
 
 - The SearchKit builder names a flag-only argument in a function column's alias, so

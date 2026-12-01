@@ -1,4 +1,4 @@
-import { coreHas } from "./version";
+import { coreHas } from "./coreVersion";
 
 // dev/core#6424 reached 6.12.4 and 6.13.1 but not 6.13.0.
 const FIX = { "6.12": "6.12.4", "6.13": "6.13.1" };

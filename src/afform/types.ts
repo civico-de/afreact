@@ -18,7 +18,8 @@ export interface FieldOption {
   id: string | number | boolean;
   label: string;
   /** Conditions under which FormBuilder shows the option. */
-  if?: Condition[];
+  /** A condition list; from 6.22 an expression, which the builder may save as JSON text. */
+  if?: Condition[] | string;
 }
 
 /** Field metadata as merged by core's AfformMetadataInjector. */

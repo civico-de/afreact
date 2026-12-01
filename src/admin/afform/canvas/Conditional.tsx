@@ -12,6 +12,8 @@ import { Dialog } from "../../widgets/Dialog";
 import { NgElement } from "../../widgets/NgElement";
 import { Picker, type PickerOption } from "../../widgets/Picker";
 import { TabList, TabPanel } from "../../widgets/Tabs";
+import { TOKEN_EXPRESSIONS } from "../../../coreVersion";
+import { useCoreHas } from "../../version";
 import { useEditor, type EditorApi } from "../context";
 import { entityFields, withoutDefnKey } from "../fields";
 import { FieldValue } from "../FieldValue";
@@ -97,19 +99,31 @@ export function openConditionalDialog(
   ));
 }
 
-/** A rule's conditions; null where the attribute holds something else, which stays as it is. */
+/**
+ * A rule's conditions as the dialog edits them; null where the attribute holds something else,
+ * which stays as it is. Reads the JSON with tokens core writes from 6.22 as well.
+ */
 export function parseRule(text: string | undefined): unknown[] | null {
   if (!text) return [];
   // deviation:condition-rules-plain-json
   // Core's builder writes the quotes as entities, which the stored markup then escapes again.
   const raw = text.replaceAll("&quot;", '"').trim();
-  if (!raw.startsWith("(") || !raw.endsWith(")")) return null;
+  const paths = raw.startsWith("(") && raw.endsWith(")");
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw.slice(1, -1));
-    return Array.isArray(parsed) ? parsed : null;
+    parsed = JSON.parse(paths ? raw.slice(1, -1) : raw);
   } catch {
     return null;
   }
+  if (!Array.isArray(parsed)) return null;
+  if (paths) return parsed;
+  // A single clause or group stands for a list of one.
+  const clauses = parsed.every(Array.isArray) ? parsed : [parsed];
+  return mapClauses(clauses, ([head, op, ...value]) => [
+    tokenPath(String(head)),
+    op,
+    ...value.map((v) => JSON.stringify(v)),
+  ]);
 }
 
 /** `Individual1[0][joins][Email][1][email]` as the token `[Individual1.0.Email.1.email]`. */
@@ -186,6 +200,7 @@ export function readRule(node: ShallowElement, rule: Rule): unknown[] | null {
 export function withRules(
   node: ShallowElement,
   rules: Partial<Record<Rule, unknown[] | null>>,
+  tokens: boolean,
 ): ShallowElement {
   let next = node;
   for (const rule of RULES) {
@@ -198,21 +213,21 @@ export function withRules(
     }
     // Not both `required` and `af-required`.
     if (rule !== "af-if") next = withoutDefnKey(next, rule.replace("af-", ""));
+    const asTokens = () =>
+      JSON.stringify(
+        mapClauses(conditions, ([head, op, ...value]) => [
+          pathToken(String(head)),
+          op,
+          ...value.map((v) => parseValue(v).value),
+        ]),
+      );
     // deviation:row-conditions
     if (usesRowSyntax(conditions)) {
-      const tokens = mapClauses(conditions, ([head, op, ...value]) => [
-        pathToken(String(head)),
-        op,
-        ...value.map((v) => parseValue(v).value),
-      ]);
-      next = {
-        ...withoutAttributes(next, [rule]),
-        [own]: JSON.stringify(tokens),
-      };
+      next = { ...withoutAttributes(next, [rule]), [own]: asTokens() };
     } else {
       next = {
         ...withoutAttributes(next, [own]),
-        [rule]: `(${JSON.stringify(conditions)})`,
+        [rule]: tokens ? asTokens() : `(${JSON.stringify(conditions)})`,
       };
     }
   }
@@ -371,6 +386,7 @@ function ConditionalDialog({
   close: () => void;
 }) {
   const editor = useEditor();
+  const tokens = useCoreHas(TOKEN_EXPRESSIONS);
   const base = useId();
   const applicable = ops.node["#tag"] !== "af-field" || readOnlyField ? RULES.slice(0, 1) : RULES;
   const [choices] = useState(() => fieldChoices(editor, rowScope(editor.afform.layout, ops.path)));
@@ -389,7 +405,7 @@ function ConditionalDialog({
     initial && applicable.includes(initial) ? initial : (applicable[0] ?? "af-if"),
   );
   const apply = () => {
-    ops.edit((node) => withRules(node, conditions));
+    ops.edit((node) => withRules(node, conditions, tokens));
     close();
   };
   return (

@@ -10,7 +10,7 @@ import {
   type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import { checkConditions, parseConditions } from "./conditions";
+import { holds as conditionHolds, optionHolds } from "./conditions";
 import { checkRowConditions, parseRowConditions, ROW_CONDITIONS } from "./rowConditions";
 import { interpolate, type ExpressionContext } from "./expressions";
 import { ClearButton, Field, fieldClasses, templateNote } from "./Field";
@@ -410,7 +410,7 @@ type Evaluated = { value: boolean } | { error: string };
 
 function evaluateConditions(attribute: string, data: FormData, name: string): Evaluated {
   try {
-    return { value: checkConditions(parseConditions(attribute), data) };
+    return { value: conditionHolds(attribute, data) };
   } catch (error) {
     console.warn(`[afreact] ${name} failed`, error);
     return { error: conditionNote(name, attribute) };
@@ -869,7 +869,7 @@ function visibleOptions(defn: FieldDefn, data: FormData): VisibleOptions {
   const options = defn.options.filter((option) => {
     if (!option.if?.length) return true;
     try {
-      return checkConditions(option.if, data);
+      return optionHolds(option.if, data);
     } catch {
       errors.push(`option ${String(option.id)} if=${JSON.stringify(option.if)}`);
       return true;

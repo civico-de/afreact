@@ -1,5 +1,5 @@
 import { convertValue, isMultiple } from "../search/filters";
-import { asText, checkConditions, parseConditions } from "./conditions";
+import { asText, holds } from "./conditions";
 import { checkRowConditions, parseRowConditions } from "./rowConditions";
 import { rangeValue } from "./fields/Range";
 import {
@@ -123,7 +123,7 @@ export function routeValue(
 /** An af-if the renderer cannot read renders nothing, so it initialises nothing either. */
 function conditionHolds(attribute: string, data: FormData): boolean {
   try {
-    return checkConditions(parseConditions(attribute), data);
+    return holds(attribute, data);
   } catch {
     return false;
   }

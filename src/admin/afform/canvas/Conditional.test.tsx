@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { CoreVersion } from "../../version";
 import { EditorContext, formEntities, type EditorApi } from "../context";
 import type { AfformDefinition, EditorMeta } from "../meta";
 import { textAttribute } from "../model";
@@ -122,22 +123,64 @@ describe("parseRule", () => {
   it("refuses what is not a condition list, so it is kept", () => {
     expect(parseRule("someFlag")).toBeNull();
     expect(parseRule("([oops)")).toBeNull();
+    expect(parseRule('{"a": 1}')).toBeNull();
+  });
+
+  it("reads the JSON with tokens core writes from 6.22 as data paths and JSON text values", () => {
+    expect(
+      parseRule(
+        '[["[Individual1.0.first_name]","=","Ada"],["OR",[["[Individual1.0.Email.1.email]","IS EMPTY"],["[Individual1.0.age]","=",36]]]]',
+      ),
+    ).toEqual([
+      ["Individual1[0][fields][first_name]", "=", '"Ada"'],
+      [
+        "OR",
+        [
+          ["Individual1[0][joins][Email][1][email]", "IS EMPTY"],
+          ["Individual1[0][fields][age]", "=", "36"],
+        ],
+      ],
+    ]);
+    expect(parseRule('["[Individual1.0.first_name]","IS NOT EMPTY"]')).toEqual([
+      ["Individual1[0][fields][first_name]", "IS NOT EMPTY"],
+    ]);
   });
 });
 
 describe("withRules", () => {
   it("writes set rules as JSON and drops the static counterpart from the defn", () => {
-    const next = withRules(FIELD, { "af-required": [["a", "=", '"x"']] });
+    const next = withRules(FIELD, { "af-required": [["a", "=", '"x"']] }, false);
     expect(next["af-required"]).toBe('([["a","=","\\"x\\""]])');
     expect(next.defn).toBe("{label: 'Given name'}");
   });
 
   it("removes emptied rules and keeps unreadable ones", () => {
     const node = { ...FIELD, "af-if": '([["a","=","1"]])', "af-disabled": "flag" };
-    const next = withRules(node, { "af-if": [], "af-disabled": null });
+    const next = withRules(node, { "af-if": [], "af-disabled": null }, false);
     expect(next["af-if"]).toBeUndefined();
     expect(next["af-disabled"]).toBe("flag");
     expect(next.defn).toBe(FIELD.defn);
+  });
+
+  it("writes core's rules as JSON with tokens and literal values from 6.22", () => {
+    const next = withRules(
+      FIELD,
+      {
+        "af-if": [
+          ["Individual1[0][fields][age]", "=", "36"],
+          ["NOT", [["Individual1[0][joins][Email][0][email]", "IS EMPTY"]]],
+        ],
+      },
+      true,
+    );
+    expect(next["af-if"]).toBe(
+      '[["[Individual1.0.age]","=",36],["NOT",[["[Individual1.0.Email.0.email]","IS EMPTY"]]]]',
+    );
+    expect(next["afreact-if"]).toBeUndefined();
+    expect(parseRule(next["af-if"] as string)).toEqual([
+      ["Individual1[0][fields][age]", "=", "36"],
+      ["NOT", [["Individual1[0][joins][Email][0][email]", "IS EMPTY"]]],
+    ]);
   });
 });
 
@@ -147,17 +190,23 @@ describe("afreact's own rules", () => {
   // deviation:row-conditions
   it("writes a rule on the element's own row or comparing two fields to afreact's attribute", () => {
     const node = { ...FIELD, "af-if": '([["a","=","1"]])' };
-    const row = withRules(node, {
-      "af-if": [["[Individual1.0.Email.@.email]", "=", '"x"']],
-    });
+    const row = withRules(
+      node,
+      { "af-if": [["[Individual1.0.Email.@.email]", "=", '"x"']] },
+      false,
+    );
     expect(row["af-if"]).toBeUndefined();
     expect(row["afreact-if"]).toBe('[["[Individual1.0.Email.@.email]","=","x"]]');
-    const compared = withRules(FIELD, {
-      "af-required": [
-        ["Individual1[0][fields][first_name]", "=", '"[Individual1.0.last_name]"'],
-        ["OR", [["Individual1[0][joins][Email][1][email]", "IS EMPTY"]]],
-      ],
-    });
+    const compared = withRules(
+      FIELD,
+      {
+        "af-required": [
+          ["Individual1[0][fields][first_name]", "=", '"[Individual1.0.last_name]"'],
+          ["OR", [["Individual1[0][joins][Email][1][email]", "IS EMPTY"]]],
+        ],
+      },
+      false,
+    );
     expect(compared["afreact-required"]).toBe(
       '[["[Individual1.0.first_name]","=","[Individual1.0.last_name]"],["OR",[["[Individual1.0.Email.1.email]","IS EMPTY"]]]]',
     );
@@ -165,11 +214,11 @@ describe("afreact's own rules", () => {
   });
 
   it("goes back to core's attribute once a rule no longer needs afreact's", () => {
-    const next = withRules({ ...FIELD, "afreact-if": own }, { "af-if": [["a", "=", "1"]] });
+    const next = withRules({ ...FIELD, "afreact-if": own }, { "af-if": [["a", "=", "1"]] }, false);
     expect(next["afreact-if"]).toBeUndefined();
     expect(next["af-if"]).toBe('([["a","=","1"]])');
     expect(
-      withRules({ ...FIELD, "afreact-if": own }, { "af-if": [] })["afreact-if"],
+      withRules({ ...FIELD, "afreact-if": own }, { "af-if": [] }, false)["afreact-if"],
     ).toBeUndefined();
   });
 
@@ -341,9 +390,11 @@ describe("fieldChoices", () => {
 
 function Harness({
   initial,
+  version = "6.20.0",
   children,
 }: {
   initial: AfformDefinition;
+  version?: string;
   children: (api: EditorApi) => ReactNode;
 }) {
   const [afform, setAfform] = useState(initial);
@@ -369,18 +420,21 @@ function Harness({
     },
   };
   return (
-    <EditorContext value={api}>
-      {children(api)}
-      {dialog}
-    </EditorContext>
+    <CoreVersion value={version}>
+      <EditorContext value={api}>
+        {children(api)}
+        {dialog}
+      </EditorContext>
+    </CoreVersion>
   );
 }
 
 const FIELD_PATH = [0, 1, 0];
 
-function Item() {
+function Item({ version }: { version?: string }) {
   return (
     <Harness
+      version={version}
       initial={form({
         ...FIELD,
         "af-if":
@@ -427,6 +481,16 @@ describe("ConditionalMenuItem", () => {
     );
     // Only af-required and af-disabled replace a static setting.
     expect(screen.getByTestId("defn").textContent).toBe(FIELD.defn);
+  });
+
+  it("writes the rule back as JSON with tokens where core does, from 6.22", async () => {
+    render(<Item version="6.22.alpha1" />);
+    fireEvent.click(screen.getByRole("button", { name: /Edit Conditional Rules/ }));
+    expect(await screen.findByRole("textbox", { name: "Value for Given name" })).toHaveValue("Ada");
+    fireEvent.click(screen.getByRole("button", { name: /Apply Changes/ }));
+    expect(screen.getByTestId("af-if").textContent).toBe(
+      '[["[Individual1.0.first_name]","=","Ada"]]',
+    );
   });
 
   it("compares with another field and writes that rule to afreact-if", async () => {

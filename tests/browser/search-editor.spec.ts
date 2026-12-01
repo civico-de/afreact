@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./coverage";
 import { loadParams, SAVED_SEARCH_FIELDS } from "../../src/admin/search/editor";
-import { coreHas } from "../../src/admin/version";
+import { coreHas } from "../../src/coreVersion";
 import { searchRoundTrip } from "../../src/admin/search/roundTrip";
 import { api, axeFindings, coreBuilders, ownFindings } from "./harness";
 

@@ -1,3 +1,4 @@
+import { renderedCoreHas, TOKEN_EXPRESSIONS } from "../coreVersion";
 import { literal } from "./expressions";
 import type { FormData } from "./types";
 
@@ -13,6 +14,93 @@ const isConditionList = (value: unknown): value is Condition[] =>
 
 const isIndexable = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
+
+/** Whether the running core reads af-if, af-required, af-disabled and option `if` as JSON with tokens. */
+const tokenExpressions = () => renderedCoreHas(TOKEN_EXPRESSIONS);
+
+/** Whether an af-if, af-required or af-disabled attribute holds, read as the running core reads it. */
+export function holds(attribute: string, data: FormData): boolean {
+  return tokenExpressions()
+    ? checkExpression(parseExpression(attribute), data)
+    : checkConditions(parseConditions(attribute), data);
+}
+
+/** Whether an option's `if` holds: a condition list, or from 6.22 an expression as JSON text. */
+export function optionHolds(condition: unknown, data: FormData): boolean {
+  if (!tokenExpressions()) {
+    if (!isConditionList(condition)) throw new Error("An option's if must be a condition list.");
+    return checkConditions(condition, data);
+  }
+  return checkExpression(
+    typeof condition === "string" ? parseExpression(condition) : condition,
+    data,
+  );
+}
+
+/** CRM.afform.parseExpression() of 6.22: JSON with tokens, reading the older form as well. */
+export function parseExpression(attribute: string): unknown {
+  const text = (
+    attribute.startsWith("(") && attribute.endsWith(")") ? attribute.slice(1, -1) : attribute
+  )
+    .replace(/&quot;/g, '"')
+    .trim();
+  const parsed = parseJson(text);
+  return angularTerms(Array.isArray(parsed) ? parsed : text);
+}
+
+/** JSON.parse(), or undefined for text that is no JSON. */
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return undefined;
+  }
+}
+
+/** replaceAngularTerms(): a path into the form data becomes a token, double-encoded JSON is read. */
+function angularTerms(expression: unknown): unknown {
+  if (Array.isArray(expression)) return expression.map(angularTerms);
+  if (typeof expression !== "string") return expression;
+  let text = expression;
+  if (text.includes("[fields]") || text.includes("[joins]")) {
+    const path = text.replaceAll("[", ".").replaceAll("]", "");
+    text = `[${path.replace(".joins.", ".").replace(".fields.", ".")}]`;
+  }
+  const parsed = parseJson(text);
+  return Array.isArray(parsed) || typeof parsed === "string" || typeof parsed === "boolean"
+    ? parsed
+    : text;
+}
+
+/** afForm's evaluateBooleanExpression() of 6.22: AND, OR and NOT over token clauses. */
+export function checkExpression(expression: unknown, data: FormData): boolean {
+  if (!Array.isArray(expression)) {
+    throw new Error(`Unsupported expression, expected boolean array: ${asText(expression)}`);
+  }
+  // A bare list of clauses is an AND.
+  if (expression.every(Array.isArray)) return expression.every((sub) => checkExpression(sub, data));
+  const [head, operands, expected] = expression as unknown[];
+  const list: unknown[] = Array.isArray(operands) ? operands : [];
+  if (head === "AND") return list.every((sub) => checkExpression(sub, data));
+  if (head === "OR") return list.some((sub) => checkExpression(sub, data));
+  if (head === "NOT") return list.every((sub) => !checkExpression(sub, data));
+  return compare(tokenValue(head, data), asText(operands), expected) === true;
+}
+
+/** afForm's getTokenValue(): `[Individual1.0.first_name]` or `[Individual1.0.Email.0.email]`. */
+function tokenValue(token: unknown, data: FormData): unknown {
+  if (typeof token !== "string") return "";
+  const [entity = "", index = "", ...rest] = token.slice(1, -1).split(".");
+  const item = data[entity]?.[Number(index)];
+  if (!item) return "";
+  // A custom field's name holds dots.
+  const name = rest.join(".");
+  if (item.fields[name] !== undefined) return item.fields[name];
+  const [join = "", joinIndex = "", ...field] = rest;
+  const joined = item.joins?.[join]?.[Number(joinIndex)];
+  const value = joined?.[field.join(".")];
+  return value === undefined ? "" : value;
+}
 
 /** af-if="(…)": a JSON condition list in parentheses, as FormDataModel.php decodes it. */
 export function parseConditions(attribute: string): Condition[] {

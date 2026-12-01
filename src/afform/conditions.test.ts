@@ -1,4 +1,14 @@
-import { asText, checkConditions, evaluate, parseConditions, type Condition } from "./conditions";
+import {
+  asText,
+  checkConditions,
+  checkExpression,
+  evaluate,
+  holds,
+  optionHolds,
+  parseConditions,
+  parseExpression,
+  type Condition,
+} from "./conditions";
 import type { FormData } from "./types";
 
 const data: FormData = {
@@ -172,6 +182,71 @@ describe("checkConditions", () => {
     expect(check([[tags, "<", '"1,4"']])).toBe(true);
     expect(check([[tags, ">=", '"1,3"']])).toBe(true);
     expect(check([[tags, ">", "0"]])).toBe(false);
+  });
+});
+
+describe("expressions as core reads them from 6.22", () => {
+  const expression = (value: unknown) => checkExpression(value, data);
+
+  it("turns a stored path into a token and reads double-encoded JSON, but keeps numbers text", () => {
+    expect(
+      parseExpression(
+        '([["Individual1[0][fields][first_name]","=","\\"Ada\\""],["Individual1[0][joins][Email][0][email]","IS NOT EMPTY"]])',
+      ),
+    ).toEqual([
+      ["[Individual1.0.first_name]", "=", "Ada"],
+      ["[Individual1.0.Email.0.email]", "IS NOT EMPTY"],
+    ]);
+    expect(
+      parseExpression(
+        '[["[Individual1.0.age]","=","36"],["[Individual1.0.is_reserved]","=","true"]]',
+      ),
+    ).toEqual([
+      ["[Individual1.0.age]", "=", "36"],
+      ["[Individual1.0.is_reserved]", "=", true],
+    ]);
+    expect(parseExpression("Individual1[0][fields][first_name] == 'Ada'")).toBe(
+      "[Individual1.0.first_name == 'Ada']",
+    );
+  });
+
+  it("checks a bare clause list as AND, and AND, OR and NOT over sub-expressions", () => {
+    const ada = ["[Individual1.0.first_name]", "=", "ada"];
+    const grace = ["[Individual1.0.first_name]", "=", "Grace"];
+    expect(expression([ada, ["[Individual1.0.age]", ">", 30]])).toBe(true);
+    expect(expression([ada, grace])).toBe(false);
+    expect(expression(["OR", [grace, ada]])).toBe(true);
+    expect(expression(["AND", [grace, ada]])).toBe(false);
+    expect(expression(["NOT", [grace]])).toBe(true);
+    expect(expression(["NOT", [ada]])).toBe(false);
+    expect(expression(["[Individual1.0.Email.0.email]", "CONTAINS", "@example"])).toBe(true);
+  });
+
+  it("reads a missing value as empty text and fails on anything but a list", () => {
+    expect(expression(["[Individual1.0.middle_name]", "=", ""])).toBe(true);
+    expect(expression(["[Individual2.0.first_name]", "IS EMPTY"])).toBe(true);
+    expect(expression(["[Individual1.0.first_name]", "SOUNDS LIKE", "x"])).toBe(false);
+    expect(() => expression("[Individual1.0.first_name] == 'Ada'")).toThrow(
+      "expected boolean array",
+    );
+  });
+
+  it("are what holds() and optionHolds() read while the page says core does", () => {
+    const vars = window.CRM.vars;
+    const stored = '([["Individual1[0][fields][age]","=","36"]])';
+    try {
+      window.CRM.vars = { afreact: { coreVersion: "6.21.0" } };
+      expect(holds(stored, data)).toBe(true);
+      expect(() => optionHolds('[["[Individual1.0.age]","=",36]]', data)).toThrow("condition list");
+      window.CRM.vars = { afreact: { coreVersion: "6.22.alpha1" } };
+      // 6.22 leaves a stored number as text, which the number 36 does not equal.
+      expect(holds(stored, data)).toBe(false);
+      expect(holds('[["[Individual1.0.age]","=",36]]', data)).toBe(true);
+      expect(optionHolds('[["[Individual1.0.age]","=",36]]', data)).toBe(true);
+      expect(optionHolds([["[Individual1.0.age]", "<", 30]], data)).toBe(false);
+    } finally {
+      window.CRM.vars = vars;
+    }
   });
 });
 
