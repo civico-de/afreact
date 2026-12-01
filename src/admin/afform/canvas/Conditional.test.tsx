@@ -177,7 +177,8 @@ describe("withRules", () => {
       '[["[Individual1.0.age]","=",36],["NOT",[["[Individual1.0.Email.0.email]","IS EMPTY"]]]]',
     );
     expect(next["afreact-if"]).toBeUndefined();
-    expect(parseRule(next["af-if"] as string)).toEqual([
+    const rule = next["af-if"];
+    expect(parseRule(typeof rule === "string" ? rule : undefined)).toEqual([
       ["Individual1[0][fields][age]", "=", "36"],
       ["NOT", [["Individual1[0][joins][Email][0][email]", "IS EMPTY"]]],
     ]);

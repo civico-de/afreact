@@ -347,18 +347,13 @@ function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: 
     typeof value === "string"
       ? value.replace(new RegExp(`\\[${escaped(from)}([:\\]])`, "g"), `[${to}$1`)
       : value;
-  const clause = (value: unknown): unknown =>
-    Array.isArray(value)
-      ? [
-          key(value[0]),
-          Array.isArray(value[1]) ? value[1].map(clause) : value[1],
-          ...value.slice(2),
-        ]
-      : value;
-  const record = (value: unknown): Record<string, unknown> | undefined =>
-    value && typeof value === "object" && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : undefined;
+  const condition = ([field, op, ...rest]: unknown[]): unknown[] => [
+    key(field),
+    Array.isArray(op) ? op.map(clause) : op,
+    ...rest,
+  ];
+  const clause = (value: unknown): unknown => (Array.isArray(value) ? condition(value) : value);
+  const record = (value: unknown) => (isRecord(value) ? value : undefined);
   const column = (value: unknown) => {
     const col = record(value);
     if (!col) return value;
@@ -377,9 +372,12 @@ function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: 
       ...value,
       ...(Array.isArray(columns) && { columns: columns.map(column) }),
       ...(Array.isArray(sort) && {
-        sort: sort.map((entry: unknown) =>
-          Array.isArray(entry) ? [key(entry[0]), ...entry.slice(1)] : entry,
-        ),
+        sort: sort.map((entry: unknown) => {
+          if (!Array.isArray(entry)) return entry;
+          const list: unknown[] = entry;
+          const [field, ...rest] = list;
+          return [key(field), ...rest];
+        }),
       }),
       ...(Array.isArray(searchFields) && { searchFields: searchFields.map(key) }),
     };
@@ -393,7 +391,7 @@ function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: 
     params: {
       ...params,
       ...(orderBy && { orderBy }),
-      ...(params.having && { having: params.having.map(clause) as unknown[][] }),
+      ...(params.having && { having: params.having.map(condition) }),
     },
     displays: search.displays.map((display) => ({
       ...display,

@@ -6,6 +6,7 @@ import { listParam, mockApi, renderWithQuery } from "../../../test/render";
 import { metadata } from "../../../test/searchMetadata";
 import { DISPLAY_KEY, newDisplay, type EditorDisplay } from "../editor";
 import { CoreVersion } from "../../version";
+import { isRecord } from "../../../api/civi";
 import { DisplayEditor, initialized } from "./DisplayEditor";
 
 const search = {
@@ -416,8 +417,9 @@ describe("actions on several entities (6.22)", () => {
   it("offers the joined entities, and their tasks under their name once enabled", async () => {
     mockApi({
       "SearchDisplay.getSearchTasks": (params) => {
-        const saved = params.savedSearch as { api_entity: string };
-        return tasksOf(saved.api_entity);
+        const saved = params.savedSearch;
+        if (!isRecord(saved)) throw new Error("getSearchTasks without a saved search");
+        return tasksOf(String(saved.api_entity));
       },
       "SearchDisplay.run": () => Object.assign([], { count: 0, countFetched: 0 }),
     });

@@ -116,9 +116,10 @@ export function parseRule(text: string | undefined): unknown[] | null {
     return null;
   }
   if (!Array.isArray(parsed)) return null;
-  if (paths) return parsed;
+  const list: unknown[] = parsed;
+  if (paths) return list;
   // A single clause or group stands for a list of one.
-  const clauses = parsed.every(Array.isArray) ? parsed : [parsed];
+  const clauses = list.every(Array.isArray) ? list : [list];
   return mapClauses(clauses, ([head, op, ...value]) => [
     tokenPath(String(head)),
     op,

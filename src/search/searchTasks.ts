@@ -20,7 +20,8 @@ export interface EntityInfo {
 export interface ApiBatch {
   entity?: string;
   action: string;
-  params?: Record<string, unknown> | null;
+  /** PHP sends empty params as `[]`. */
+  params?: Record<string, unknown> | unknown[] | null;
   idField?: string;
   /** Values the user enters before the run (crm-search-input), e.g. a soft credit's contact. */
   fields?: UpdateField[];
@@ -109,6 +110,10 @@ const isString = (value: unknown): value is string => typeof value === "string";
 const isIndexable = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
+function isEntityInfoMap(value: unknown): value is Record<string, EntityInfo> {
+  return isRecord(value) && Object.values(value).every(isEntityInfo);
+}
+
 function isEntityInfo(value: unknown): value is EntityInfo {
   return (
     isRecord(value) &&
@@ -140,12 +145,12 @@ export function parseTaskList(result: ApiResult<unknown>): TaskList {
   if (!tasks.every(isTask))
     throw new Error("SearchDisplay.getSearchTasks answered with a task without name or title.");
   const map: unknown = isRecord(editable) ? editable.entityInfoMap : undefined;
-  if (map !== undefined && !(isRecord(map) && Object.values(map).every(isEntityInfo)))
+  if (map !== undefined && !isEntityInfoMap(map))
     throw new Error("SearchDisplay.getSearchTasks answered with an entity map it cannot read.");
   return {
     tasks,
     entityInfo,
-    entityInfoMap: (map ?? {}) as Record<string, EntityInfo>,
+    entityInfoMap: map ?? {},
     rowKeys: map !== undefined,
   };
 }

@@ -761,7 +761,7 @@ describe("SearchFieldset", () => {
 });
 
 describe("fieldsetName", () => {
-  const display = (search: string, name?: string): LayoutNode => ({
+  const searchDisplay = (search: string, name?: string): LayoutNode => ({
     "#tag": "crm-search-display-table",
     "search-name": search,
     ...(name !== undefined && { "display-name": name }),
@@ -769,14 +769,16 @@ describe("fieldsetName", () => {
   const nested = (node: LayoutNode): LayoutNode[] => [{ "#tag": "div", "#children": [node] }];
 
   it("is the display's name before 6.22", () => {
-    expect(fieldsetName(nested(display("My_Search", "Table_1")), false)).toBe("Table_1");
-    expect(fieldsetName(nested(display("My_Search", "")), false)).toBe("");
-    expect(fieldsetName(nested(display("My_Search")), false)).toBe("");
+    expect(fieldsetName(nested(searchDisplay("My_Search", "Table_1")), false)).toBe("Table_1");
+    expect(fieldsetName(nested(searchDisplay("My_Search", "")), false)).toBe("");
+    expect(fieldsetName(nested(searchDisplay("My_Search")), false)).toBe("");
   });
 
   it("is the search and display from 6.22, the search alone for a default display", () => {
-    expect(fieldsetName(nested(display("My_Search", "Table_1")), true)).toBe("My_Search.Table_1");
-    expect(fieldsetName(nested(display("My_Search", "")), true)).toBe("My_Search");
-    expect(fieldsetName(nested(display("My_Search")), true)).toBe("My_Search");
+    expect(fieldsetName(nested(searchDisplay("My_Search", "Table_1")), true)).toBe(
+      "My_Search.Table_1",
+    );
+    expect(fieldsetName(nested(searchDisplay("My_Search", "")), true)).toBe("My_Search");
+    expect(fieldsetName(nested(searchDisplay("My_Search")), true)).toBe("My_Search");
   });
 });

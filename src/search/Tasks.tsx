@@ -682,13 +682,13 @@ function TaskDialog({ running, entity, runParams, onDone }: TaskDialogProps) {
     Object.fromEntries(fields.map((field) => [field.name, initialBatchValue(field)])),
   );
   // The entered values join the batch's own, as crmSearchTaskApiBatch writes them into params.
-  const preset = running.apiBatch.params?.values;
+  const own = isRecord(running.apiBatch.params) ? running.apiBatch.params : {};
   const apiBatch = fields.length
     ? {
         ...running.apiBatch,
         params: {
-          ...running.apiBatch.params,
-          values: { ...(isRecord(preset) ? preset : {}), ...values },
+          ...own,
+          values: { ...(isRecord(own.values) ? own.values : {}), ...values },
         },
       }
     : running.apiBatch;

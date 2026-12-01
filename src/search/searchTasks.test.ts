@@ -298,7 +298,7 @@ describe("referencedTasks and unsupportedTaskNotes", () => {
 describe("batchCall", () => {
   // deviation:batch-empty-params
   it("runs a task whose params PHP sent as an empty array, as core 6.21 does", () => {
-    const empty = { action: "save", params: [] as unknown as Record<string, unknown> };
+    const empty = { action: "save", params: [] };
     const call = batchCall(empty, contact, [1, 2]);
     expect(JSON.parse(JSON.stringify(call))).toEqual([
       "Contact",
@@ -325,7 +325,7 @@ describe("batchCall", () => {
         ],
       },
     ]);
-    expect(disable.apiBatch?.params?.where).toHaveLength(1);
+    expect(disable.apiBatch?.params).toHaveProperty("where.length", 1);
     expect(batchCall({ action: "delete", params: null }, contact, [3])).toEqual([
       "Contact",
       "delete",
@@ -920,10 +920,10 @@ describe("tasks on several entities (6.22)", () => {
       answer({ entityInfo: info("Activity"), entityInfoMap: { Contact: info("Contact") } }),
     );
     expect(list.rowKeys).toBe(true);
-    expect(taskEntity(list, list.tasks[0] as SearchTask).name).toBe("Contact");
+    expect(taskEntity(list, list.tasks[0]!).name).toBe("Contact");
     const old = parseTaskList(answer({ entityInfo: info("Activity") }));
     expect(old.rowKeys).toBe(false);
-    expect(taskEntity(old, old.tasks[0] as SearchTask).name).toBe("Activity");
+    expect(taskEntity(old, old.tasks[0]!).name).toBe("Activity");
     expect(() =>
       parseTaskList(answer({ entityInfo: info("Activity"), entityInfoMap: { Contact: 1 } })),
     ).toThrow();

@@ -127,5 +127,10 @@ export function useSimilarContacts(
       window.clearTimeout(timer);
     };
   }, [key]);
-  useEffect(() => () => close(message.current), []);
+  useEffect(
+    () => () => {
+      close(message.current);
+    },
+    [],
+  );
 }

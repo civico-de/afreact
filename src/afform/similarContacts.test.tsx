@@ -89,7 +89,9 @@ describe("useSimilarContacts", () => {
     vi.mocked(window.CRM.alert).mockReturnValue({ close: closing });
     vi.mocked(window.CRM.api4).mockResolvedValue([{ id: 4, display_name: "Ada Lo" }]);
     const { rerender } = renderHook(
-      ({ item }: { item: EntityItem }) => useSimilarContacts(SETTINGS, PERSON, item),
+      ({ item }: { item: EntityItem }) => {
+        useSimilarContacts(SETTINGS, PERSON, item);
+      },
       { initialProps: { item: { fields: { first_name: "Ad" } } } },
     );
     rerender({ item: { fields: { first_name: "Ada" } } });
@@ -123,9 +125,11 @@ describe("useSimilarContacts", () => {
     const closing = vi.fn();
     vi.mocked(window.CRM.alert).mockReturnValue({ close: closing });
     vi.mocked(window.CRM.api4).mockResolvedValue([{ id: 4, display_name: "Ada Lo" }]);
-    const { rerender } = renderHook(
-      ({ item }: { item: EntityItem }) => useSimilarContacts(SETTINGS, PERSON, item),
-      { initialProps: { item: { fields: { first_name: "Ada" } } as EntityItem } },
+    const { rerender } = renderHook<void, { item: EntityItem }>(
+      ({ item }) => {
+        useSimilarContacts(SETTINGS, PERSON, item);
+      },
+      { initialProps: { item: { fields: { first_name: "Ada" } } } },
     );
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(window.CRM.alert).toHaveBeenCalledOnce();
@@ -194,7 +198,9 @@ describe("the similar-contact check of a form", () => {
       ]),
     );
     // A second check of one contact would follow within its half-second pause.
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 600);
+    });
     expect(lookups()).toHaveLength(2);
     delete window.CRM.vars;
   });

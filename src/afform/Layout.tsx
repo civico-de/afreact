@@ -539,7 +539,11 @@ export function SimilarContactChecks() {
   return Object.entries(form.entities).flatMap(([name, declaration]) =>
     declaration.dupeCheckRule
       ? (form.data[name] ?? []).map((item, index) => (
-          <SimilarContactCheck key={`${name}.${String(index)}`} declaration={declaration} item={item} />
+          <SimilarContactCheck
+            key={`${name}.${String(index)}`}
+            declaration={declaration}
+            item={item}
+          />
         ))
       : [],
   );
