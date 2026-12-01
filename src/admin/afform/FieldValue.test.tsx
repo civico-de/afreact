@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { fieldApi } from "./canvas/testField";
 import { EditorContext } from "./context";
-import { FieldValue } from "./FieldValue";
+import { FieldValue, offersEntity } from "./FieldValue";
 
 let latest: unknown;
 
@@ -23,6 +23,28 @@ function Harness() {
     </EditorContext.Provider>
   );
 }
+
+describe("offersEntity", () => {
+  // deviation:facade-filters-match
+  it("offers a contact of the type a reference's filter asks for, as core 6.22", () => {
+    const organizations = { contact_type: "Organization" };
+    expect(offersEntity("Organization", {}, "Contact", organizations)).toBe(true);
+    expect(offersEntity("Individual", {}, "Contact", organizations)).toBe(false);
+    expect(offersEntity("Individual", {}, "Contact", {})).toBe(true);
+    expect(offersEntity("Individual", {}, "Individual", {})).toBe(true);
+    expect(offersEntity("Activity", {}, "Contact", {})).toBe(false);
+  });
+
+  it("matches a filter against the entity's data, loosely as core's comparison", () => {
+    expect(
+      offersEntity("Activity", { activity_type_id: "1" }, "Activity", { activity_type_id: 1 }),
+    ).toBe(true);
+    expect(
+      offersEntity("Activity", { activity_type_id: 2 }, "Activity", { activity_type_id: 1 }),
+    ).toBe(false);
+    expect(offersEntity("Activity", {}, "Activity", { activity_type_id: 1 })).toBe(true);
+  });
+});
 
 describe("FieldValue", () => {
   // deviation:date-time-by-type

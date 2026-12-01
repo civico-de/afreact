@@ -30,6 +30,25 @@ const scalar = (value: unknown) =>
 const text = (value: unknown) =>
   typeof value === "string" || typeof value === "number" ? String(value) : "";
 
+/**
+ * Whether a reference field with these filters may name a form entity: its type or Contact for a
+ * contact type, with values its data and type imply, as core 6.22's facades. `deviation:facade-filters-match`
+ */
+export function offersEntity(
+  type: string,
+  data: Record<string, unknown>,
+  fk: string,
+  filters: Record<string, unknown>,
+): boolean {
+  const contact = CONTACT_TYPES.includes(type);
+  if (type !== fk && !(fk === "Contact" && contact)) return false;
+  const values: Record<string, unknown> = { ...(contact && { contact_type: type }), ...data };
+  // Loose as core's `!=`: a filter of 1 matches data of "1".
+  return Object.entries(filters).every(
+    ([key, filter]) => !values[key] || scalar(values[key]) === scalar(filter),
+  );
+}
+
 /** The field as the search inputs read it. */
 function conditionField(field: GuiField): ConditionField {
   const serialize = field.serialize;
@@ -94,13 +113,7 @@ export function FieldValue({ id, field, op, value, onChange }: FieldValueProps) 
       const parsed = jsAttribute(entity.node, "data");
       const plain = parsed === undefined ? undefined : plainLiteral(parsed);
       const data = isRecord(plain) ? plain : {};
-      const matches =
-        (entity.type === fk || (fk === "Contact" && CONTACT_TYPES.includes(entity.type))) &&
-        Object.entries(filters).every(
-          // Loose as core's `!=`: a filter of 1 matches data of "1".
-          ([key, filter]) => !data[key] || scalar(data[key]) === scalar(filter),
-        );
-      if (matches)
+      if (offersEntity(entity.type, data, fk, filters))
         statics.push({
           id: entity.name,
           label: entity.label,

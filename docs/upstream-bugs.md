@@ -871,6 +871,13 @@ marks the input invalid. `deviation:include-path-kept` (S247)
 
 ## FormBuilder
 
+**A reference limited to one contact type offers the others.** A field whose
+filter asks for Organizations offers an Individual of the form as its value.
+Fixed for 6.22 by
+[civicrm/civicrm-core#38003](https://github.com/civicrm/civicrm-core/pull/38003),
+whose facades imply each entity's contact type. afreact matches the filter
+against that type on every core. `deviation:facade-filters-match`
+
 **Switching off "Combine multiple fields" drops the field's suffix.** afreact
 keeps the first field as written. `deviation:multi-field-keeps-suffix` (S157)
 

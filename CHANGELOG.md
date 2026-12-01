@@ -26,6 +26,8 @@ All notable changes to this extension are documented in this file. The format fo
 ### Fixed
 
 - A task whose params PHP sends empty runs with its records and ids, as from CiviCRM 6.21.
+- A reference field limited to one contact type offers only form entities of that type in the
+  FormBuilder, as from CiviCRM 6.22.
 - The SearchKit builder names a flag-only argument in a function column's alias, so
   `EXTRACT(YEAR FROM …)` and `EXTRACT(MONTH FROM …)` of one field no longer collide.
 - A token default no longer replaces a value the field got from the prefill or the route, as in
