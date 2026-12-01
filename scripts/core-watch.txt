@@ -3,9 +3,9 @@
 
 # Per branch, the civicrm-core commit reviewed up to, inclusive. Release branches start at
 # their .0 tag or where they left the reviewed master.
-reviewed master 0a2f3f4756ee0965ddddf1af064f3ad2307ce4c4
-reviewed 6.20 9c64e86ef22357ab2ec9d477acc957cabd722ae4
-reviewed 6.21 0a2f3f4756ee0965ddddf1af064f3ad2307ce4c4
+reviewed master 659256570547b0ca6269ce2f28a4fefe697e144b
+reviewed 6.20 51057c91630b60735afc611d88ca691753f1b3bc
+reviewed 6.21 63fba3f58d59b10c2acde0af73efe9f47e23fda8
 
 # Afform runtime: directives, field templates, core blocks, placements, prefill and submit
 ext/afform/core/afform.php
