@@ -330,6 +330,26 @@ describe("editing", () => {
     expect(removed.api_params.orderBy).toEqual({ status_id: "ASC" });
   });
 
+  it("keeps the sort of a suffixed column that stays selected beside its field", () => {
+    const search = {
+      ...saved(),
+      api_params: {
+        version: 4,
+        select: ["id", "gender_id", "gender_id:label"],
+        orderBy: { "gender_id:label": "DESC" },
+      },
+      displays: [],
+    };
+    const removed = withSearchSelect(search, search.api_params, ["id", "gender_id:label"]);
+    expect(removed.api_params.orderBy).toEqual({ "gender_id:label": "DESC" });
+    const replaced = withSearchSelect(search, search.api_params, [
+      "id",
+      "prefix_id",
+      "gender_id:label",
+    ]);
+    expect(replaced.api_params.orderBy).toEqual({ "gender_id:label": "DESC" });
+  });
+
   it("numbers new displays, toggles saved ones and copies without identity", () => {
     expect(structuredClone(addDisplay(meta, saved(), "table").at(-1))).toEqual({
       type: "table",

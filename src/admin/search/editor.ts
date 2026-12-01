@@ -319,7 +319,9 @@ const clauseUsesField = (clause: unknown, field: string): boolean =>
 
 /** onChangeSelect: a removed column leaves orderBy and having with it, and columns stay unique. */
 // deviation:removed-column-prunes-sort
-const aliasOf = (expr: string): string => (expr.split(" AS ").at(-1) ?? expr).split(":")[0] ?? "";
+/** The key a column goes by in sorts and displays: its alias, with a suffix where it has one. */
+const columnKey = (expr: string): string => expr.split(" AS ").at(-1) ?? expr;
+const aliasOf = (expr: string): string => columnKey(expr).split(":")[0] ?? "";
 
 /**
  * Columns whose alias changed in place, as crmSearchAdmin's select watcher finds them: same
@@ -385,7 +387,13 @@ function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: 
     params.orderBy &&
     Object.fromEntries(
       // deviation:alias-rename-suffix-sort
-      Object.entries(params.orderBy).map(([name, dir]) => [renamedKey(name), dir]),
+      // A suffixed key that is a column of its own keeps its sort.
+      Object.entries(params.orderBy).map(([name, dir]) => [
+        name !== from && params.select.some((col) => columnKey(col) === name)
+          ? name
+          : renamedKey(name),
+        dir,
+      ]),
     );
   return {
     params: {
@@ -425,13 +433,15 @@ export function withSelect(params: ApiParams, select: string[], renamed: string[
   const unique = [...new Set(select)];
   const gone = params.select
     .filter((col) => !unique.includes(col))
-    .map((col) => col.split(" AS ").at(-1) ?? col)
+    .map(columnKey)
     .filter((col) => !renamed.includes(col.split(":")[0] ?? col));
   if (!gone.length) return { ...params, select: unique };
   const orderBy = Object.fromEntries(
     // deviation:alias-rename-suffix-sort
     Object.entries(params.orderBy ?? {}).filter(
-      ([key]) => !gone.some((col) => key === col || key.startsWith(`${col}:`)),
+      ([key]) =>
+        unique.some((col) => columnKey(col) === key) ||
+        !gone.some((col) => key === col || key.startsWith(`${col}:`)),
     ),
   );
   return {
