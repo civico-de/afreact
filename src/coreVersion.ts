@@ -3,6 +3,9 @@
 /** Core reads and writes conditions as JSON with tokens instead of data paths. */
 export const TOKEN_EXPRESSIONS = { "6.22": "6.22.alpha1" };
 
+/** An entity-less af-fieldset is named after its search and display, `search.display`. */
+export const SEARCH_FIELDSET_NAMES = { "6.22": "6.22.alpha1" };
+
 /**
  * Whether the core a renderer page runs on has the change; Civi\Afreact\Assets::load() tells
  * every such page its version, and a page without one counts as older than any gate.

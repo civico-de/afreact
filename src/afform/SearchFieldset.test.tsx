@@ -6,7 +6,7 @@ import { apiError, mockApi, renderWithQuery } from "../test/render";
 import { fakeTimeouts, passTime } from "../test/timers";
 import { memoryStore, pageStore, type ParamStore } from "../url/hash";
 import { AfreactForm } from "./AfreactForm";
-import { filterFields, SearchFieldset, useSearchFieldset } from "./SearchFieldset";
+import { fieldsetName, filterFields, SearchFieldset, useSearchFieldset } from "./SearchFieldset";
 import type { FieldDefn, LayoutNode } from "./types";
 
 const field = (name: string, defn: Partial<FieldDefn>): LayoutNode => ({
@@ -757,5 +757,26 @@ describe("SearchFieldset", () => {
       is_active: true,
       contact_id: 8,
     });
+  });
+});
+
+describe("fieldsetName", () => {
+  const display = (search: string, name?: string): LayoutNode => ({
+    "#tag": "crm-search-display-table",
+    "search-name": search,
+    ...(name !== undefined && { "display-name": name }),
+  });
+  const nested = (node: LayoutNode): LayoutNode[] => [{ "#tag": "div", "#children": [node] }];
+
+  it("is the display's name before 6.22", () => {
+    expect(fieldsetName(nested(display("My_Search", "Table_1")), false)).toBe("Table_1");
+    expect(fieldsetName(nested(display("My_Search", "")), false)).toBe("");
+    expect(fieldsetName(nested(display("My_Search")), false)).toBe("");
+  });
+
+  it("is the search and display from 6.22, the search alone for a default display", () => {
+    expect(fieldsetName(nested(display("My_Search", "Table_1")), true)).toBe("My_Search.Table_1");
+    expect(fieldsetName(nested(display("My_Search", "")), true)).toBe("My_Search");
+    expect(fieldsetName(nested(display("My_Search")), true)).toBe("My_Search");
   });
 });

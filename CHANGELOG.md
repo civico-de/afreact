@@ -11,6 +11,8 @@ All notable changes to this extension are documented in this file. The format fo
 - CiviCRM 6.22 support for conditions written as JSON with tokens: the renderer, the server-side
   checks and the FormBuilder dialog read them, and the dialog writes them where core's builder
   does. Earlier cores keep the data-path form.
+- CiviCRM 6.22 support for entity-less search fieldsets named `search.display`, which their
+  autocompletes, chain selects, stored values and route parameters use.
 
 ### Fixed
 

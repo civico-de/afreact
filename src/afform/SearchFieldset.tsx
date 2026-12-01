@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { renderedCoreHas, SEARCH_FIELDSET_NAMES } from "../coreVersion";
 import {
   createContext,
   createElement,
@@ -45,7 +46,7 @@ import {
 } from "./support";
 import { TabCount, useTab } from "./Tabs";
 import { TAB_COUNT } from "./tabsets";
-import { checkConditions, parseConditions } from "./conditions";
+import { holds as conditionHolds } from "./conditions";
 import type { ElementNode, FormData, LayoutNode } from "./types";
 import { isElement, isFieldDefn } from "./types";
 import { FieldEnvContext } from "./fields/env";
@@ -98,18 +99,25 @@ export function filterFields(nodes: LayoutNode[], outer: string[] = []): FilterF
 /** Whether every af-if around a field holds; a rule that cannot be read hides it, as afIf. */
 function holds(field: FilterField, data: FormData): boolean {
   try {
-    return (field.conditions ?? []).every((rule) => checkConditions(parseConditions(rule), data));
+    return (field.conditions ?? []).every((rule) => conditionHolds(rule, data));
   } catch {
     return false;
   }
 }
 
-/** afFieldset.getName() without an entity: the first search display inside. */
-export function fieldsetName(nodes: LayoutNode[]): string {
+/**
+ * afFieldset.getName() without an entity: the first search display inside, by its display name,
+ * or from 6.22 as `search.display`, which also names a default display without one.
+ */
+export function fieldsetName(nodes: LayoutNode[], keyed: boolean): string {
   for (const node of nodes.filter(isElement)) {
-    if (typeof node["display-name"] === "string" && typeof node["search-name"] === "string")
-      return node["display-name"];
-    const inner = fieldsetName(node["#children"] ?? []);
+    const search = node["search-name"];
+    const display = node["display-name"];
+    if (keyed && typeof search === "string") {
+      return typeof display === "string" && display ? `${search}.${display}` : search;
+    }
+    if (!keyed && typeof display === "string" && typeof search === "string") return display;
+    const inner = fieldsetName(node["#children"] ?? [], keyed);
     if (inner) return inner;
   }
   return "";
@@ -161,7 +169,10 @@ export function SearchFieldset({ node, formName, data = NO_DATA, children }: Sea
     const shown = new Set(shownKey ? shownKey.split(",") : []);
     return everyField.filter((_, index) => shown.has(String(index)));
   }, [everyField, shownKey]);
-  const name = useMemo(() => fieldsetName(node["#children"] ?? []), [node]);
+  const name = useMemo(
+    () => fieldsetName(node["#children"] ?? [], renderedCoreHas(SEARCH_FIELDSET_NAMES)),
+    [node],
+  );
   const cacheKey = `afform:${formName}${name}`;
   const stores = storesValues(node["store-values"]);
   const [context] = useState<ValueContext>(() => ({ userContactId: window.CRM.config?.cid }));
