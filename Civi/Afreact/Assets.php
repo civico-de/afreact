@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Civi\Afreact;
 
+use Civi\Afform\DuplicateContactCheck;
 use Civi\Api4\Afform;
 use Civi\Api4\Afreact;
 use Civi\API\Exception\UnauthorizedException;
@@ -72,6 +73,10 @@ final class Assets {
       ->addVars('afreact', [
         'distanceUnit' => \CRM_Utils_Address::getDefaultDistanceUnit(),
         'coreVersion' => \CRM_Utils_System::version(),
+        // The similar-contact check's settings, as afCore publishes them from 6.21 (CRM.af).
+        'similarContacts' => class_exists(DuplicateContactCheck::class)
+          ? DuplicateContactCheck::getSettings()
+          : ['checkSimilarContacts' => FALSE],
       ])
       // CRM.checkPerm() for the batch display's link to all import batches, afform_admin's edit
       // menus and the debug mode.

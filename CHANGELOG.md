@@ -18,6 +18,10 @@ All notable changes to this extension are documented in this file. The format fo
   the menu by entity, runs each task on its own ids out of the row keys and downloads by row key.
 - Renaming a column's alias in the SearchKit builder carries it into sorting, `having`, display
   columns, rewrites, sorts and search fields, as core 6.22 does.
+- CiviCRM 6.21's similar-contact check: a contact entity with a duplicate rule
+  (`contact-dupe-check`) warns about existing contacts as the form is filled in, with links to
+  them; each contact of the form is checked once, also in a repeated fieldset, and a form opened
+  on a contact does not warn about that contact.
 
 ### Fixed
 

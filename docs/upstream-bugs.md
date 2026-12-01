@@ -68,6 +68,19 @@ unrelated texts. Fixed for 6.21 by
 which adds `CRM_Utils_JS::translateStrings()`; afreact uses it where core has it.
 (C09)
 
+**The similar-contact check warns about the contact it loaded.** From 6.21 a
+contact with a `contact-dupe-check` rule is looked up as it is filled in.
+afFieldset skips an existing record by `entity.id`, which afEntity sets to
+`null` and nothing sets again, so a form opened on a contact warns about that
+contact. The React renderer skips an item that holds an `id`.
+`deviation:similar-check-skips-loaded`
+
+**The similar-contact check sees one contact per fieldset.** Each afFieldset
+checks the first item of its entity, so the further contacts of a repeated
+fieldset go unchecked, and a contact split over two fieldsets is looked up
+and warned about twice. The React renderer checks each contact of the form
+once. `deviation:similar-check-every-item`
+
 ## Drafts and submission
 
 **"Draft Saved" before any draft.** The React renderer keeps the button's own

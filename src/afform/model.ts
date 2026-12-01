@@ -12,10 +12,13 @@ export function findElements(nodes: LayoutNode[], tag: string): ElementNode[] {
     ]);
 }
 
-/** What the client uses of an af-entity: preset values and the allowed actions. */
+/** What the client uses of an af-entity: type, preset values, allowed actions, duplicate rule. */
 export interface EntityDeclaration {
+  type: string;
   data: Values;
   actions: Record<string, unknown>;
+  /** The dedupe rule of the ContactDupeCheck behavior (`contact-dupe-check`), from 6.21. */
+  dupeCheckRule?: string;
 }
 
 /** The form's af-entity declarations by name; afEntity defaults the actions to create and update. */
@@ -24,8 +27,11 @@ export function entityDeclarations(layout: LayoutNode[]): Record<string, EntityD
     findElements(layout, "af-entity").map((entity) => [
       String(entity.name),
       {
+        type: typeof entity.type === "string" ? entity.type : "",
         data: isRecord(entity.data) ? entity.data : {},
         actions: isRecord(entity.actions) ? entity.actions : { create: true, update: true },
+        ...(typeof entity["contact-dupe-check"] === "string" &&
+          entity["contact-dupe-check"] && { dupeCheckRule: entity["contact-dupe-check"] }),
       },
     ]),
   );

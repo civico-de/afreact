@@ -19,6 +19,7 @@ import { DisplayCountContext, useHashParams } from "../url/UrlState";
 import { uploadAll, UploadsContext, type Uploads, type UploadsState } from "./fields/upload";
 import {
   FormContext,
+  SimilarContactChecks,
   Nodes,
   type AutofillRun,
   type DraftStatus,
@@ -910,6 +911,7 @@ function LoadedForm(props: LoadedFormProps) {
         </div>
       )}
       <FormContext.Provider value={state}>
+        <SimilarContactChecks />
         <DisplayCountContext.Provider value={displays}>
           {isForm(form) ? (
             // A form around af-form as on core's Afform page, so Enter submits and af-form theme rules apply.

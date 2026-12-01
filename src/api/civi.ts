@@ -55,6 +55,7 @@ declare global {
         text: string,
         title?: string,
         type?: "alert" | "success" | "info" | "error" | "warning",
+        options?: { expires?: number | false },
       ) => unknown;
       /** Core's help popup for a `.hlp` file's entry (js/Common.js). */
       help?: (title: string, params: { id: string; file: string }) => unknown;

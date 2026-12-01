@@ -2,6 +2,7 @@ import { api4 } from "../api/civi";
 import type { QueryClient } from "@tanstack/react-query";
 import { compileBundle, isModuleFile, type BundleVars, type ModuleFile } from "./bundle";
 import type { CheckoutSettings } from "./fields/CheckoutBlock";
+import type { SimilarContactSettings } from "./similarContacts";
 import type { FormDefinition } from "./types";
 
 /**
@@ -25,6 +26,8 @@ export interface AfreactVars {
   afCheckout?: CheckoutSettings;
   /** The running core's version (Civi\Afreact\Assets::load). */
   coreVersion?: string;
+  /** Civi\Afform\DuplicateContactCheck::getSettings() from 6.21 (Civi\Afreact\Assets::load). */
+  similarContacts?: SimilarContactSettings;
   /** chart_kit's scripts and styles in load order, or why they cannot load, while it is enabled. */
   chartKit?: { scripts: string[]; styles: string[] } | { error: string };
 }

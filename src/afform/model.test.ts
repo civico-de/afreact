@@ -147,22 +147,34 @@ describe("applyPrefill", () => {
     const data = applyPrefill(
       emptyData(["Individual1"]),
       [{ name: "Individual1", values: [{ fields: { id: 1, source: "old", first_name: "A" } }] }],
-      { Individual1: { data: { source: "Web" }, actions: {} } },
+      { Individual1: { type: "Individual", data: { source: "Web" }, actions: {} } },
     );
     expect(data.Individual1?.[0]?.fields).toEqual({ id: 1, source: "Web", first_name: "A" });
   });
 });
 
 describe("entityDeclarations", () => {
-  it("reads data and actions, defaulting to create and update", () => {
+  it("reads type, data, actions and the duplicate rule, defaulting to create and update", () => {
     expect(
       entityDeclarations([
-        { "#tag": "af-entity", name: "A", data: { source: "Web" }, actions: { update: false } },
-        { "#tag": "div", "#children": [{ "#tag": "af-entity", name: "B" }] },
+        {
+          "#tag": "af-entity",
+          name: "A",
+          type: "Individual",
+          data: { source: "Web" },
+          actions: { update: false },
+          "contact-dupe-check": "IndividualSupervised",
+        },
+        { "#tag": "div", "#children": [{ "#tag": "af-entity", name: "B", type: "Activity" }] },
       ]),
     ).toEqual({
-      A: { data: { source: "Web" }, actions: { update: false } },
-      B: { data: {}, actions: { create: true, update: true } },
+      A: {
+        type: "Individual",
+        data: { source: "Web" },
+        actions: { update: false },
+        dupeCheckRule: "IndividualSupervised",
+      },
+      B: { type: "Activity", data: {}, actions: { create: true, update: true } },
     });
   });
 });

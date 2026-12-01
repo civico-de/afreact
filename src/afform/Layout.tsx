@@ -60,7 +60,7 @@ import { AdminListMenu } from "./AdminListMenu";
 import { ParamSets } from "./ParamSets";
 import { Recaptcha2, Turnstile } from "./Captcha";
 import { Menu } from "../search/Menu";
-import type { ElementNode, FieldDefn, FormData, LayoutNode, Scope } from "./types";
+import type { ElementNode, EntityItem, FieldDefn, FormData, LayoutNode, Scope } from "./types";
 import { isElement, isFieldDefn } from "./types";
 import {
   ADMIN_MENU_NOTE,
@@ -80,6 +80,7 @@ import {
   unknownFieldAttributes,
   unsupportedElement,
 } from "./support";
+import { useSimilarContacts } from "./similarContacts";
 import { Tabset } from "./Tabs";
 import { tabOutsideNote } from "./tabsets";
 import { Unsupported } from "./Unsupported";
@@ -527,6 +528,26 @@ function FieldsetNode({ node }: { node: ElementNode }) {
       count={repeatCount(form.data, { entity, index: 0 })}
     />
   );
+}
+
+/**
+ * The similar-contact check of each contact the form holds, once however many fieldsets show it;
+ * core checks the first item per fieldset. `deviation:similar-check-every-item`
+ */
+export function SimilarContactChecks() {
+  const form = useForm();
+  return Object.entries(form.entities).flatMap(([name, declaration]) =>
+    declaration.dupeCheckRule
+      ? (form.data[name] ?? []).map((item, index) => (
+          <SimilarContactCheck key={`${name}.${String(index)}`} declaration={declaration} item={item} />
+        ))
+      : [],
+  );
+}
+
+function SimilarContactCheck(props: { declaration: EntityDeclaration; item: EntityItem }) {
+  useSimilarContacts(window.CRM.vars?.afreact?.similarContacts, props.declaration, props.item);
+  return null;
 }
 
 function SearchFieldsetNode({ node }: { node: ElementNode }) {

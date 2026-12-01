@@ -25,7 +25,7 @@ Elements:
 | Element | Meaning |
 |---|---|
 | `af-form` | the form; `ctrl="afform"` names its controller for expressions |
-| `af-entity` | a record the form creates or updates: `type`, `name`, `actions`, `security`, `data`, plus attributes AfformBehavior extensions add (`contact-dedupe`, …) |
+| `af-entity` | a record the form creates or updates: `type`, `name`, `actions`, `security`, `data`, plus attributes AfformBehavior extensions add (`contact-dedupe`, `contact-dupe-check`, …) |
 | `af-field` | a field: `name`, `defn` (overrides of the field definition) |
 | `af-tabset`, `af-tab` | tabs |
 | `crm-search-display-*` | a SearchKit display: `search-name`, `display-name`, `filters` |
