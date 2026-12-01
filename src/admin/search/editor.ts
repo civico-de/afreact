@@ -2,6 +2,7 @@ import { getEntity, parseExpr, type ApiParams, type SearchInfo } from "./expr";
 import type { SearchAdminMetadata } from "./meta";
 import { coreHas } from "../version";
 import { invalidDefaults } from "./display/model";
+import { setsOf } from "./entitySets";
 
 export interface SmartGroup {
   id?: number;
@@ -200,7 +201,7 @@ export interface EditorError {
 }
 
 const INT_UNSIGNED_MAX = 4294967295;
-/** The aggregates core marks preservesEntityReference: their result is one of the IDs. */
+/** The aggregates core marks preservesEntityReference, for cores whose metadata lacks the flag. */
 const KEEPS_ID = ["MIN", "MAX", "GROUP_FIRST", "GROUP_NTH"];
 
 export const validTimeout = (timeout: unknown) =>
@@ -218,13 +219,26 @@ export function validate(
   if (!search.label) errors.push({ message: required(ts("Search Label")) });
   if (groupExists && !search.groups[0]?.title)
     errors.push({ message: required(ts("Group Title")), tab: "group" });
-  // Core reads the members from the first column. deviation:smart-group-aggregate-refused
-  const lead = groupExists ? parseExpr(meta, search.api_params.select[0] ?? "", search).fn : null;
-  if (lead?.category === "aggregate" && !KEEPS_ID.includes(lead.name))
+  // Core reads the members from the first column of the search and of each set.
+  // deviation:smart-group-aggregate-refused
+  const firstColumns = [
+    search.api_params.select[0],
+    ...setsOf(search.api_params).map((set) => set[3].select[0]),
+  ];
+  const counted = groupExists
+    ? firstColumns
+        .map((column) => parseExpr(meta, column ?? "", search).fn)
+        .find(
+          (fn) =>
+            fn?.category === "aggregate" &&
+            !(fn.preservesEntityReference ?? KEEPS_ID.includes(fn.name)),
+        )
+    : undefined;
+  if (counted)
     errors.push({
       message: ts(
-        "A smart group's first column must hold contact IDs, not a %1. Group by the contact ID, or choose a function such as Min for this column.",
-        { 1: lead.title },
+        "The contact column of a smart group must hold contact IDs, not a %1. Group by the contact ID, or choose a function such as Min for this column.",
+        { 1: counted.title },
       ),
       tab: "group",
     });

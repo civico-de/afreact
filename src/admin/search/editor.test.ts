@@ -115,7 +115,7 @@ describe("saving", () => {
     expect(validate(meta, group(["COUNT(id) AS COUNT_id", "gender_id"]), true)).toEqual([
       {
         message:
-          "A smart group's first column must hold contact IDs, not a Count. Group by the contact ID, or choose a function such as Min for this column.",
+          "The contact column of a smart group must hold contact IDs, not a Count. Group by the contact ID, or choose a function such as Min for this column.",
         tab: "group",
       },
     ]);
@@ -135,6 +135,26 @@ describe("saving", () => {
     });
     expect(validate(meta, byContact, true)).toEqual([]);
     expect(validate(meta, group(["employer_id", "COUNT(id) AS COUNT_id"]), true)).toEqual([]);
+  });
+
+  it("checks the contact column of every set and reads core's preservesEntityReference", () => {
+    const count = meta.functions.find((fn) => fn.name === "COUNT")!;
+    const union = (...selects: string[][]) =>
+      saved({
+        api_entity: "EntitySet",
+        api_params: {
+          version: 4,
+          select: ["id"],
+          sets: selects.map((select) => ["UNION ALL", "Contact", "get", { select }]),
+        },
+        groups: [{ title: "G", description: "", visibility: "", group_type: [] }],
+      });
+    expect(validate(meta, union(["id AS id"], ["COUNT(id) AS id"]), true)).toHaveLength(1);
+    expect(validate(meta, union(["id AS id"], ["id AS id"]), true)).toEqual([]);
+    // A core that flags the function decides over the built-in list.
+    const any = { ...count, name: "ANY_VALUE", preservesEntityReference: true };
+    const flagged = { ...meta, functions: [...meta.functions, any] };
+    expect(validate(flagged, union(["ANY_VALUE(id) AS id"]), true)).toEqual([]);
   });
 
   // deviation:batch-default-invalid-blocks-save
@@ -223,7 +243,7 @@ describe("saving", () => {
 
 describe("editing", () => {
   // deviation:removed-column-prunes-sort
-  it("drops a removed column from orderBy and having, which core leaves behind", () => {
+  it("drops a removed column from orderBy and having, as core 6.20.1 and later do", () => {
     const params = {
       version: 4,
       select: ["id", "COUNT(id) AS n"],

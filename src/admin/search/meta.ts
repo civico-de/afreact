@@ -80,6 +80,8 @@ export interface SqlFunction {
   category: string;
   options: boolean | unknown[];
   data_type: string | null;
+  /** Core 6.21+: the result is one of the aggregated values, so it still references the entity. */
+  preservesEntityReference?: boolean;
 }
 
 export interface UiParam {
