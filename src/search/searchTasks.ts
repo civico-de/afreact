@@ -956,16 +956,21 @@ export const BATCH_SIZE = 500;
 
 export type ApiCall = [entity: string, action: string, params: Record<string, unknown>];
 
+/** A copy of the task's params; PHP sends empty ones as `[]`. `deviation:batch-empty-params` */
+function ownParams(batch: ApiBatch): Record<string, unknown> {
+  return isRecord(batch.params) ? structuredClone(batch.params) : {};
+}
+
 /**
  * crmSearchBatchRunner's runBatch(): a create without idField makes one record; save copies the values onto a record per id; every other
  * action gets the ids in its where clause.
  */
 export function batchCall(batch: ApiBatch, entity: EntityInfo, ids: Key[]): ApiCall {
   const target = batch.entity ?? entity.name;
-  if (createsOne(batch)) return [target, "create", structuredClone(batch.params ?? {})];
+  if (createsOne(batch)) return [target, "create", ownParams(batch)];
   const idField = batch.idField ?? entity.primary_key[0];
   if (!idField) throw new Error(`Entity ${entity.name} has no primary key.`);
-  const params: Record<string, unknown> = structuredClone(batch.params ?? {});
+  const params: Record<string, unknown> = ownParams(batch);
   if (batch.action === "save" || batch.action === "create") {
     const records = "values" in params ? [params.values] : (params.records ?? [{}]);
     delete params.values;
@@ -990,7 +995,7 @@ export function inlineEditCall(
   display: Record<string, unknown>,
   rowKey: Key,
 ): ApiCall {
-  const params: Record<string, unknown> = { ...structuredClone(batch.params ?? {}), ...display };
+  const params: Record<string, unknown> = { ...ownParams(batch), ...display };
   delete params.where;
   return ["SearchDisplay", "inlineEdit", { ...params, return: null, rowKey }];
 }

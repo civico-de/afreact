@@ -477,6 +477,13 @@ shows the returned weights. `deviation:drag-weights-shown` (S183)
 
 ## Bulk actions
 
+**A task with empty `params` loses its records.** PHP sends empty params as
+`[]`, and a save task then writes its records onto that array, which JSON
+drops. Fixed for 6.21 by
+[civicrm/civicrm-core#37791](https://github.com/civicrm/civicrm-core/pull/37791).
+The React renderer treats such params as empty on every core.
+`deviation:batch-empty-params`
+
 **Bulk actions.**
 
 - _A batch that fails partway leaves stale rows._ A batch that fails after

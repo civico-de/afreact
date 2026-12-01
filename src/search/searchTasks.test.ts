@@ -296,6 +296,23 @@ describe("referencedTasks and unsupportedTaskNotes", () => {
 });
 
 describe("batchCall", () => {
+  // deviation:batch-empty-params
+  it("runs a task whose params PHP sent as an empty array, as core 6.21 does", () => {
+    const empty = { action: "save", params: [] as unknown as Record<string, unknown> };
+    const call = batchCall(empty, contact, [1, 2]);
+    expect(JSON.parse(JSON.stringify(call))).toEqual([
+      "Contact",
+      "save",
+      { records: [{ id: 1 }, { id: 2 }] },
+    ]);
+    const remove = batchCall({ ...empty, action: "delete" }, contact, [3]);
+    expect(JSON.parse(JSON.stringify(remove))).toEqual([
+      "Contact",
+      "delete",
+      { where: [["id", "IN", [3]]] },
+    ]);
+  });
+
   it("adds the ids to the task's where clause, leaving the task as it was", () => {
     expect(batchCall(disable.apiBatch!, contact, [1, 2])).toEqual([
       "Contact",
