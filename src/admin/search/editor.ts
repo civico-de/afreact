@@ -319,11 +319,116 @@ const clauseUsesField = (clause: unknown, field: string): boolean =>
 
 /** onChangeSelect: a removed column leaves orderBy and having with it, and columns stay unique. */
 // deviation:removed-column-prunes-sort
-export function withSelect(params: ApiParams, select: string[]): ApiParams {
+const aliasOf = (expr: string): string => (expr.split(" AS ").at(-1) ?? expr).split(":")[0] ?? "";
+
+/**
+ * Columns whose alias changed in place, as crmSearchAdmin's select watcher finds them: same
+ * position, same count, and neither expression appears on the other side.
+ */
+function renamedAliases(before: string[], after: string[]): [string, string][] {
+  if (before.length !== after.length) return [];
+  return after.flatMap((expr, index) => {
+    const old = before[index] ?? "";
+    if (old === expr || after.includes(old) || before.includes(expr)) return [];
+    const [from, to] = [aliasOf(old), aliasOf(expr)];
+    return from === to ? [] : [[from, to] as [string, string]];
+  });
+}
+
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** cascadeAliasChange(): a renamed alias follows into sorting, having and every display. */
+function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: string) {
+  const key = (value: unknown) =>
+    typeof value === "string"
+      ? value.replace(new RegExp(`^${escaped(from)}(:|$)`), `${to}$1`)
+      : value;
+  const tokens = (value: unknown) =>
+    typeof value === "string"
+      ? value.replace(new RegExp(`\\[${escaped(from)}([:\\]])`, "g"), `[${to}$1`)
+      : value;
+  const clause = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? [
+          key(value[0]),
+          Array.isArray(value[1]) ? value[1].map(clause) : value[1],
+          ...value.slice(2),
+        ]
+      : value;
+  const record = (value: unknown): Record<string, unknown> | undefined =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : undefined;
+  const column = (value: unknown) => {
+    const col = record(value);
+    if (!col) return value;
+    const tally = record(col.tally);
+    return {
+      ...col,
+      ...("key" in col && { key: key(col.key) }),
+      ...("rewrite" in col && { rewrite: tokens(col.rewrite) }),
+      ...(tally?.rewrite !== undefined && { tally: { ...tally, rewrite: tokens(tally.rewrite) } }),
+    };
+  };
+  const settings = (value: Record<string, unknown> | undefined) => {
+    if (!value) return value;
+    const { columns, sort, searchFields } = value;
+    return {
+      ...value,
+      ...(Array.isArray(columns) && { columns: columns.map(column) }),
+      ...(Array.isArray(sort) && {
+        sort: sort.map((entry: unknown) =>
+          Array.isArray(entry) ? [key(entry[0]), ...entry.slice(1)] : entry,
+        ),
+      }),
+      ...(Array.isArray(searchFields) && { searchFields: searchFields.map(key) }),
+    };
+  };
+  const orderBy =
+    params.orderBy &&
+    Object.fromEntries(
+      Object.entries(params.orderBy).map(([name, dir]) => [name === from ? to : name, dir]),
+    );
+  return {
+    params: {
+      ...params,
+      ...(orderBy && { orderBy }),
+      ...(params.having && { having: params.having.map(clause) as unknown[][] }),
+    },
+    displays: search.displays.map((display) => ({
+      ...display,
+      settings: settings(display.settings),
+    })),
+  };
+}
+
+/** withSelect() for the whole search: a renamed alias carries its references along. */
+export function withSearchSelect(
+  search: EditorSearch,
+  params: ApiParams,
+  select: string[],
+): EditorSearch {
+  let next = { params: { ...params, select: search.api_params.select }, displays: search.displays };
+  const renamed = renamedAliases(search.api_params.select, select);
+  for (const [from, to] of renamed)
+    next = renameAlias({ ...search, displays: next.displays }, next.params, from, to);
+  return {
+    ...search,
+    api_params: withSelect(
+      next.params,
+      select,
+      renamed.map(([from]) => from),
+    ),
+    displays: next.displays,
+  };
+}
+
+export function withSelect(params: ApiParams, select: string[], renamed: string[] = []): ApiParams {
   const unique = [...new Set(select)];
   const gone = params.select
     .filter((col) => !unique.includes(col))
-    .map((col) => col.split(" AS ").at(-1) ?? col);
+    .map((col) => col.split(" AS ").at(-1) ?? col)
+    .filter((col) => !renamed.includes(col.split(":")[0] ?? col));
   if (!gone.length) return { ...params, select: unique };
   const orderBy = Object.fromEntries(
     Object.entries(params.orderBy ?? {}).filter(([key]) => !gone.includes(key)),

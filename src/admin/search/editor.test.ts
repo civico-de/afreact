@@ -11,6 +11,7 @@ import {
   savePayload,
   toggleEntitySet,
   validate,
+  withSearchSelect,
   withSelect,
   type EditorSearch,
 } from "./editor";
@@ -260,6 +261,52 @@ describe("editing", () => {
       orderBy: { id: "ASC" },
       having: [["id", ">", 0]],
     });
+  });
+
+  it("carries a renamed alias into sorting, having and the displays, as core 6.22 does", () => {
+    const search = {
+      ...saved(),
+      api_params: {
+        version: 4,
+        select: ["id", "COUNT(id) AS n", "status_id:label"],
+        orderBy: { n: "DESC" },
+        having: [["OR", [["n", ">", 1]]]],
+      },
+      displays: [
+        {
+          label: "Table",
+          type: "table",
+          settings: {
+            columns: [
+              { key: "n", rewrite: "[n] of [id]", tally: { rewrite: "[n:label]" } },
+              { key: "nothing" },
+            ],
+            sort: [["n", "ASC"]],
+            searchFields: ["n", "id"],
+          },
+        },
+      ],
+    };
+    const select = ["id", "COUNT(id) AS total", "status_id:label"];
+    const next = withSearchSelect(search, search.api_params, select);
+    expect(next.api_params).toEqual({
+      version: 4,
+      select,
+      orderBy: { total: "DESC" },
+      having: [["OR", [["total", ">", 1]]]],
+    });
+    expect(next.displays[0]?.settings).toEqual({
+      columns: [
+        { key: "total", rewrite: "[total] of [id]", tally: { rewrite: "[total:label]" } },
+        { key: "nothing" },
+      ],
+      sort: [["total", "ASC"]],
+      searchFields: ["total", "id"],
+    });
+    // A removed column is no rename: its references go, displays stay as they are.
+    const removed = withSearchSelect(search, search.api_params, ["id", "status_id:label"]);
+    expect(removed.api_params.orderBy).toEqual({});
+    expect(removed.displays).toEqual(search.displays);
   });
 
   it("numbers new displays, toggles saved ones and copies without identity", () => {

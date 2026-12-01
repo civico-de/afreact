@@ -21,7 +21,7 @@ import {
   savePayload,
   toggleEntitySet,
   validate,
-  withSelect,
+  withSearchSelect,
   type EditorDisplay,
   type EditorSearch,
 } from "./editor";
@@ -366,10 +366,7 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
     dispatch({ type: "change", update });
   };
   const setParams = (params: ApiParams) => {
-    change((state) => ({
-      ...state,
-      api_params: withSelect({ ...params, select: state.api_params.select }, params.select),
-    }));
+    change((state) => withSearchSelect(state, params, params.select));
   };
 
   // Core binds a new search's parameters and label to the address, so it can be copied.
@@ -420,19 +417,19 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
             }}
             onChange={(next) => {
               change((state) => ({
-                ...state,
-                form_values: {
-                  ...state.form_values,
-                  ...next.form_values,
-                  join: next.form_values?.join ?? state.form_values.join,
-                },
-                api_params: withSelect(
-                  { ...next.api_params, select: state.api_params.select },
+                ...withSearchSelect(
+                  state,
+                  next.api_params,
                   // A removed join can take the group's contact column. deviation:smart-group-column-leads
                   groupExists && !next.api_params.select.includes(state.api_params.select[0] ?? "")
                     ? withGroupColumnFirst(meta, next)
                     : next.api_params.select,
                 ),
+                form_values: {
+                  ...state.form_values,
+                  ...next.form_values,
+                  join: next.form_values?.join ?? state.form_values.join,
+                },
               }));
             }}
           />
@@ -1037,10 +1034,7 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                       }));
                     }}
                     onSelect={(select) => {
-                      change((state) => ({
-                        ...state,
-                        api_params: withSelect(state.api_params, select),
-                      }));
+                      change((state) => withSearchSelect(state, state.api_params, select));
                     }}
                   />
                 )}
