@@ -236,6 +236,28 @@ async function selectRows(...names: string[]) {
 }
 
 describe("AfreactSearch bulk actions", () => {
+  it("clears the selection on a click of the search button, as core 6.21 does", async () => {
+    serve({});
+    renderWithQuery(
+      <AfreactSearch
+        search="S"
+        display="D"
+        settings={{ ...settings, button: "Search" }}
+        filters={{ title: "x" }}
+      />,
+    );
+    const button = await screen.findByRole("button", { name: "Search" });
+    await userEvent.click(button);
+    await screen.findByText("Name 1");
+    await selectRows("Name 1", "Name 2");
+    expect(checkbox("Name 2")).toBeChecked();
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(checkbox("Name 1")).not.toBeChecked();
+    });
+    expect(checkbox("Name 2")).not.toBeChecked();
+  });
+
   // deviation:row-checkbox-label
   // deviation:select-all-checkbox-role
   // deviation:selection-count-announced
