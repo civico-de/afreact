@@ -175,6 +175,8 @@ export function applyPrefill(
       // A processed submission's data adds `joins: []` among them (combineValuesAndIds()).
       const { joins, ...rest } = fields;
       const kept = Array.isArray(joins) && !joins.length ? rest : fields;
+      // 6.21 hands a draft's extra fields back as `{fields: []}`, which holds no values.
+      if (Array.isArray(kept.fields) && Object.keys(kept).length === 1) continue;
       next.extra = [{ fields: { ...kept }, joins: {} }];
       continue;
     }

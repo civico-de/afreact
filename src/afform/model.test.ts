@@ -359,6 +359,8 @@ describe("extra fields", () => {
     expect(applyPrefill(emptyData([]), processed, {}).extra).toEqual([
       { fields: { text1: "y" }, joins: {} },
     ]);
+    const lostOn621: PrefillItem[] = [{ name: "extra", values: { fields: { fields: [] } } }];
+    expect(applyPrefill(emptyData([]), lostOn621, {})).toEqual({});
   });
 
   it("ignore the definitions Prefill returns for what stored data lacks", () => {

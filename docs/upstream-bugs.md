@@ -84,7 +84,10 @@ button disabled until the draft save has ended.
 the field values only. Like afForm it always sends `extra: {fields: {}}`: the
 server stores the values as sent, and `Prefill::populateSubmissionData()` hands
 back an entity the stored data lacks as its definition, which the React renderer
-ignores. `deviation:draft-extra-fields-restored` (S13)
+ignores. From 6.21 the prefill loses a draft's extra fields and hands back
+`{fields: []}`, which the React renderer ignores as well; open PR
+[civicrm-core#38351](https://github.com/civicrm/civicrm-core/pull/38351)
+restores them. `deviation:draft-extra-fields-restored` (S13)
 
 **A validate listener cannot see which record it validates.** The submit runs on
 the server, so the React renderer shares this. Open PR
