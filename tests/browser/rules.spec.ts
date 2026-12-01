@@ -5,7 +5,8 @@
  */
 import { expect, type Page } from "@playwright/test";
 import { test } from "./coverage";
-import { api, API_PAGE, AUTH, type Renderer } from "./harness";
+import { coreHas } from "../../src/admin/version";
+import { api, API_PAGE, AUTH, coreVersion, type Renderer } from "./harness";
 
 const render = (renderer: Renderer, suffix = "") =>
   `/civicrm/afreact/render?name=afformAfreactDemoRules&renderer=${renderer}${suffix}`;
@@ -110,12 +111,13 @@ test.afterAll(async ({ browser }) => {
 });
 
 /**
- * Core recalculates a token default once the prefill changes the fields it refers to, which
- * rewrites the stored value (upstream-bugs.md, "A token default overwrites the loaded value").
- * React keeps the loaded value until the user changes a referenced field.
+ * Before 6.21 core recalculates a token default once the prefill or a typed change touches the
+ * fields it refers to, which rewrites the stored value (upstream-bugs.md, "A token default
+ * overwrites the loaded value"). React keeps the loaded value, as core does from 6.21 on.
  */
-test("a loaded record keeps its stored value over the token default on React", async ({ page }) => {
-  await page.goto(API_PAGE);
+// deviation:token-default-keeps-loaded
+test("a loaded record keeps its stored value over the token default", async ({ page }) => {
+  const keeps = coreHas(await coreVersion(page), { "6.21": "6.21.alpha1" });
   const [contact] = await api<{ id: number }>(page, "Individual", "create", {
     values: {
       first_name: "Ada",
@@ -125,15 +127,17 @@ test("a loaded record keeps its stored value over the token default on React", a
     },
   });
   contacts.push(contact!.id);
-  const nick: Record<Renderer, string> = { react: "", angular: "" };
+  const loaded: Record<Renderer, string> = { react: "", angular: "" };
+  const changed: Record<Renderer, string> = { react: "", angular: "" };
   for (const renderer of ["angular", "react"] as const) {
     await page.goto(render(renderer, `#?Individual1=${String(contact!.id)}`));
     await expect(input(page, "first_name")).toHaveValue("Ada");
     await settled(page, renderer);
-    nick[renderer] = await input(page, "nick_name").inputValue();
-    // A change to a referenced field calculates the default again on both.
+    loaded[renderer] = await input(page, "nick_name").inputValue();
     await input(page, "first_name").fill("Grace");
-    await expect(input(page, "nick_name")).toHaveValue("Dear Grace");
+    await settled(page, renderer);
+    changed[renderer] = await input(page, "nick_name").inputValue();
   }
-  expect(nick).toEqual({ react: "Stored", angular: "Dear Ada" });
+  expect(loaded).toEqual({ react: "Stored", angular: keeps ? "Stored" : "Dear Ada" });
+  expect(changed).toEqual({ react: "Stored", angular: keeps ? "Stored" : "Dear Grace" });
 });

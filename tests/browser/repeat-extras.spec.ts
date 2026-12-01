@@ -5,7 +5,7 @@
 import { expect, type Browser, type Page } from "@playwright/test";
 import { test } from "./coverage";
 import { coreHas } from "../../src/admin/version";
-import { api, API_PAGE, AUTH, isRecord, quietApi, type Renderer } from "./harness";
+import { api, AUTH, coreVersion, isRecord, quietApi, type Renderer } from "./harness";
 
 const RUN = Date.now().toString(36);
 const FORM = "afformAfreactRepeatExtrasProbe";
@@ -97,17 +97,6 @@ async function observe(page: Page, renderer: Renderer): Promise<Observed> {
     extra: isRecord(values.extra) ? values.extra.fields : null,
     stored: extrasOf(data.Individual1),
   };
-}
-
-/** The running core's version, without a builder page's heavy metadata load beside the test. */
-async function coreVersion(page: Page): Promise<string> {
-  await page.goto(API_PAGE);
-  const [domain] = await api<{ version: string }>(page, "Domain", "get", {
-    select: ["version"],
-    currentDomain: true,
-  });
-  if (!domain) throw new Error("The site has no current domain.");
-  return domain.version;
 }
 
 // deviation:repeat-extra-fields-per-item

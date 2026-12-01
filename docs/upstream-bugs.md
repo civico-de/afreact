@@ -43,8 +43,10 @@ and leaves the default's text without it. `deviation:token-null-empty` (S26)
 
 **A token default overwrites the loaded value.** Fixed for 6.21 by
 [civicrm-core#37655](https://github.com/civicrm/civicrm-core/pull/37655). The
-React renderer keeps the loaded value until a referenced field changes.
-`deviation:token-default-keeps-loaded` (S38)
+React renderer keeps a value from the prefill or the route, on 6.20 too, and
+recalculates the default only while the field holds nothing or the value it last
+calculated, as core does from 6.21 on. `deviation:token-default-keeps-loaded`
+(S38)
 
 **A paged form's submit button has no text without `page-nav-submit-text`.**
 Fixed on `master` for 6.22 (`b8bf241842`). The React renderer labels it

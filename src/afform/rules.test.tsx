@@ -1024,7 +1024,22 @@ describe("values from the route", () => {
     for (const email of emails) expect(email).toHaveValue("a@example.org");
   });
 
-  it("replace a token default until the fields it refers to change", async () => {
+  it("recalculates a token default while the field holds the value it calculated", async () => {
+    renderForm(
+      form([
+        field("first_name"),
+        field("nick_name", { afform_default: "Dear [Individual1.0.first_name]" }),
+      ]),
+    );
+    const nick = await screen.findByRole("textbox", { name: "nick_name" });
+    await userEvent.type(box("first_name"), "Ada");
+    expect(nick).toHaveValue("Dear Ada");
+    await userEvent.type(box("first_name"), "m");
+    expect(nick).toHaveValue("Dear Adam");
+  });
+
+  // deviation:token-default-keeps-loaded
+  it("keeps a route value over the token default when the fields it refers to change", async () => {
     renderForm(
       form([
         field("first_name"),
@@ -1035,11 +1050,11 @@ describe("values from the route", () => {
     const nick = await screen.findByRole("textbox", { name: "nick_name" });
     expect(nick).toHaveValue("Hi");
     await userEvent.type(box("first_name"), "Ada");
-    expect(nick).toHaveValue("Dear Ada");
+    expect(nick).toHaveValue("Hi");
   });
 
   // deviation:token-default-keeps-loaded
-  it("keeps a prefilled value over the token default until the fields it refers to change", async () => {
+  it("keeps a prefilled value over the token default when the fields it refers to change", async () => {
     mockApi({
       "Afreact.getForm": () => [
         {
@@ -1061,7 +1076,7 @@ describe("values from the route", () => {
     const nick = await screen.findByRole("textbox", { name: "nick_name" });
     expect(nick).toHaveValue("Stored");
     await userEvent.type(box("first_name"), "m");
-    expect(nick).toHaveValue("Dear Adam");
+    expect(nick).toHaveValue("Stored");
   });
 });
 

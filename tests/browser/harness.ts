@@ -150,6 +150,17 @@ export async function api<T>(
  * APIv4 over HTTP with the page's session, the page parked on about:blank. For writes that rebuild
  * civicrm_menu: a page request starting mid-rebuild would start a second one past the response.
  */
+/** The running core's version, without a builder page's heavy metadata load beside the test. */
+export async function coreVersion(page: Page): Promise<string> {
+  await page.goto(API_PAGE);
+  const [domain] = await api<{ version: string }>(page, "Domain", "get", {
+    select: ["version"],
+    currentDomain: true,
+  });
+  if (!domain) throw new Error("The site has no current domain.");
+  return domain.version;
+}
+
 export async function quietApi<T>(
   page: Page,
   entity: string,

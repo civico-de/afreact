@@ -888,7 +888,8 @@ function offeredIds(given: FieldDefn, visible: FieldDefn["options"]): unknown[] 
 
 /**
  * afField's calculated default: the token default is recalculated whenever a field it refers
- * to changes, until the user has left one of this field's inputs (ng-touched).
+ * to changes, until the user has left one of this field's inputs (ng-touched), and only while
+ * the field holds nothing or the last calculated value.
  */
 function useTokenDefault(
   given: FieldDefn,
@@ -908,6 +909,8 @@ function useTokenDefault(
   const ready = form.prefilled;
   const calculatedFor = useRef<string | null>(null);
   const started = useRef(false);
+  // The last calculated value as JSON; null while the field keeps a value it got elsewhere.
+  const lastDefault = useRef<string | null>(null);
   useEffect(() => {
     const target = element.current;
     const touch = ({ target: left }: FocusEvent) => {
@@ -930,9 +933,13 @@ function useTokenDefault(
     }
     if (calculatedFor.current === tokens) return;
     calculatedFor.current = tokens;
-    update((data) =>
-      setValue(data, scope, name, defaultValue(given, replaceTokens(template, data))),
-    );
+    update((data) => {
+      const current = getValue(data, scope, name);
+      if (current !== undefined && JSON.stringify(current) !== lastDefault.current) return data;
+      const value = defaultValue(given, replaceTokens(template, data));
+      lastDefault.current = JSON.stringify(value);
+      return setValue(data, scope, name, value);
+    });
   }, [ready, held, template, loops, tokens, update, scope, name, given]);
   return loops ? `afform_default ${JSON.stringify(template)} refers to its own field` : null;
 }
