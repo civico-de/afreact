@@ -723,8 +723,9 @@ moves the button as the server shows it. `deviation:legacy-add-button-as-shown`
 
 **A sort on an alias's suffix outlives the alias.** Core's builder renames and
 removes an `orderBy` entry only under the bare alias, so a sort on `n:label`
-keeps pointing at `n` after the column is renamed or removed. afreact carries
-the suffixed key along and drops it with its column.
+keeps pointing at `n` after the column is renamed or removed. Reported as
+[dev/core#6976](https://lab.civicrm.org/dev/core/-/work_items/6976). afreact
+carries the suffixed key along and drops it with its column.
 `deviation:alias-rename-suffix-sort`
 
 **Two function columns that differ only in a flag get the same alias.** Core
