@@ -24,6 +24,7 @@ class FakeChart extends HTMLElement {
     getFormName: () => string | null;
     getFilterValues: () => Record<string, unknown>;
   };
+  declare getAfformName?: () => string | null;
   nextRun?: number;
   connectedCallback() {
     connected.push(this);
@@ -118,6 +119,7 @@ describe("chart display", () => {
     expect(connected[0]?.afFieldsetCtrl?.getFormName()).toBe("afsearchContacts");
     // The form's values are in the filters attribute already, so the element must not add them.
     expect(connected[0]?.afFieldsetCtrl?.getFilterValues()).toEqual({});
+    expect(connected[0]?.getAfformName?.()).toBe("afsearchContacts");
     expect(changes).toEqual([]);
 
     rerender(

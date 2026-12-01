@@ -695,7 +695,7 @@ function Repeat({ node, scope, itemScope, count }: RepeatProps) {
       {count > min && (
         <button
           type="button"
-          className="btn btn-xs af-repeat-remove-btn"
+          className="btn btn-xs af-repeat-remove-btn crm-icon-button"
           disabled={form.disabled}
           ref={key === restored?.key ? restoredButton : undefined}
           onClick={() => {
@@ -724,7 +724,7 @@ function Repeat({ node, scope, itemScope, count }: RepeatProps) {
             form.edit((data) => primaryKept(removeRepeatItem(data, scope, position)));
           }}
         >
-          <i className="crm-i fa-ban" aria-hidden="true" />
+          <i className="crm-i fa-trash" aria-hidden="true" />
           {/* deviation:repeat-remove-named */}
           <span className="sr-only">{ts("Remove item %1", { 1: position + 1 })}</span>
         </button>

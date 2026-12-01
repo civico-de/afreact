@@ -766,7 +766,11 @@ describe("AfreactForm", () => {
     expect(first).not.toBeChecked();
     expect(second).toBeChecked();
 
-    await userEvent.click(screen.getAllByRole("button", { name: /^Remove item/ })[0]!);
+    // Core's remove button: an icon button with a trash can.
+    const remove = screen.getAllByRole("button", { name: /^Remove item/ })[0]!;
+    expect(remove).toHaveClass("af-repeat-remove-btn", "crm-icon-button");
+    expect(remove.querySelector(".crm-i")).toHaveClass("fa-trash");
+    await userEvent.click(remove);
     expect(screen.getAllByRole("textbox", { name: "Email" })).toHaveLength(1);
 
     // The primary record went; afField's watcher makes the first one primary again.

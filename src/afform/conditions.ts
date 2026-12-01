@@ -150,8 +150,8 @@ export function compare(left: unknown, op: string, right: unknown): boolean | un
       return (Array.isArray(right) ? right.includes(left) : equals(left, right)) === yes;
     case "BETWEEN":
     case "NOT BETWEEN":
-      // Without a pair of bounds both operators are false.
-      if (!Array.isArray(right) || right.length !== 2) return false;
+      // Without a pair of bounds BETWEEN is false and NOT BETWEEN true.
+      if (!Array.isArray(right) || right.length !== 2) return !yes;
       return (order(left, right[0]) >= 0 && order(left, right[1]) <= 0) === yes;
     case "LIKE":
     case "NOT LIKE":

@@ -151,11 +151,11 @@ describe("checkConditions", () => {
     expect(check([["Individual1[0][fields][missing]", "NOT BETWEEN", "[0,10]"]])).toBe(true);
   });
 
-  it("makes BETWEEN and NOT BETWEEN false without a pair of bounds", () => {
+  it("makes BETWEEN false and NOT BETWEEN true without a pair of bounds, as core does", () => {
     const age = "Individual1[0][fields][age]";
     for (const bounds of ["36", "[30]", "[30,40,50]"]) {
       expect(check([[age, "BETWEEN", bounds]])).toBe(false);
-      expect(check([[age, "NOT BETWEEN", bounds]])).toBe(false);
+      expect(check([[age, "NOT BETWEEN", bounds]])).toBe(true);
     }
   });
 

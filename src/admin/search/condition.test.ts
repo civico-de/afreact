@@ -39,6 +39,9 @@ describe("allowedOperators", () => {
       "IS EMPTY",
       "IS NOT NULL",
     ]);
+    expect(keys(allowedOperators({ name: "t", data_type: "Timestamp" }, ops))).toEqual(
+      keys(allowedOperators({ name: "d", data_type: "Date" }, ops)),
+    );
     expect(keys(allowedOperators({ name: "d", data_type: "Date" }, ops))).toEqual([
       "=",
       "!=",

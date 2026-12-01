@@ -1813,7 +1813,12 @@ describe("AfreactSearch bulk actions", () => {
       expect(named(calls, "Group.create")[0]?.params).toMatchObject({
         values: { is_hidden: true },
         chain: {
-          mailing: ["Mailing", "create", { values: { name: "News", template_type: "mosaico" } }, 0],
+          mailing: [
+            "Mailing",
+            "create",
+            { values: { name: "News", template_type: "mosaico", template_options: { nonce: 1 } } },
+            0,
+          ],
         },
       });
       expect(named(calls, "GroupContact.save").map(({ params }) => params)).toEqual([

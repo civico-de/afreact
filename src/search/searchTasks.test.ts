@@ -605,7 +605,12 @@ describe("mailing task", () => {
     expect(action).toBe("create");
     expect(params.values).toMatchObject({ is_hidden: true, "group_type:name": ["Mailing List"] });
     expect(params.chain).toEqual({
-      mailing: ["Mailing", "create", { values: { name: "News", template_type: "mosaico" } }, 0],
+      mailing: [
+        "Mailing",
+        "create",
+        { values: { name: "News", template_type: "mosaico", template_options: { nonce: 1 } } },
+        0,
+      ],
       mailingGroup: [
         "MailingGroup",
         "create",

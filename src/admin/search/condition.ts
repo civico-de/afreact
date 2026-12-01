@@ -44,7 +44,8 @@ export function allowedOperators(field: ConditionField | undefined, all: Operato
   let allowed = field?.operators ?? null;
   if (!allowed && field?.data_type === "Boolean")
     allowed = ["=", "!=", "IS EMPTY", "IS NOT NULL", "IS NULL"];
-  if (!allowed && (field?.data_type === "Float" || field?.data_type === "Date")) allowed = COMPARE;
+  if (!allowed && ["Float", "Date", "Timestamp"].includes(field?.data_type ?? ""))
+    allowed = COMPARE;
   if (!allowed && (field?.data_type === "Array" || field?.serialize)) allowed = ARRAY;
   if (!allowed) return all;
   const keys = allowed;

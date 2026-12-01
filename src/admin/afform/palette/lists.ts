@@ -41,9 +41,13 @@ const matches = (search: string, ...texts: (string | null | undefined)[]) =>
 
 const unsuffixed = (name: string) => name.split(":")[0] ?? name;
 
-/** A field's palette name: with `:name` where its options have names, for portable forms. */
+/** A field's palette name: with `:name` where its options have names, for portable forms; never for a Boolean. */
 function paletteName(field: GuiField, prefix = ""): string {
-  const named = !!field.options && Array.isArray(field.suffixes) && field.suffixes.includes("name");
+  const named =
+    !!field.options &&
+    field.data_type !== "Boolean" &&
+    Array.isArray(field.suffixes) &&
+    field.suffixes.includes("name");
   return prefix + field.name + (named ? ":name" : "");
 }
 

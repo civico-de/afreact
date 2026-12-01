@@ -374,6 +374,31 @@ describe("entityFieldGroups", () => {
     ]);
   });
 
+  it("names a Boolean field without :name, as core's palette does", () => {
+    const individual = META.gui.entities.Individual;
+    if (!individual) throw new Error("no Individual");
+    const doNotEmail = {
+      name: "do_not_email",
+      label: "Do not email",
+      input_type: "CheckBox",
+      data_type: "Boolean",
+      options: [
+        { id: 1, name: "1", label: "Yes" },
+        { id: 0, name: "0", label: "No" },
+      ],
+      suffixes: ["name", "label"],
+    };
+    const entities = {
+      ...META.gui.entities,
+      Individual: { ...individual, fields: { ...individual.fields, do_not_email: doNotEmail } },
+    };
+    const meta: EditorMeta = { ...META, gui: { ...META.gui, entities } };
+    const groups = entityFieldGroups(meta, "Individual1", "Individual", CANVAS, "");
+    const names = groups.flatMap((group) => group.items.map((item) => item.node.name));
+    expect(names).toContain("do_not_email");
+    expect(names).toContain("gender_id:name");
+  });
+
   it("leaves out joins of other entities and fields the search does not match", () => {
     const groups = entityFieldGroups(META, "Individual2", "Individual", CANVAS, "");
     expect(groups.map((group) => group.entityName)).toEqual(["Individual2"]);

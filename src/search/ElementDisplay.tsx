@@ -69,6 +69,8 @@ export function ElementDisplay({
       Object.defineProperty(chart, "afFieldsetCtrl", {
         value: { getFormName: () => afform ?? null, getFilterValues: () => ({}) },
       });
+      // Its fallback without a form name asks Angular, which a React page does not load.
+      Object.defineProperty(chart, "getAfformName", { value: () => afform ?? null });
       chart.setAttribute("search", search);
       chart.setAttribute("display", display);
       for (const [name, value] of Object.entries(current())) chart.setAttribute(name, value);

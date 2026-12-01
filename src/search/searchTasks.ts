@@ -731,7 +731,13 @@ export function mailingGroupCall(mailing: { name: string; template_type: string 
         "group_type:name": ["Mailing List"],
       },
       chain: {
-        mailing: ["Mailing", "create", { values: mailing }, 0],
+        // template_options carries a nonce, as core's task sends against CRM-19756.
+        mailing: [
+          "Mailing",
+          "create",
+          { values: { ...mailing, template_options: { nonce: 1 } } },
+          0,
+        ],
         mailingGroup: [
           "MailingGroup",
           "create",
