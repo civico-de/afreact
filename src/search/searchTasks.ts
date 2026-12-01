@@ -83,11 +83,23 @@ export interface SearchTask {
   relationshipTypes?: RelationshipType[];
   /** The open-case task: one case for all selected contacts is allowed (civicaseAllowMultipleClients). */
   allowMultipleClients?: boolean;
+  /** From 6.22, the join or FK alias the task acts on; '' for the search's entity, null for all. */
+  join?: string | null;
+  entityLabel?: string;
+  /** From 6.22, the place of the task's id in a row key of several ids ("3,17"). */
+  keyIndex?: number | null;
+  /** From 6.22, false for a task only a row link runs. */
+  inMenu?: boolean;
 }
 
 export interface TaskList {
   tasks: SearchTask[];
+  /** The search's entity. */
   entityInfo: EntityInfo;
+  /** Every entity a task acts on, by name; empty before 6.22. */
+  entityInfoMap: Record<string, EntityInfo>;
+  /** Whether core takes the selection as `rowKeys` (6.22 and later), which it says by the map. */
+  rowKeys: boolean;
 }
 
 export { isRecord } from "../api/civi";
@@ -127,7 +139,49 @@ export function parseTaskList(result: ApiResult<unknown>): TaskList {
   const tasks = [...result];
   if (!tasks.every(isTask))
     throw new Error("SearchDisplay.getSearchTasks answered with a task without name or title.");
-  return { tasks, entityInfo };
+  const map: unknown = isRecord(editable) ? editable.entityInfoMap : undefined;
+  if (map !== undefined && !(isRecord(map) && Object.values(map).every(isEntityInfo)))
+    throw new Error("SearchDisplay.getSearchTasks answered with an entity map it cannot read.");
+  return {
+    tasks,
+    entityInfo,
+    entityInfoMap: (map ?? {}) as Record<string, EntityInfo>,
+    rowKeys: map !== undefined,
+  };
+}
+
+/** getEntityInfo(): the entity the task acts on, else the search's. */
+export const taskEntity = (list: TaskList, task: SearchTask): EntityInfo =>
+  (task.entity ? list.entityInfoMap[task.entity] : undefined) ?? list.entityInfo;
+
+/** getIdsForTask(): the task's own ids out of the selected row keys, each once. */
+export function idsForTask(task: SearchTask, keys: Key[]): Key[] {
+  const index = task.keyIndex;
+  if (!keys.length || typeof index !== "number") return keys;
+  const ids = keys.flatMap((key) => {
+    const raw =
+      typeof key === "string" && key.includes(",")
+        ? key.split(",")[index]
+        : index === 0
+          ? key
+          : undefined;
+    if (raw === undefined || raw === "") return [];
+    const number = Number(raw);
+    return [!Number.isNaN(number) && String(number) === String(raw) ? number : raw];
+  });
+  return [...new Set(ids)];
+}
+
+/** updateTaskGroups(): the menu's tasks by the join they act on, each with its label. */
+export function taskGroups(tasks: SearchTask[]): { label: string; tasks: SearchTask[] }[] {
+  const groups = new Map<string, { label: string; tasks: SearchTask[] }>();
+  for (const task of tasks.filter((candidate) => candidate.inMenu !== false)) {
+    const key = task.join === null ? "\u0000all" : (task.join ?? "");
+    const group = groups.get(key) ?? { label: task.entityLabel ?? "", tasks: [] };
+    group.tasks.push(task);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 const NUMBER = /^\s*(===|==|!==|!=|>=|<=|>|<)\s*(\d+)\s*$/;
@@ -779,13 +833,18 @@ export function presetValues(task: SearchTask): [string, unknown][] {
 export const DOWNLOAD_FORMATS = ["csv", "xlsx", "ods", "pdf"] as const;
 export type DownloadFormat = (typeof DOWNLOAD_FORMATS)[number];
 
-/** crmSearchTaskDownload's request: the run's parameters without a page, filtered to the ids. */
+/**
+ * crmSearchTaskDownload's request: the run's parameters without a page, filtered to the ids, which
+ * from 6.22 are the selected row keys unless every row is selected.
+ */
 export function downloadParams(
   runParams: Record<string, unknown>,
   ids: Key[],
   format: DownloadFormat,
+  { rowKeys, all }: { rowKeys: boolean; all: boolean },
 ): Record<string, unknown> {
   const { return: _return, limit: _limit, ...params } = runParams;
+  if (rowKeys) return { ...params, ...(ids.length && !all && { rowKeys: ids }), format };
   const filters = isRecord(params.filters) ? params.filters : {};
   return { ...params, filters: { ...filters, id: ids }, format };
 }
@@ -815,10 +874,11 @@ export function taskData(
   names: { search: SearchRef; display: SearchRef | null },
   isLink: boolean,
 ): Record<string, unknown> {
+  const entity = list ? taskEntity(list, task) : undefined;
   return {
     ids,
-    entity: list?.entityInfo.name,
-    entityInfo: list?.entityInfo,
+    entity: entity?.name,
+    entityInfo: entity,
     search: names.search,
     display: names.display,
     isLink,

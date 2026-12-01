@@ -197,7 +197,11 @@ export function Menu({
       >
         {header}
         {links.map((link, index) =>
-          link.separator ? (
+          link.heading !== undefined ? (
+            <li key={index} role="presentation" className="dropdown-header">
+              {link.heading}
+            </li>
+          ) : link.separator ? (
             plain ? (
               <li key={index} className="divider" aria-hidden="true" />
             ) : (

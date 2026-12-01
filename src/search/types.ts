@@ -14,6 +14,8 @@ export interface Link {
   autoOpen?: boolean;
   /** Menus only: a divider in place of a link. */
   separator?: boolean;
+  /** A label over the menu items that follow, not an item itself. */
+  heading?: string;
 }
 
 /** A toolbar entry; one with `children` is a dropdown of several links (formatMultiLink). */

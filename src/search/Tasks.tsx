@@ -44,6 +44,7 @@ import {
   downloadParams,
   evaluateTaskExpression,
   fieldEditableInfo,
+  idsForTask,
   initialBatchValue,
   inlineEditCall,
   isRecord,
@@ -53,6 +54,8 @@ import {
   relationshipBatch,
   tagBatch,
   taskData,
+  taskEntity,
+  taskGroups,
   taskRun,
   unsupportedTaskNotes,
   updateBatch,
@@ -93,6 +96,10 @@ interface Running {
   task: SearchTask;
   ids: Key[];
   isLink: boolean;
+  /** The row key a row link ran on, which inlineEdit takes whole. */
+  rowKey?: Key;
+  /** Whether every row is selected, so a download needs no row keys. */
+  all: boolean;
   returnTo: HTMLElement | null;
 }
 type RunningTask = Running &
@@ -229,15 +236,30 @@ export function useTasks(options: TasksOptions) {
   };
 
   /** doTask(): a popup form, a new window, or the API batch dialog. */
-  const doTask = (task: SearchTask, ids: Key[], isLink: boolean, returnTo: HTMLElement | null) => {
+  const doTask = (
+    task: SearchTask,
+    keys: Key[],
+    rowKey: Key | null,
+    returnTo: HTMLElement | null,
+  ) => {
     const tasks = list.data ?? client.getQueryData<TaskList>(queryKey) ?? null;
     const run = taskRun(task);
     if (run.kind === "unsupported") {
       notSupported(`task ${task.name} (${run.reason})`);
       return;
     }
+    const ids = idsForTask(task, keys);
+    const isLink = rowKey !== null;
+    const common = {
+      task,
+      ids,
+      isLink,
+      ...(isLink && { rowKey }),
+      all: !isLink && selection.all,
+      returnTo,
+    };
     if (run.kind === "batch") {
-      setRunning({ kind: "batch", task, apiBatch: run.apiBatch, ids, isLink, returnTo });
+      setRunning({ kind: "batch", apiBatch: run.apiBatch, ...common });
       return;
     }
     if (
@@ -252,7 +274,7 @@ export function useTasks(options: TasksOptions) {
       run.kind === "tagMerge" ||
       run.kind === "translation"
     ) {
-      setRunning({ kind: run.kind, task, ids, isLink, returnTo });
+      setRunning({ kind: run.kind, ...common });
       return;
     }
     const data = taskData(task, ids, tasks, { search, display }, isLink);
@@ -298,26 +320,29 @@ export function useTasks(options: TasksOptions) {
           notSupported(`task ${name} (not offered for this display)`);
           return;
         }
-        doTask(task, [key], true, opener);
+        doTask(task, [key], key, opener);
       })
       .catch(setFailure);
   };
 
   const tasks = list.data?.tasks;
-  const entityInfo = list.data?.entityInfo;
+  const groups = tasks ? taskGroups(tasks) : [];
+  const menuTasks = groups.flatMap((group) => group.tasks);
   const count = selection.keys.length;
+  const countFor = (task: SearchTask) => idsForTask(task, selection.keys).length;
   const unsupported = new Set(
     (tasks ?? []).filter((task) => taskRun(task).kind === "unsupported").map((task) => task.name),
   );
-  const usable = (task: SearchTask) => !unsupported.has(task.name) && !!allows(task.number, count);
+  const usable = (task: SearchTask) =>
+    !unsupported.has(task.name) && !!allows(task.number, countFor(task));
   const titleOf = (task: SearchTask) =>
     unsupported.has(task.name)
       ? ts("Not supported by the React renderer: %1", { 1: `task ${task.name}` })
-      : entityInfo
-        ? actionTitle(task, count, entityInfo)
+      : list.data
+        ? actionTitle(task, countFor(task), taskEntity(list.data, task))
         : "";
   const runAction = (task: SearchTask, returnTo: HTMLElement | null) => {
-    if (usable(task)) doTask(task, selection.keys, false, returnTo);
+    if (usable(task)) doTask(task, selection.keys, null, returnTo);
   };
 
   const state = selectionState(selection);
@@ -362,20 +387,31 @@ export function useTasks(options: TasksOptions) {
     />
   );
 
-  const taskLinks: Link[] = (tasks ?? []).map((task) => ({
-    task: task.name,
-    text: task.title,
-    icon: task.icon,
-    title: titleOf(task),
-  }));
+  // Tasks of several entities show under their entity's label, divided as crmSearchTasks-menu.
+  const headed = groups.length > 1;
+  const taskLinks: Link[] = groups.flatMap((group, index) => [
+    ...(headed && group.label ? [{ heading: group.label }] : []),
+    ...group.tasks.map((task) => ({
+      task: task.name,
+      text: task.title,
+      icon: task.icon,
+      title: titleOf(task),
+    })),
+    ...(headed && index < groups.length - 1 ? [{ separator: true }] : []),
+  ]);
   const byName = (link: Link) => tasks?.find((task) => task.name === link.task);
+  // A heading is no menu item, so each item under one names its entity itself.
+  const groupLabel = (link: Link) => {
+    const task = headed ? byName(link) : undefined;
+    return task?.entityLabel ? `${task.entityLabel}: ${task.title}` : undefined;
+  };
 
   /** crmSearchTasks-menu.html and crmSearchTasks-buttons.html. */
   const menu: ReactNode =
     actions &&
     (buttons ? (
       <div className="btn-group">
-        {(tasks ?? []).map((task) => (
+        {menuTasks.map((task) => (
           <button
             key={task.name}
             type="button"
@@ -405,6 +441,7 @@ export function useTasks(options: TasksOptions) {
         onOpen={() => {
           setRequested(true);
         }}
+        itemLabel={groupLabel}
         itemClass={(link) => {
           const task = byName(link);
           return task && usable(task) ? undefined : "disabled";
@@ -444,6 +481,7 @@ export function useTasks(options: TasksOptions) {
     if (result.message) setMessage(result.message);
     if (running?.returnTo?.isConnected) running.returnTo.focus();
   };
+  const entityInfo = running && list.data ? taskEntity(list.data, running.task) : undefined;
   const dialog: ReactNode =
     running &&
     entityInfo &&
@@ -546,6 +584,7 @@ export function useTasks(options: TasksOptions) {
         running={running}
         entity={entityInfo}
         runParams={runParams}
+        rowKeys={list.data?.rowKeys ?? false}
         rowCount={rowCount}
         onDone={onDone}
       />
@@ -680,7 +719,7 @@ function TaskDialog({ running, entity, runParams, onDone }: TaskDialogProps) {
         // deviation:bulk-progress-per-batch
         setProgress({ percent: Math.floor((100 * index) / ranges.length), ...range });
         const [callEntity, action, params] = inline
-          ? inlineEditCall(apiBatch, runParams, ids[0] ?? "")
+          ? inlineEditCall(apiBatch, runParams, running.rowKey ?? ids[0] ?? "")
           : batchCall(apiBatch, entity, ids.slice(range.first, range.last));
         ran = true;
         const result = await api4(callEntity, action, params);
@@ -843,6 +882,8 @@ interface DownloadDialogProps {
   running: Running;
   entity: TaskList["entityInfo"];
   runParams: Record<string, unknown>;
+  /** Whether core takes the selection as row keys (TaskList.rowKeys). */
+  rowKeys: boolean;
   rowCount: number | null;
   onDone: (result: { ran: boolean; message: string }) => void;
 }
@@ -858,7 +899,14 @@ const FORMAT_LABELS: Record<DownloadFormat, () => string> = {
  * crmSearchTaskDownload.html: the format, then SearchDisplay.download of the selected rows or
  * of every row, handed to the browser as a file. Nothing changes, so the table keeps its rows.
  */
-function DownloadDialog({ running, entity, runParams, rowCount, onDone }: DownloadDialogProps) {
+function DownloadDialog({
+  running,
+  entity,
+  runParams,
+  rowKeys,
+  rowCount,
+  onDone,
+}: DownloadDialogProps) {
   const { task, ids } = running;
   const titleId = useId();
   const formatId = useId();
@@ -877,7 +925,10 @@ function DownloadDialog({ running, entity, runParams, rowCount, onDone }: Downlo
     dialog.current?.querySelector<HTMLElement>("h2")?.focus();
     try {
       const fallback = `${entityTitle}.${format}`;
-      const file = await fetchDownload(downloadParams(runParams, ids, format), fallback);
+      const file = await fetchDownload(
+        downloadParams(runParams, ids, format, { rowKeys, all: running.all }),
+        fallback,
+      );
       saveBlob(file.blob, file.fileName);
       const text = ts("%1 has been downloaded to your computer.", { 1: file.fileName });
       crmAlert(text, ts("Download Complete"), "success");

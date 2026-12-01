@@ -91,6 +91,8 @@ export interface AdminSettings {
   headerCount?: boolean;
   actions?: boolean | string[];
   actions_display_mode?: string;
+  /** From 6.22, the joins whose tasks the actions menu offers ('' is the search's entity). */
+  actions_entities?: string[];
   toolbar?: LinkItem[];
   addButton?: LinkItem;
   toggleColumns?: boolean;
@@ -481,16 +483,17 @@ export interface TaskInfo {
   number?: string;
 }
 
-export function taskLinks(tasks: TaskInfo[]): LinkItem[] {
+/** Row links of the tasks of one entity; a joined one's are named after it and carry its join. */
+export function taskLinks(tasks: TaskInfo[], on = { join: "", label: "" }): LinkItem[] {
   return tasks
     .filter((task) => task.number === "> 0" || task.number === "=== 1")
     .map((task) => ({
-      text: task.title,
+      text: (on.join ? `${on.label}: ` : "") + task.title,
       icon: task.icon,
       task: task.name,
       entity: task.entity,
       target: "crm-popup",
-      join: "",
+      join: on.join,
       style: task.name === "delete" ? "danger" : "default",
     }));
 }
@@ -692,7 +695,35 @@ export function initTasks(settings: AdminSettings): void {
 export function toggleActions(settings: AdminSettings): void {
   settings.actions = !settings.actions;
   if (settings.actions) settings.actions_display_mode = "menu";
-  else delete settings.actions_display_mode;
+  else {
+    delete settings.actions_display_mode;
+    delete settings.actions_entities;
+  }
+}
+
+/**
+ * toggleEntity() of searchAdminTasksConfig: the join's tasks join or leave the menu; a list of
+ * chosen tasks drops the join's or takes all of `added`, its tasks without the prefix.
+ */
+export function toggleEntity(
+  settings: AdminSettings,
+  join: string,
+  enabled: string[],
+  added: string[],
+): void {
+  const prefix = join ? `${join}:` : "";
+  const on = enabled.includes(join);
+  settings.actions_entities = on ? enabled.filter((j) => j !== join) : [...enabled, join];
+  if (!Array.isArray(settings.actions)) return;
+  if (on) {
+    settings.actions = settings.actions.filter(
+      (name) => name === "download" || (prefix ? !name.startsWith(prefix) : name.includes(":")),
+    );
+    return;
+  }
+  const current = settings.actions;
+  const names = added.filter((name) => name !== "download").map((name) => prefix + name);
+  settings.actions = [...current, ...names.filter((name) => !current.includes(name))];
 }
 
 export function toggleTask(settings: AdminSettings, name: string, all: string[]): void {

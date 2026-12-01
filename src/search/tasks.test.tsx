@@ -179,11 +179,19 @@ interface Setup {
   rows?: Row[];
   count?: number;
   tasks?: SearchTask[];
+  /** The `editable` getSearchTasks answers with; the search's entity alone by default. */
+  editable?: Record<string, unknown>;
   handlers?: Record<string, Handler>;
 }
 
 /** A display of `rows` whose count is `count`, with `tasks` on offer. */
-function serve({ rows = [row(1), row(2), row(3)], count = rows.length, tasks, handlers }: Setup) {
+function serve({
+  rows = [row(1), row(2), row(3)],
+  count = rows.length,
+  tasks,
+  editable = { entityInfo },
+  handlers,
+}: Setup) {
   return mockApi({
     "SearchDisplay.run": (params) => {
       if (params.return === "row_count") return Object.assign([], { count });
@@ -193,7 +201,7 @@ function serve({ rows = [row(1), row(2), row(3)], count = rows.length, tasks, ha
       return rows.slice((page - 1) * limit, page * limit);
     },
     "SearchDisplay.getSearchTasks": () =>
-      Object.assign(tasks ?? [enable, remove, merge], { editable: { entityInfo } }),
+      Object.assign(tasks ?? [enable, remove, merge], { editable }),
     ...handlers,
   });
 }
@@ -453,6 +461,58 @@ describe("AfreactSearch bulk actions", () => {
     await openActions();
     expect(item(/Merge/)).not.toHaveAttribute("aria-disabled");
     expect(item(/Enable/)).toHaveAttribute("title", "Perform action on 2 Contacts");
+  });
+
+  it("groups the tasks of several entities and runs each on its own ids, as core 6.22", async () => {
+    const activities = {
+      name: "Activity",
+      title: "Activity",
+      title_plural: "Activities",
+      primary_key: ["id"],
+    };
+    const own = { join: "", entityLabel: "Contacts", keyIndex: 0, entity: "Contact" };
+    const joined = {
+      join: "Activity_01",
+      entityLabel: "Activities",
+      keyIndex: 1,
+      entity: "Activity",
+    };
+    const calls = serve({
+      rows: [row(1, { key: "1,7" }), row(2, { key: "2,7" }), row(3, { key: "3,8" })],
+      tasks: [
+        { ...remove, ...own },
+        { ...remove, ...joined, name: "Activity_01:delete", title: "Delete Activities" },
+        { ...enable, ...joined, name: "Activity_01:enable", inMenu: false },
+      ],
+      editable: { entityInfo, entityInfoMap: { Contact: entityInfo, Activity: activities } },
+      handlers: { "Activity.delete": () => counted(1) },
+    });
+    renderWithQuery(<AfreactSearch search="S" display="D" settings={settings} />);
+    await screen.findByText("Name 1");
+    await selectRows("Name 1", "Name 2");
+    await userEvent.click(actionButton());
+    const item = await screen.findByRole("menuitem", {
+      name: "Activities: Delete Activities",
+      hidden: true,
+    });
+    expect(
+      screen.getByRole("menuitem", { name: "Contacts: Delete Contacts", hidden: true }),
+    ).toHaveAttribute("title", "Perform action on 2 Contacts");
+    expect(item).toHaveAttribute("title", "Perform action on 1 Activity");
+    expect(screen.getByText("Activities", { selector: ".dropdown-header" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("menuitem", { name: /Enable/, hidden: true }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(item);
+
+    const dialog = screen.getByRole("dialog", { name: "Delete Activities" });
+    expect(dialog).toHaveTextContent("Are you sure you want to delete 1 Activity?");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete Activities" }));
+    await waitFor(() => {
+      expect(named(calls, "Activity.delete").map(({ params }) => params)).toEqual([
+        { where: [["id", "IN", [7]]] },
+      ]);
+    });
   });
 
   it("confirms a delete, runs it on the selected ids, then reloads and clears the selection", async () => {

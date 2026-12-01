@@ -13,6 +13,9 @@ All notable changes to this extension are documented in this file. The format fo
   does. Earlier cores keep the data-path form.
 - CiviCRM 6.22 support for entity-less search fieldsets named `search.display`, which their
   autocompletes, chain selects, stored values and route parameters use.
+- CiviCRM 6.22 support for actions on several entities: the builder offers the joined and
+  referenced entities of a search, their tasks in the menu and as row links; the renderer groups
+  the menu by entity, runs each task on its own ids out of the row keys and downloads by row key.
 - Renaming a column's alias in the SearchKit builder carries it into sorting, `having`, display
   columns, rewrites, sorts and search fields, as core 6.22 does.
 

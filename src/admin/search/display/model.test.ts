@@ -46,11 +46,13 @@ import {
   toggleItem,
   togglePager,
   toggleRewrite,
+  toggleEntity,
   toggleTask,
   toggleTally,
   type AdminColumn,
   type DisplayContext,
   type Draft,
+  type AdminSettings,
 } from "./model";
 
 const ctx: DisplayContext = {
@@ -611,4 +613,31 @@ it("compares a condition's options as its column returns them", () => {
     "id",
     "name",
   ]);
+});
+
+describe("toggleEntity", () => {
+  it("adds a join with all its tasks, prefixed, and drops a join with its tasks", () => {
+    const settings: AdminSettings = { actions: ["delete", "download"] };
+    toggleEntity(settings, "contact_id", [""], ["tag", "download", "delete"]);
+    expect(settings).toEqual({
+      actions: ["delete", "download", "contact_id:tag", "contact_id:delete"],
+      actions_entities: ["", "contact_id"],
+    });
+    toggleEntity(settings, "", ["", "contact_id"], []);
+    expect(settings).toEqual({
+      actions: ["download", "contact_id:tag", "contact_id:delete"],
+      actions_entities: ["contact_id"],
+    });
+    toggleEntity(settings, "contact_id", ["contact_id"], []);
+    expect(settings).toEqual({ actions: ["download"], actions_entities: [] });
+  });
+
+  it("leaves all tasks enabled as they are and clears the choice with the menu", () => {
+    const settings: AdminSettings = { actions: true, actions_display_mode: "menu" };
+    toggleEntity(settings, "contact_id", [""], []);
+    expect(settings.actions).toBe(true);
+    expect(settings.actions_entities).toEqual(["", "contact_id"]);
+    toggleActions(settings);
+    expect(settings).toEqual({ actions: false });
+  });
 });

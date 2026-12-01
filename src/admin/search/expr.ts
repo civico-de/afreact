@@ -366,6 +366,13 @@ export function mustAggregate(meta: SearchAdminMetadata, col: string, search: Se
   if (!arg || !field?.entity || !["Field", "Custom", "Extra"].includes(field.type ?? ""))
     return false;
   if (groupBy.includes(arg.path ?? "")) return false;
+  // An FK field whose target is grouped by its id (`contact_id.id`), or an implicit join
+  // whose FK field is grouped (`contact_id`), holds one value per group.
+  if (field.fk_entity) {
+    const target = getEntity(meta, field.fk_entity)?.primary_key[0];
+    if (target && groupBy.includes(`${arg.path ?? ""}.${target}`)) return false;
+  }
+  if (arg.prefix && groupBy.includes(arg.prefix.slice(0, -1))) return false;
   const primaryKey = getEntity(meta, field.entity)?.primary_key[0];
   if (!primaryKey) return true;
   return !groupBy.includes((arg.prefix ?? "") + primaryKey);

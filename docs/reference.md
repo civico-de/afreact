@@ -62,6 +62,12 @@ the [user manual](handbook/index.md).
   (builders) keep fixed names and CiviCRM's cache code; lazy parts sit in
   content-hashed `dist/chunks/`. `Civi\Afreact\Assets::load()` adds the bundle
   to a page, `Assets::layouts()` hands over layouts (see `Civi\Afreact\Pages`).
+- **Core versions:** `Assets::load()` puts the running core's version into
+  `CRM.vars.afreact.coreVersion`, the builders get it as `core-version`. Where
+  core changed a format (conditions as JSON with tokens, `search.display`
+  fieldset names, row keys of several entities), both follow the running
+  core through the gates in `src/coreVersion.ts`; a page without the version
+  counts as older than every gate.
 
 ## Search state in the URL
 

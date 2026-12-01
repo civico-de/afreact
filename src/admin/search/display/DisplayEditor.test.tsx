@@ -1,10 +1,11 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listParam, mockApi, renderWithQuery } from "../../../test/render";
 import { metadata } from "../../../test/searchMetadata";
 import { DISPLAY_KEY, newDisplay, type EditorDisplay } from "../editor";
+import { CoreVersion } from "../../version";
 import { DisplayEditor, initialized } from "./DisplayEditor";
 
 const search = {
@@ -403,4 +404,66 @@ it("keeps a new display's identity through its first setup and every edit", asyn
   await retype(/^Name/, "Renamed");
   expect(latest?.label).toBe("Renamed");
   expect(latest?.[DISPLAY_KEY]).toBe(fresh[DISPLAY_KEY]);
+});
+
+describe("actions on several entities (6.22)", () => {
+  // The tasks per entity, as getSearchTasks answers for a search of that entity.
+  const tasksOf = (entity: string) => [
+    { name: "delete", title: `Delete ${entity}s`, number: "> 0", entity },
+    { name: "download", title: "Download Spreadsheet", number: ">= 0", entity },
+  ];
+
+  it("offers the joined entities, and their tasks under their name once enabled", async () => {
+    mockApi({
+      "SearchDisplay.getSearchTasks": (params) => {
+        const saved = params.savedSearch as { api_entity: string };
+        return tasksOf(saved.api_entity);
+      },
+      "SearchDisplay.run": () => Object.assign([], { count: 0, countFetched: 0 }),
+    });
+    const emails = {
+      name: "S",
+      api_entity: "Email",
+      api_params: { version: 4, select: ["id", "contact_id"] },
+    };
+    renderWithQuery(
+      <CoreVersion value="6.22.alpha1">
+        <Harness
+          info={emails}
+          initial={{
+            id: 1,
+            name: "T",
+            label: "T",
+            type: "table",
+            settings: { columns, actions: ["delete"], actions_display_mode: "menu" },
+          }}
+        />
+      </CoreVersion>,
+    );
+    await userEvent.click(await screen.findByText("Emails", { selector: "summary" }));
+    const entities = screen.getByRole("group", { name: "Entities" });
+    await userEvent.click(within(entities).getByRole("checkbox", { name: "Contact ID" }));
+    expect(latest?.settings?.actions_entities).toEqual(["", "contact_id"]);
+    expect(latest?.settings?.actions).toEqual(["delete", "contact_id:delete"]);
+    expect(await screen.findByRole("group", { name: "Contact ID" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Delete Contacts" })).toBeChecked();
+    expect(screen.getAllByRole("checkbox", { name: "Download Spreadsheet" })).toHaveLength(1);
+  });
+
+  it("offers no entity choice before 6.22", async () => {
+    renderWithQuery(
+      <Harness
+        info={{ ...search, api_params: { version: 4, select: ["id", "display_name"] } }}
+        initial={{
+          id: 1,
+          name: "T",
+          label: "T",
+          type: "table",
+          settings: { columns, actions: true },
+        }}
+      />,
+    );
+    expect(await screen.findByText("All Enabled")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Entities" })).not.toBeInTheDocument();
+  });
 });

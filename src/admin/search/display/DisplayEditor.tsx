@@ -6,7 +6,7 @@ import { isDisplaySettings } from "../../../search/types";
 import { DISPLAY_KEY, type EditorDisplay } from "../editor";
 import { ModelText } from "../../widgets/ModelText";
 import type { SearchInfo } from "../expr";
-import { useSearchTasks } from "./common";
+import { useTaskLinks } from "./common";
 import { AutocompleteEditor } from "./AutocompleteEditor";
 import { AutocompletePreview } from "./AutocompletePreview";
 import { BatchEditor } from "./BatchEditor";
@@ -29,7 +29,6 @@ import {
   initToolbar,
   initTree,
   isAdminSettings,
-  taskLinks,
   type DisplayContext,
   type Draft,
 } from "./model";
@@ -157,7 +156,7 @@ export function DisplayEditor(props: DisplayEditorProps) {
   useEffect(() => {
     if (next !== display) onAdopt(() => next);
   }, [next, display, onAdopt]);
-  const tasks = useSearchTasks(search.api_entity);
+  const taskRowLinks = useTaskLinks(ctx);
   if (!draft)
     return (
       <p className="crm-error" role="alert">
@@ -169,7 +168,7 @@ export function DisplayEditor(props: DisplayEditorProps) {
   };
   const superAdmin = window.CRM.checkPerm("all CiviCRM permissions and ACLs");
   const viewable = !!display.id && !!typeInfo && typeInfo.grouping !== "non-viewable";
-  const rowLinks = [...buildLinks(ctx, true), ...taskLinks(tasks.data ?? [])];
+  const rowLinks = [...buildLinks(ctx, true), ...taskRowLinks];
   const adopt = (change: (draft: Draft) => void) => {
     onAdopt((current) => edited(current, change));
   };

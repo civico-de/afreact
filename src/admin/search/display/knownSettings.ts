@@ -31,7 +31,7 @@ const COLUMN: Shape = {
 
 const SEARCH_KIT: Shape = {
   ...any(
-    "actions actions_display_mode button classes colno collapsible columnMode cssRules data_mode description draggable entity_permission entity_permission_operator extra header_tag headerCount hideThead hierarchical limit nested noResultsText parent_field placeholder primaryKey searchFields section_group_by sort style symbol toggleColumns",
+    "actions actions_display_mode actions_entities button classes colno collapsible columnMode cssRules data_mode description draggable entity_permission entity_permission_operator extra header_tag headerCount hideThead hierarchical limit nested noResultsText parent_field placeholder primaryKey searchFields section_group_by sort style symbol toggleColumns",
   ),
   columns: COLUMN,
   toolbar: LINK,

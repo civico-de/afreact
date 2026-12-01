@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useId, type ReactNode } from "react";
 import { api4 } from "../../../api/civi";
 import { IconPicker } from "../../widgets/IconPicker";
 import { ModelText } from "../../widgets/ModelText";
 import { Picker, type PickerOption } from "../../widgets/Picker";
 import type { ConditionField } from "../condition";
+import { actionableEntities, enabledJoins, MULTI_ENTITY_TASKS } from "../actionable";
 import { getAllFields, getSelectFields } from "../expr";
+import { useCoreHas } from "../../version";
 import { useFieldOptions } from "../meta";
 import { SearchCondition } from "../SearchCondition";
 import {
@@ -20,7 +22,9 @@ import {
   ruleField,
   showMoreCssRules,
   taskEnabled,
+  taskLinks,
   toggleActions,
+  toggleEntity,
   toggleLimit,
   togglePager,
   toggleTask,
@@ -442,23 +446,91 @@ export function SearchButtonConfig({ draft, edit }: Omit<Editing, "ctx">) {
   );
 }
 
-export function useSearchTasks(entity: string) {
-  return useQuery({
-    queryKey: ["afreact-admin", "searchTasks", entity],
-    queryFn: async () => [
-      ...(await api4<TaskInfo>("SearchDisplay", "getSearchTasks", {
-        savedSearch: { api_entity: entity },
-      })),
-    ],
-    staleTime: Infinity,
-  });
+const searchTasksQuery = (entity: string) => ({
+  queryKey: ["afreact-admin", "searchTasks", entity],
+  queryFn: async () => [
+    ...(await api4<TaskInfo>("SearchDisplay", "getSearchTasks", {
+      savedSearch: { api_entity: entity },
+    })),
+  ],
+  staleTime: Infinity,
+});
+
+/** getLinks()' task links: the search's own entity, or from 6.22 every actionable one. */
+export function useTaskLinks(ctx: Editing["ctx"]): LinkItem[] {
+  const multi = useCoreHas(MULTI_ENTITY_TASKS);
+  const entities = multi
+    ? actionableEntities(ctx.meta, ctx.search)
+    : [{ join: "", entity: ctx.search.api_entity, label: "" }];
+  const results = useQueries({ queries: entities.map((e) => searchTasksQuery(e.entity)) });
+  return entities.flatMap((entity, index) => taskLinks(results[index]?.data ?? [], entity));
 }
 
-/** searchAdminTasksConfig: the actions menu and which tasks it offers. */
+interface TaskGroup {
+  label: string;
+  tasks: TaskInfo[];
+}
+
+/**
+ * The tasks of the enabled entities, each named `<join>:<task>` beside the search's own, and
+ * Download once; grouped by entity as searchAdminTasksConfig's loadTasks() does.
+ */
+function useTaskGroups(ctx: Editing["ctx"], joins: string[], multi: boolean) {
+  const entities = multi
+    ? actionableEntities(ctx.meta, ctx.search).filter((e) => joins.includes(e.join))
+    : [{ join: "", entity: ctx.search.api_entity, label: "" }];
+  const results = useQueries({ queries: entities.map((e) => searchTasksQuery(e.entity)) });
+  const pending = results.some((result) => result.isPending);
+  if (!multi) return { pending, groups: [{ label: "", tasks: results[0]?.data ?? [] }] };
+  let download: TaskInfo | null = null;
+  const groups: TaskGroup[] = [];
+  entities.forEach((entity, index) => {
+    const prefix = entity.join ? `${entity.join}:` : "";
+    const tasks = (results[index]?.data ?? []).flatMap((task) => {
+      if (task.name !== "download") return [{ ...task, name: prefix + task.name }];
+      download ??= task;
+      return [];
+    });
+    if (tasks.length) groups.push({ label: entity.label, tasks });
+  });
+  if (download || !entities.length) {
+    const task: TaskInfo = download ?? { name: "download", title: ts("Download Spreadsheet") };
+    const only = groups.length === 1 ? groups[0] : undefined;
+    if (only) only.tasks = [...only.tasks, task].sort((a, b) => a.title.localeCompare(b.title));
+    else groups.push({ label: "", tasks: [task] });
+  }
+  return { pending, groups };
+}
+
+/** searchAdminTasksConfig: the actions menu, the entities it acts on and which tasks it offers. */
 export function TasksConfig({ ctx, draft, edit }: Editing) {
   const s = draft.settings;
-  const tasks = useSearchTasks(ctx.search.api_entity);
-  const all = (tasks.data ?? []).map((task) => task.name);
+  const client = useQueryClient();
+  const multi = useCoreHas(MULTI_ENTITY_TASKS);
+  const entities = multi ? actionableEntities(ctx.meta, ctx.search) : [];
+  const joins = enabledJoins(entities, s.actions_entities);
+  const { pending, groups } = useTaskGroups(ctx, joins, multi);
+  const all = groups.flatMap((group) => group.tasks.map((task) => task.name));
+  const headed = groups.length > 1;
+  const enabledLabel = joins.length
+    ? entities
+        .filter((e) => joins.includes(e.join))
+        .map((e) => e.label)
+        .join(", ")
+    : ts("None");
+  const toggleJoin = async (join: string) => {
+    const entity = entities.find((e) => e.join === join);
+    const adding = !joins.includes(join) && Array.isArray(s.actions) && entity;
+    const added = adding ? await client.fetchQuery(searchTasksQuery(entity.entity)) : [];
+    edit((d) => {
+      toggleEntity(
+        d.settings,
+        join,
+        joins,
+        added.map((task) => task.name),
+      );
+    });
+  };
   return (
     <>
       <Check
@@ -470,32 +542,58 @@ export function TasksConfig({ ctx, draft, edit }: Editing) {
           });
         }}
       />
+      {!!s.actions && entities.length > 1 && (
+        <details className="afreact-task-picker">
+          <summary className="btn btn-sm btn-default">{enabledLabel}</summary>
+          <fieldset>
+            <legend className="sr-only">{ts("Entities")}</legend>
+            {entities.map((entity) => (
+              <div className="checkbox" key={entity.join}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={joins.includes(entity.join)}
+                    onChange={() => {
+                      void toggleJoin(entity.join);
+                    }}
+                  />{" "}
+                  {entity.label}
+                </label>
+              </div>
+            ))}
+          </fieldset>
+        </details>
+      )}
       {!!s.actions && (
         <>
           <details className="afreact-task-picker">
             <summary className="btn btn-sm btn-default">
               {s.actions === true ? ts("All Enabled") : ts("%1 Enabled", { 1: s.actions.length })}
             </summary>
-            {tasks.isPending && <p role="status">{ts("Loading…")}</p>}
-            <fieldset>
-              <legend className="sr-only">{ts("Actions Menu")}</legend>
-              {(tasks.data ?? []).map((task) => (
-                <div className="checkbox" key={task.name}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={taskEnabled(s, task.name)}
-                      onChange={() => {
-                        edit((d) => {
-                          toggleTask(d.settings, task.name, all);
-                        });
-                      }}
-                    />{" "}
-                    {task.title}
-                  </label>
-                </div>
-              ))}
-            </fieldset>
+            {pending && <p role="status">{ts("Loading…")}</p>}
+            {groups.map((group, index) => (
+              <fieldset key={index}>
+                <legend className={headed && group.label ? undefined : "sr-only"}>
+                  {headed && group.label ? group.label : ts("Actions Menu")}
+                </legend>
+                {group.tasks.map((task) => (
+                  <div className="checkbox" key={task.name}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={taskEnabled(s, task.name)}
+                        onChange={() => {
+                          edit((d) => {
+                            toggleTask(d.settings, task.name, all);
+                          });
+                        }}
+                      />{" "}
+                      {task.title}
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+            ))}
           </details>
           <select
             className="form-control"

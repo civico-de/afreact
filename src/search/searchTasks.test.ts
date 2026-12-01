@@ -19,6 +19,7 @@ import {
   evaluateTaskExpression,
   initialUpdateValue,
   initialCreateFields,
+  idsForTask,
   inlineEditCall,
   parseTaskList,
   referencedTasks,
@@ -32,6 +33,8 @@ import {
   tagCalls,
   tagEntity,
   tagTree,
+  taskEntity,
+  taskGroups,
   taskRun,
   unsupportedTaskNotes,
   updateBatch,
@@ -125,7 +128,12 @@ const merge: SearchTask = {
 describe("parseTaskList", () => {
   it("reads the tasks and the entity the result carries in editable", () => {
     const result = Object.assign([disable], { editable: { entityInfo: contact } });
-    expect(parseTaskList(result)).toEqual({ tasks: [disable], entityInfo: contact });
+    expect(parseTaskList(result)).toEqual({
+      tasks: [disable],
+      entityInfo: contact,
+      entityInfoMap: {},
+      rowKeys: false,
+    });
   });
 
   it("fails without the entity rather than guessing it", () => {
@@ -384,13 +392,29 @@ describe("batches", () => {
 describe("downloadParams", () => {
   it("drops the page and filters to the ids, as crmSearchTaskDownload does", () => {
     const run = { savedSearch: "S", display: "D", return: "page:1", limit: 20, filters: { a: 1 } };
-    expect(downloadParams(run, [3, 4], "xlsx")).toEqual({
+    const before = { rowKeys: false, all: false };
+    expect(downloadParams(run, [3, 4], "xlsx", before)).toEqual({
       savedSearch: "S",
       display: "D",
       filters: { a: 1, id: [3, 4] },
       format: "xlsx",
     });
-    expect(downloadParams({ savedSearch: "S" }, [], "csv").filters).toEqual({ id: [] });
+    expect(downloadParams({ savedSearch: "S" }, [], "csv", before).filters).toEqual({ id: [] });
+  });
+
+  it("sends the selected row keys from 6.22, none when every row is selected", () => {
+    const run = { savedSearch: "S", return: "page:1", filters: { a: 1 } };
+    expect(downloadParams(run, ["3,7", "4,7"], "csv", { rowKeys: true, all: false })).toEqual({
+      savedSearch: "S",
+      filters: { a: 1 },
+      rowKeys: ["3,7", "4,7"],
+      format: "csv",
+    });
+    expect(downloadParams(run, [3], "csv", { rowKeys: true, all: true })).toEqual({
+      savedSearch: "S",
+      filters: { a: 1 },
+      format: "csv",
+    });
   });
 });
 
@@ -830,5 +854,61 @@ describe("case role task", () => {
     expect(batch.summary?.({ fetched: 1, matched: 1, rows: [rows[0] ?? {}] })).toBe(
       "2 case roles added.",
     );
+  });
+});
+
+describe("tasks on several entities (6.22)", () => {
+  const task = (name: string, extra: Partial<SearchTask> = {}): SearchTask => ({
+    name,
+    title: name,
+    number: "> 0",
+    ...extra,
+  });
+
+  it("takes each task's ids out of the row keys, once each, as getIdsForTask", () => {
+    const keys = ["3,17", "4,17", "5,"];
+    expect(idsForTask(task("delete", { keyIndex: 0 }), keys)).toEqual([3, 4, 5]);
+    expect(idsForTask(task("Contact_01:delete", { keyIndex: 1 }), keys)).toEqual([17]);
+    expect(idsForTask(task("delete", { keyIndex: 0 }), [8, 9])).toEqual([8, 9]);
+    expect(idsForTask(task("delete", { keyIndex: 1 }), [8])).toEqual([]);
+    expect(idsForTask(task("download", { keyIndex: null }), keys)).toEqual(keys);
+    expect(idsForTask(task("delete"), [8])).toEqual([8]);
+  });
+
+  it("groups the menu's tasks by their join and leaves out the row-link-only ones", () => {
+    const groups = taskGroups([
+      task("delete", { join: "", entityLabel: "Activities" }),
+      task("Contact_01:tag", { join: "Contact_01", entityLabel: "With", inMenu: false }),
+      task("Contact_01:delete", { join: "Contact_01", entityLabel: "With" }),
+      task("download", { join: null, entityLabel: "" }),
+    ]);
+    expect(groups.map((group) => [group.label, group.tasks.map((t) => t.name)])).toEqual([
+      ["Activities", ["delete"]],
+      ["With", ["Contact_01:delete"]],
+      ["", ["download"]],
+    ]);
+    expect(taskGroups([task("delete"), task("tag")])).toHaveLength(1);
+  });
+
+  it("reads the entity map and picks each task's entity from it", () => {
+    const info = (name: string) => ({
+      name,
+      title: name,
+      title_plural: `${name}s`,
+      primary_key: ["id"],
+    });
+    const answer = (editable: Record<string, unknown>) =>
+      Object.assign([task("delete", { entity: "Contact" })], { editable });
+    const list = parseTaskList(
+      answer({ entityInfo: info("Activity"), entityInfoMap: { Contact: info("Contact") } }),
+    );
+    expect(list.rowKeys).toBe(true);
+    expect(taskEntity(list, list.tasks[0] as SearchTask).name).toBe("Contact");
+    const old = parseTaskList(answer({ entityInfo: info("Activity") }));
+    expect(old.rowKeys).toBe(false);
+    expect(taskEntity(old, old.tasks[0] as SearchTask).name).toBe("Activity");
+    expect(() =>
+      parseTaskList(answer({ entityInfo: info("Activity"), entityInfoMap: { Contact: 1 } })),
+    ).toThrow();
   });
 });
