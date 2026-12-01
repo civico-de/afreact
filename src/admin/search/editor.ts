@@ -339,10 +339,9 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** cascadeAliasChange(): a renamed alias follows into sorting, having and every display. */
 function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: string) {
-  const key = (value: unknown) =>
-    typeof value === "string"
-      ? value.replace(new RegExp(`^${escaped(from)}(:|$)`), `${to}$1`)
-      : value;
+  const renamedKey = (name: string) =>
+    name.replace(new RegExp(`^${escaped(from)}(:|$)`), `${to}$1`);
+  const key = (value: unknown) => (typeof value === "string" ? renamedKey(value) : value);
   const tokens = (value: unknown) =>
     typeof value === "string"
       ? value.replace(new RegExp(`\\[${escaped(from)}([:\\]])`, "g"), `[${to}$1`)
@@ -385,7 +384,8 @@ function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: 
   const orderBy =
     params.orderBy &&
     Object.fromEntries(
-      Object.entries(params.orderBy).map(([name, dir]) => [name === from ? to : name, dir]),
+      // deviation:alias-rename-suffix-sort
+      Object.entries(params.orderBy).map(([name, dir]) => [renamedKey(name), dir]),
     );
   return {
     params: {
@@ -429,7 +429,10 @@ export function withSelect(params: ApiParams, select: string[], renamed: string[
     .filter((col) => !renamed.includes(col.split(":")[0] ?? col));
   if (!gone.length) return { ...params, select: unique };
   const orderBy = Object.fromEntries(
-    Object.entries(params.orderBy ?? {}).filter(([key]) => !gone.includes(key)),
+    // deviation:alias-rename-suffix-sort
+    Object.entries(params.orderBy ?? {}).filter(
+      ([key]) => !gone.some((col) => key === col || key.startsWith(`${col}:`)),
+    ),
   );
   return {
     ...params,

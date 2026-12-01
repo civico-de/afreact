@@ -721,6 +721,12 @@ offered task is on. `deviation:tasks-all-enabled-by-name` (S213)
 moves the button as the server shows it. `deviation:legacy-add-button-as-shown`
 (S214)
 
+**A sort on an alias's suffix outlives the alias.** Core's builder renames and
+removes an `orderBy` entry only under the bare alias, so a sort on `n:label`
+keeps pointing at `n` after the column is renamed or removed. afreact carries
+the suffixed key along and drops it with its column.
+`deviation:alias-rename-suffix-sort`
+
 **Two function columns that differ only in a flag get the same alias.** Core
 names a function column after its field arguments, so `EXTRACT(YEAR FROM …)`
 and `EXTRACT(MONTH FROM …)` of one field collide and the search fails with

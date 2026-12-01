@@ -25,6 +25,8 @@ All notable changes to this extension are documented in this file. The format fo
 
 ### Fixed
 
+- A sort on an alias's suffix, such as `n:label`, follows the alias when its column is renamed
+  in the SearchKit builder and goes with the column.
 - A task whose params PHP sends empty runs with its records and ids, as from CiviCRM 6.21.
 - A reference field limited to one contact type offers only form entities of that type in the
   FormBuilder, as from CiviCRM 6.22.

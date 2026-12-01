@@ -309,6 +309,27 @@ describe("editing", () => {
     expect(removed.displays).toEqual(search.displays);
   });
 
+  // deviation:alias-rename-suffix-sort
+  it("carries a renamed or removed alias into a sort on its suffix", () => {
+    const search = {
+      ...saved(),
+      api_params: {
+        version: 4,
+        select: ["id", "GROUP_CONCAT(status_id) AS n", "status_id"],
+        orderBy: { "n:label": "DESC", status_id: "ASC" },
+      },
+      displays: [],
+    };
+    const renamed = withSearchSelect(search, search.api_params, [
+      "id",
+      "GROUP_CONCAT(status_id) AS total",
+      "status_id",
+    ]);
+    expect(renamed.api_params.orderBy).toEqual({ "total:label": "DESC", status_id: "ASC" });
+    const removed = withSearchSelect(search, search.api_params, ["id", "status_id"]);
+    expect(removed.api_params.orderBy).toEqual({ status_id: "ASC" });
+  });
+
   it("numbers new displays, toggles saved ones and copies without identity", () => {
     expect(structuredClone(addDisplay(meta, saved(), "table").at(-1))).toEqual({
       type: "table",
