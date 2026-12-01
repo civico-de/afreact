@@ -38,7 +38,7 @@ export interface ApiError {
 }
 
 declare global {
-  /** CiviCRM's global translator (js/Common.js); core extracts ts("…") literals from the bundle. */
+  /** CiviCRM's global translator (js/Common.js); Strings.php hands it the bundle's texts. */
   function ts(text: string, params?: Record<string | number, unknown>): string;
   interface Window {
     CRM: {

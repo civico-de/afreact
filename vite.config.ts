@@ -109,8 +109,8 @@ const unquote = (literal: string): string =>
     : String(JSON.parse(literal));
 
 /**
- * dist/strings.json maps the ts() texts of the sources to their plural form or null: the minifier
- * turns them into template literals, which CiviCRM's string extraction does not read.
+ * dist/strings.json maps the ts() texts of the sources to their plural form or null, read from the
+ * sources rather than from the minified bundle.
  */
 const tsStrings = (): Plugin => {
   const strings = new Map<string, string | null>();

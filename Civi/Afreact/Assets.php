@@ -50,8 +50,9 @@ final class Assets {
 
   public static function load(string $builder = ''): void {
     // Fixed file names: CiviCRM's resource cache code busts browser caches after flushes and upgrades.
+    // Strings::add() supplies the bundle's texts, so core's own extraction stays off.
     \Civi::resources()
-      ->addModuleFile(E::LONG_NAME, 'dist/afreact.js')
+      ->addModuleFile(E::LONG_NAME, 'dist/afreact.js', ['translate' => FALSE])
       ->addMarkup(self::cachedPreloads(), [
         'name' => 'afreact-preloads',
         'region' => 'html-header',

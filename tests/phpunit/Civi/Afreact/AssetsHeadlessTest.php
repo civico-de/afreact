@@ -106,6 +106,14 @@ class AssetsHeadlessTest extends TestCase implements HeadlessInterface {
     ));
   }
 
+  public function testLoadLeavesTheBundlesTextsToStrings(): void {
+    Assets::load();
+    $snippet = \CRM_Core_Region::instance('page-footer')->get(E::LONG_NAME . ':dist/afreact.js');
+    $this->assertIsArray($snippet);
+    // Core would parse the minified bundle into a domain the global ts() never reads.
+    $this->assertFalse($snippet['translate']);
+  }
+
   public function testLoadHandsChartsChartKitsAssetsInBundleOrder(): void {
     Assets::load();
     $chartKit = $this->vars()['chartKit'];

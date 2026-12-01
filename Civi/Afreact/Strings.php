@@ -8,8 +8,8 @@ use CRM_Afreact_ExtensionUtil as E;
 
 /**
  * The bundle's ts() texts (dist/strings.json, written by the build) with their translations,
- * for CRM.strings: core reads ts() calls only from the script file it adds, and not at all from
- * the minified bundle's template literals.
+ * for CRM.strings in the domains the global ts() reads; core's extraction from the minified bundle
+ * would file them under afreact's own domain.
  */
 final class Strings {
 
