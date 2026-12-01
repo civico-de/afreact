@@ -10,6 +10,13 @@ All notable changes to this extension are documented in this file. The format fo
 
 - The SearchKit builder names a flag-only argument in a function column's alias, so
   `EXTRACT(YEAR FROM …)` and `EXTRACT(MONTH FROM …)` of one field no longer collide.
+- A token default no longer replaces a value the field got from the prefill or the route, as in
+  core 6.21.
+- A draft restored on 6.21 no longer adds an empty `fields` value to the form's extra fields.
+- Boolean fields, Timestamp operators, `NOT BETWEEN` without bounds, the mailing task's nonce, the
+  repeat remove button and a chart's form name follow core.
+- A smart group's contact column is checked in every set of a union, as core does.
+- The minified bundles are no longer scanned for translatable texts.
 
 ## [0.3.3] - 2026-11-24
 
