@@ -76,7 +76,7 @@ in core's order:
 | field defaults | `defn.afform_default` | from the layout, synchronous |
 | URL | `#?name=value` via `$location.search()`; in a popup, the dialog's `urlHash` | `URLSearchParams` on `location.hash`, synchronous |
 | stored filters (`store-values`) | `CRM.cache` key `afform:<form><fieldset>` | the same key, synchronous |
-| saved filter set (`#?_s=<id>`) | `SearchParamSet.get`, then a form reset that applies the set's values | the display query waits for that request, so one search runs; fields the URL leaves out take the set's values |
+| saved filter set (`#?_s=<id>`) | `SearchParamSet.get`, then a form reset that applies the set's values; a set that loads slower than the debounce gets a search without it first | the display query waits for that request, so one search runs; fields the URL leaves out take the set's values |
 
 `tests/browser/filters.spec.ts` pins each source against Angular: one search
 request, with the final filters, and no flash of unfiltered rows; stored

@@ -211,7 +211,8 @@ test.describe("search filters", () => {
     expect(react.rows).toEqual([`${PREFIX} Alpha`]);
     expect(react.seen).toHaveLength(1);
     const angular = await load(page, GROUPS, "angular", `#?_s=${set?.id}`, "Title");
-    expect(angular.runs).toEqual(react.runs);
+    // Angular waits for the set only by its debounce; a slower load adds a search without it.
+    expect(angular.runs.at(-1)).toEqual(react.runs[0]);
     expect(angular.rows).toEqual(react.rows);
   });
 
