@@ -3,7 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { compileBundle, isModuleFile, type BundleVars, type ModuleFile } from "./bundle";
 import type { CheckoutSettings } from "./fields/CheckoutBlock";
 import type { SimilarContactSettings } from "./similarContacts";
-import type { FormDefinition } from "./types";
+import { isElement, type FormDefinition, type LayoutNode } from "./types";
 
 /**
  * Where <afreact-form source="…"> takes its layout from: the Afreact.getForm API (default),
@@ -76,9 +76,46 @@ export async function loadDefinition(
       queryKey: ["afreact-bundle", url],
       queryFn: () => moduleFile(url),
     });
-    return compileBundle(bundle, file, name);
+    const form = compileBundle(bundle, file, name);
+    return { ...form, layout: await labelDisplays(form.layout) };
   }
   const [form] = await api4<FormDefinition>("Afreact", "getForm", { name });
   if (!form) throw new Error(ts("Form %1 was not returned.", { 1: name }));
   return form;
+}
+
+/** Names each embedded display as Civi\Afreact\EmbeddedDisplay does. deviation:form-display-named */
+function labelDisplays(nodes: LayoutNode[]): Promise<LayoutNode[]> {
+  return Promise.all(
+    nodes.map(async (node) => {
+      if (!isElement(node)) return node;
+      const element = { ...node };
+      const search = element["search-name"];
+      if (element["#tag"].startsWith("crm-search-display-") && element.settings !== undefined)
+        element["display-label"] =
+          typeof search === "string" && search !== ""
+            ? await displayLabel(search, element["display-name"])
+            : "";
+      if (element["#children"]) element["#children"] = await labelDisplays(element["#children"]);
+      return element;
+    }),
+  );
+}
+
+async function displayLabel(search: string, display: unknown): Promise<string> {
+  const select = ["label"];
+  const [found] =
+    typeof display === "string" && display !== ""
+      ? await api4<{ label?: string }>("SearchDisplay", "get", {
+          select,
+          where: [
+            ["name", "=", display],
+            ["saved_search_id.name", "=", search],
+          ],
+        })
+      : await api4<{ label?: string }>("SearchDisplay", "getDefault", {
+          savedSearch: search,
+          select,
+        });
+  return found?.label ?? "";
 }
