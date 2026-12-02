@@ -18,8 +18,8 @@ jobs:
       js_tests: true
       playwright: true
       matrix_playwright: true
-      # Each browser leg needs about 160 minutes on the x64 runners.
-      runs_on: civico-ci-x64
+      # GitHub's hosted arm64 runners; a public repository gets no self-hosted ones.
+      runs_on: ubuntu-24.04-arm
       playwright_timeout_minutes: 240
       # The latest release (the floor in info.xml) at its newest patch.
       matrix_images: >-
