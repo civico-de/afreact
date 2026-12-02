@@ -12,7 +12,7 @@ import {
 } from "../nodes";
 import type { NodePath, ShallowElement } from "../tree";
 import type { ContainerScope } from "./dropRules";
-import { ConditionalMenuItem } from "./Conditional";
+import { ConditionalMenuItem } from "./conditionalTrigger";
 import { MenuLink } from "../../widgets/MenuLink";
 
 /** What an element on the canvas edits: its node, through the editor's history. */

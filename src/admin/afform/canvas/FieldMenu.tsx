@@ -9,7 +9,7 @@ import { Picker } from "../../widgets/Picker";
 import { FieldValue } from "../FieldValue";
 import { textAttribute } from "../model";
 import { searchDisplayFields } from "../searchDisplay";
-import { openConditionalDialog } from "./Conditional";
+import { openConditionalDialog } from "./conditionalTrigger";
 import {
   ConditionalItem,
   DeleteAction,

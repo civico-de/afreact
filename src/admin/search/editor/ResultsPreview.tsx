@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { AfreactSearch } from "../../../search/AfreactSearch";
 import { isDisplaySettings, type RunDebug } from "../../../search/types";
 import { memoryStore } from "../../../url/hash";
@@ -51,7 +51,11 @@ export function ResultsPreview({
   const id = useId();
   const [store] = useState(() => memoryStore(""));
   const select = search.api_params.select;
-  const settings = previewSettings(meta, search);
+  const { api_entity, api_params, form_values } = search;
+  const settings = useMemo(
+    () => previewSettings(meta, { api_entity, api_params, form_values }),
+    [meta, api_entity, api_params, form_values],
+  );
   if (!settings)
     return (
       <p className="crm-error" role="alert">

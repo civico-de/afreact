@@ -375,7 +375,7 @@ function fitClause(clause: unknown[], defns: Record<string, GuiField>): unknown[
   return first ? withAfOperator(clause, first.key) : clause;
 }
 
-function ConditionalDialog({
+export function ConditionalDialog({
   ops,
   readOnlyField,
   rule: initial,

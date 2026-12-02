@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
 import { api4 } from "../../../api/civi";
 import { AfreactSearch } from "../../../search/AfreactSearch";
 import { isDisplaySettings } from "../../../search/types";
@@ -158,7 +158,16 @@ export function DisplayEditor(props: DisplayEditorProps) {
   const id = useId();
   const own = ownColumns(display.type);
   const draft = draftOf(own ? withoutColumns(display) : display);
-  const next = initialized(ctx, display);
+  const { meta, search: ctxSearch, defaultPagerSize } = ctx;
+  const { api_entity, api_params, form_values } = ctxSearch;
+  const next = useMemo(
+    () =>
+      initialized(
+        { meta, search: { api_entity, api_params, form_values }, defaultPagerSize },
+        display,
+      ),
+    [meta, api_entity, api_params, form_values, defaultPagerSize, display],
+  );
   useEffect(() => {
     if (next !== display) onAdopt(() => next);
   }, [next, display, onAdopt]);

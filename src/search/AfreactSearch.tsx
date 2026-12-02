@@ -84,6 +84,8 @@ interface AfreactSearchProps {
   filters?: Record<string, unknown> | unknown[];
   /** The same with the values as typed, before the search pause: what a search button submits. */
   typed?: Record<string, unknown> | unknown[];
+  /** Reads the latest typed values on search-button click without re-rendering on every keystroke. */
+  readTyped?: () => Record<string, unknown> | unknown[];
   /** False while the filters are not final yet, e.g. a saved filter set still loading. */
   enabled?: boolean;
   /** The columns a loaded saved filter set shows, key or label to label; empty for all. */
@@ -194,6 +196,7 @@ function ResultDisplay({
   afform,
   filters = NO_FILTERS,
   typed = filters,
+  readTyped,
   enabled = true,
   savedColumns,
   savedSet = null,
@@ -455,9 +458,10 @@ function ResultDisplay({
       .catch(() => undefined);
   };
   const onSearch = () => {
+    const next = readTyped ? readTyped() : typed;
     // onClickSearchButton(): a click searches, counts and tallies again, also with the same filters.
-    if (submitted && JSON.stringify(submitted.filters) === JSON.stringify(typed)) searchAgain();
-    setSubmitted({ filters: typed });
+    if (submitted && JSON.stringify(submitted.filters) === JSON.stringify(next)) searchAgain();
+    setSubmitted({ filters: next });
     setPage(1);
   };
 

@@ -80,6 +80,18 @@ interface FieldsetContextValue {
 
 const SearchFieldsetContext = createContext<FieldsetContextValue | null>(null);
 
+interface SearchDisplayContextValue {
+  applied: FilterValues;
+  latestValues: RefObject<FilterValues>;
+  columns: unknown;
+  setId: string | null;
+  ready: boolean;
+  reportColumns: (key: string, columns: Record<string, string>) => void;
+}
+
+/** Applied-only slice for embedded displays so typing in filters does not re-render tables until debounce. */
+const SearchDisplayContext = createContext<SearchDisplayContextValue | null>(null);
+
 export function useSearchFieldset(): FieldsetContextValue | null {
   return useContext(SearchFieldsetContext);
 }
@@ -285,6 +297,10 @@ export function SearchFieldset({ node, formName, data = NO_DATA, children }: Sea
     },
     [store, reroute],
   );
+  const latestValues = useRef(state.values);
+  useEffect(() => {
+    latestValues.current = state.values;
+  }, [state.values]);
   const columns = loadedSet?.columns;
   const value = useMemo(
     () => ({
@@ -302,15 +318,28 @@ export function SearchFieldset({ node, formName, data = NO_DATA, children }: Sea
     }),
     [state, ready, name, formName, columns, fields, setId, select, toggled, reportColumns],
   );
+  const displayValue = useMemo(
+    () => ({
+      applied: state.applied,
+      latestValues,
+      columns,
+      setId,
+      ready,
+      reportColumns,
+    }),
+    [state.applied, columns, setId, ready, reportColumns],
+  );
   return (
-    <SearchFieldsetContext.Provider value={value}>
-      {paramSet.isError && (
-        <div className="alert alert-danger" role="alert">
-          {errorMessage(paramSet.error)}
-        </div>
-      )}
-      {children}
-    </SearchFieldsetContext.Provider>
+    <SearchDisplayContext.Provider value={displayValue}>
+      <SearchFieldsetContext.Provider value={value}>
+        {paramSet.isError && (
+          <div className="alert alert-danger" role="alert">
+            {errorMessage(paramSet.error)}
+          </div>
+        )}
+        {children}
+      </SearchFieldsetContext.Provider>
+    </SearchDisplayContext.Provider>
   );
 }
 
@@ -456,7 +485,7 @@ interface FieldsetDisplayProps {
 export function FieldsetDisplay({ node, formName, onLabels }: FieldsetDisplayProps) {
   const search = String(node["search-name"]);
   const display = String(node["display-name"]);
-  const fieldset = useSearchFieldset();
+  const fieldset = useContext(SearchDisplayContext);
   const options = useContext(RouteOptionsContext);
   const tab = useTab();
   const inTab = tab !== null;
@@ -492,8 +521,8 @@ export function FieldsetDisplay({ node, formName, onLabels }: FieldsetDisplayPro
         savedSet={fieldset?.setId ?? null}
         // The form also outside a fieldset, so its markup filters apply. deviation:display-outside-fieldset-form
         afform={formName}
-        filters={merged(fieldset?.state.applied)}
-        typed={merged(fieldset?.state.values)}
+        filters={merged(fieldset?.applied)}
+        readTyped={() => merged(fieldset?.latestValues.current)}
         enabled={(fieldset?.ready ?? true) && (tab?.shown ?? true)}
         onLabels={fieldset ? onLabels : undefined}
         onColumns={fieldset?.reportColumns}

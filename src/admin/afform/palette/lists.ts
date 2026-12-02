@@ -447,19 +447,31 @@ export function searchPalette(
   return { calculated, groups, blocks };
 }
 
-/** afGuiSearch's getElement(): a match below `nodes`, blocks' layouts included. */
-function searchContains(
-  meta: EditorMeta,
-  nodes: ShallowNode[],
-  test: (node: ShallowElement) => boolean,
-): boolean {
-  return nodes.some((node) => {
-    if (!isElement(node)) return false;
-    if (test(node)) return true;
-    if (node["#children"]) return searchContains(meta, node["#children"], test);
-    const block = meta.blocks[node["#tag"]];
-    return !!block && searchContains(meta, block.layout ?? [], test);
-  });
+const searchFieldSets = new WeakMap<EditorMeta, WeakMap<ShallowNode[], Set<string>>>();
+
+function searchFieldNames(meta: EditorMeta, nodes: ShallowNode[]): Set<string> {
+  let byNodes = searchFieldSets.get(meta);
+  if (!byNodes) {
+    byNodes = new WeakMap();
+    searchFieldSets.set(meta, byNodes);
+  }
+  const cached = byNodes.get(nodes);
+  if (cached) return cached;
+  const names = new Set<string>();
+  const walk = (list: ShallowNode[]) => {
+    for (const node of list) {
+      if (!isElement(node)) continue;
+      if (node["#tag"] === "af-field") names.add(textAttribute(node, "name") ?? "");
+      if (node["#children"]) walk(node["#children"]);
+      else {
+        const block = meta.blocks[node["#tag"]];
+        if (block?.layout) walk(block.layout);
+      }
+    }
+  };
+  walk(nodes);
+  byNodes.set(nodes, names);
+  return names;
 }
 
 /** afGuiSearch.fieldInUse(): a hidden filter, or a field in the search's fieldset. */
@@ -468,13 +480,7 @@ export const searchFieldInUse = (
   filters: DisplayFilter[],
   fieldset: ShallowNode[],
   name: string,
-) =>
-  filters.some((filter) => filter.name === name) ||
-  searchContains(
-    meta,
-    fieldset,
-    (node) => node["#tag"] === "af-field" && textAttribute(node, "name") === name,
-  );
+) => filters.some((filter) => filter.name === name) || searchFieldNames(meta, fieldset).has(name);
 
 /** afGuiSearch's blockInUse(). */
 export function searchBlockInUse(
@@ -483,11 +489,8 @@ export function searchBlockInUse(
   item: ShallowElement,
 ): boolean {
   const fields = blockFieldNames(meta, item["#tag"]);
-  return searchContains(
-    meta,
-    fieldset,
-    (node) => node["#tag"] === "af-field" && fields.includes(textAttribute(node, "name") ?? ""),
-  );
+  const present = searchFieldNames(meta, fieldset);
+  return fields.some((field) => present.has(field));
 }
 
 export interface PlacementEntity {

@@ -118,6 +118,15 @@ export function parseFormula(
 /** Drops binary floating point noise: 10.1 + 20.2 gives 30.3, not 30.299999999999997. */
 const exact = (value: number) => Number(value.toPrecision(15));
 
+const formulaCache = new Map<string, ReturnType<typeof parseFormula>>();
+
+function cachedFormula(formula: string): ReturnType<typeof parseFormula> {
+  if (formulaCache.has(formula)) return formulaCache.get(formula) ?? null;
+  const parsed = parseFormula(formula);
+  formulaCache.set(formula, parsed);
+  return parsed;
+}
+
 /**
  * The rows with each formula column computed from the other columns of its row. A formula names
  * fields of its own entity; the column showing such a field holds its value.
@@ -127,18 +136,21 @@ export function withFormulas(
   columns: Column[],
   editable: Record<string, EditableInfo>,
 ): BatchRow[] {
+  const byKey = new Map<string, string>();
+  for (const column of columns) {
+    const base = column.key?.split(":")[0];
+    const colName = columnName(column);
+    if (base && colName && !byKey.has(base)) byKey.set(base, colName);
+  }
   const formulas = columns.flatMap((column) => {
     const info = column.key ? editable[column.key] : undefined;
     const formula = formulaOf(info);
     const name = columnName(column);
-    const compute = formula && parseFormula(formula);
+    const compute = formula && cachedFormula(formula);
     if (!info || !name || !compute) return [];
     // deviation:batch-formula-joined-columns
     const prefix = info.explicit_join ? `${info.explicit_join}.` : "";
-    const source = (field: string) => {
-      const other = columns.find((candidate) => candidate.key?.split(":")[0] === prefix + field);
-      return other ? columnName(other) : null;
-    };
+    const source = (field: string) => byKey.get(prefix + field) ?? null;
     return [{ name, compute, source }];
   });
   if (!formulas.length) return rows;
