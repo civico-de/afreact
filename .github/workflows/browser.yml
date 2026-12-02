@@ -44,5 +44,6 @@ jobs:
       bun: true
       js_tests: true
       playwright: true
-      # The arm64 runners take about 40 minutes; the x64 ones four times that.
-      runs_on: civico-ci-arm64
+      # The suite needs about 160 minutes on the x64 runners.
+      runs_on: civico-ci-x64
+      playwright_timeout_minutes: 240
