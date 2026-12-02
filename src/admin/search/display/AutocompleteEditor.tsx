@@ -87,7 +87,7 @@ export function AutocompleteEditor(props: Editing) {
         </label>{" "}
         <ModelText
           id={`${id}-label`}
-          className="form-control"
+          className="form-control afreact-display-label"
           live
           required
           placeholder={ts("Untitled")}
@@ -199,7 +199,7 @@ export function AutocompleteEditor(props: Editing) {
         <legend className="sr-only">{ts("Columns")}</legend>
         <p className="help-block">
           {ts(
-            "The top-most line will be shown as the autocomplte result title (combine multiple fields using rewrite + tokens).",
+            "The top-most line will be shown as the autocomplete result title (combine multiple fields using rewrite + tokens).",
           )}{" "}
           {ts("Other lines will be shown below in smaller text.")}
         </p>

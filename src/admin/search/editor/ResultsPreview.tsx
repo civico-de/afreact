@@ -142,7 +142,7 @@ export function ResultsPreview({
               id={`${id}-add`}
               label={ts("Add field to results")}
               hiddenLabel
-              placeholder=" "
+              placeholder={ts("+ Add...")}
               className="crm-auto-width"
               single
               options={selectableFields(meta, search)}

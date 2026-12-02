@@ -11,6 +11,7 @@ interface ConditionsTabProps {
 /** crmSearchAdminConditions: where on fields, and having on the columns when the entity groups. */
 export function ConditionsTab({ meta, search, onChange }: ConditionsTabProps) {
   const params = getEntity(meta, search.api_entity)?.params ?? [];
+  const hasHaving = params.includes("having");
   return (
     <>
       <div className="crm-search-wheres">
@@ -20,6 +21,7 @@ export function ConditionsTab({ meta, search, onChange }: ConditionsTabProps) {
           clauses={search.api_params.where ?? []}
           op="AND"
           label={ts("Where")}
+          showLabel={hasHaving}
           allowFunctions={params.includes("groupBy")}
           fields={getAllFields(meta, search, ":name")}
           onChange={(where) => {
@@ -30,7 +32,7 @@ export function ConditionsTab({ meta, search, onChange }: ConditionsTabProps) {
           }}
         />
       </div>
-      {params.includes("having") && (
+      {hasHaving && (
         <div className="crm-search-havings">
           <ClauseEditor
             meta={meta}
@@ -38,6 +40,7 @@ export function ConditionsTab({ meta, search, onChange }: ConditionsTabProps) {
             clauses={search.api_params.having ?? []}
             op="AND"
             label={ts("Having")}
+            showLabel
             aliases={search.api_params.select}
             fields={getSelectFields(meta, search)}
             onChange={(having) => {

@@ -70,7 +70,8 @@ export function SegmentList({ dialog, onDialog }: SegmentListProps) {
   const rows = segments.data ?? [];
   return (
     <>
-      <table className="table table-striped crm-search-admin-segment-listing">
+      <div className="table-responsive">
+        <table className="table table-striped crm-search-admin-segment-listing">
         <thead>
           <tr>
             <th scope="col">{ts("Label")}</th>
@@ -132,6 +133,7 @@ export function SegmentList({ dialog, onDialog }: SegmentListProps) {
           )}
         </tbody>
       </table>
+      </div>
       <Pager
         settings={{ show_count: true, expose_limit: true }}
         rowCount={segments.data?.countMatched ?? 0}

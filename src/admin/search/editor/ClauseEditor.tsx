@@ -21,6 +21,8 @@ interface ClauseEditorProps {
   fields: PickerOption[];
   op: string;
   label?: string;
+  /** Render the group's legend visibly instead of screen-reader-only. */
+  showLabel?: boolean;
   /** Leading entries that are not clauses, such as a join's name, type and fixed conditions. */
   skip?: number;
   allowFunctions?: boolean;
@@ -57,7 +59,15 @@ export function ClauseEditor(props: ClauseEditorProps) {
   const placeholder = props.placeholder ?? ts("Select field");
   return (
     <fieldset className="api4-clause-fieldset afreact-clause-group">
-      <legend className={onDeleteGroup || props.label === undefined ? "" : "sr-only"}>
+      <legend
+        className={
+          onDeleteGroup || props.label === undefined
+            ? ""
+            : props.showLabel
+              ? "afreact-clause-heading"
+              : "sr-only"
+        }
+      >
         {groupLabel}
       </legend>
       {onDeleteGroup && (
