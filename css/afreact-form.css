@@ -80,3 +80,7 @@
 
 /* The fieldset around a checkout template only disables its controls, without a frame of its own. */
 .afreact-checkout-island { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+/* Quick-add links stand on the page background, where the link colour fails contrast; the theme's
+   icon-button rule sets it !important. deviation:quick-add-link-contrast */
+.crm-container .afreact-form .crm-entityref-quick-add > a.crm-hover-button:has(.crm-i) { color: var(--crm-text-color) !important; }

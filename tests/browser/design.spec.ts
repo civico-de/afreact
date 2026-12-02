@@ -516,6 +516,18 @@ for (const stream of STREAMS)
         expect(own).toEqual([]);
       });
 
+    for (const colorScheme of ["light", "dark"] as const)
+      // deviation:quick-add-link-contrast
+      test(`the quick-add links below a reference field have no axe finding (${colorScheme})`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/civicrm/afreact/render?name=afformAfreactDemoFields&renderer=react");
+        await expect(page.locator(".afreact-form")).toHaveAttribute("aria-busy", "false", LOAD);
+        await expect(page.locator(".crm-entityref-quick-add a").first()).toBeVisible(LOAD);
+        expect(await axeFindings(page, ".crm-entityref-quick-add")).toEqual([]);
+      });
+
     // deviation:form-inputs-one-width
     test("a form's single-line inputs and selects share one width, a date range two and the gap", async ({
       page,
