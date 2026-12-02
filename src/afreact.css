@@ -89,7 +89,17 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 .afreact-builder .crm-search .afreact-display-label { flex: 1 1 20rem; min-width: 14rem; }
 .afreact-builder .crm-search .afreact-clause-heading { font-size: 1rem; font-weight: 600; margin: 0.75rem 0 0.25rem; border: 0; width: auto; }
 .afreact-builder .crm-search .crm-search-display-table { overflow-x: auto; max-width: 100%; }
-.afreact-preview-column-tools { display: inline-flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0.125rem; margin-inline-start: 0.25rem; }
+.afreact-preview-column-tools { display: inline-flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0.125rem; margin-inline-start: 0.375rem; vertical-align: middle; opacity: 0.4; transition: opacity 120ms ease; }
+th:is(:hover, :focus-within) .afreact-preview-column-tools,
+.afreact-preview-column-tools:focus-within { opacity: 1; }
+.afreact-preview-column-tools > button.crm-hover-button,
+#bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button { display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--crm-text-color, inherit); font-size: 0.75rem; line-height: 1; opacity: 0.85; transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease; }
+.afreact-preview-column-tools > button.crm-hover-button:hover,
+#bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); color: var(--crm-text-color, inherit); }
+.afreact-preview-column-tools > button.crm-hover-button:has(> .fa-times):hover,
+#bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button:has(> .fa-times):hover { color: var(--crm-danger-ink-color, #e05252); background: color-mix(in srgb, var(--crm-danger-ink-color, #e05252) 16%, transparent); }
+.afreact-preview-column-tools > button.crm-hover-button:focus-visible,
+#bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button:focus-visible { opacity: 1; outline: 2px solid var(--crm-focus-color, Highlight); outline-offset: 1px; }
 /* Keep inline cell editors compact on one line without widening the table. */
 crm-search-display-editable > form,
 #bootstrap-theme crm-search-display-editable > form { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; }
