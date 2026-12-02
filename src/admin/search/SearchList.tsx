@@ -27,16 +27,18 @@ import {
 } from "./listing";
 import { entitySelect, searchAdminSettings, useSearchMetadata } from "./meta";
 import { crmAlert } from "../../html";
+import { preloader } from "../../preload";
 
-const ExportDialog = lazy(() =>
-  import("./ExportDialog").then((m) => ({ default: m.ExportDialog })),
-);
-const ImportDialog = lazy(() =>
-  import("./ImportDialog").then((m) => ({ default: m.ImportDialog })),
-);
-const SegmentList = lazy(() =>
-  import("./SegmentList").then((m) => ({ default: m.SegmentList })),
-);
+const loadExportDialog = () => import("./ExportDialog");
+const loadImportDialog = () => import("./ImportDialog");
+const loadSegmentList = () => import("./SegmentList");
+const preloadSearchEditor = preloader(() => import("./SearchEditor"));
+const preloadImportDialog = preloader(loadImportDialog);
+const preloadSegmentList = preloader(loadSegmentList);
+
+const ExportDialog = lazy(() => loadExportDialog().then((m) => ({ default: m.ExportDialog })));
+const ImportDialog = lazy(() => loadImportDialog().then((m) => ({ default: m.ImportDialog })));
+const SegmentList = lazy(() => loadSegmentList().then((m) => ({ default: m.SegmentList })));
 
 type SearchTab = Exclude<ListTab, "segment">;
 
@@ -96,6 +98,8 @@ function TabButton({ tab, active, onSelect, onKeyDown }: TabButtonProps) {
         aria-controls={`afreact-search-panel-${tab.name}`}
         tabIndex={active ? 0 : -1}
         className="btn btn-link"
+        onPointerEnter={tab.name === "segment" ? preloadSegmentList : undefined}
+        onFocus={tab.name === "segment" ? preloadSegmentList : undefined}
         onClick={onSelect}
         onKeyDown={onKeyDown}
       >
@@ -186,6 +190,8 @@ export function SearchList() {
                 <a
                   className="btn btn-primary"
                   href={`#/create/Contact?is_template=${String(template)}`}
+                  onPointerEnter={preloadSearchEditor}
+                  onFocus={preloadSearchEditor}
                 >
                   <i className="crm-i fa-plus" role="img" aria-hidden="true" />{" "}
                   {tab === "template" ? ts("New Template") : ts("New Search")}
@@ -578,6 +584,8 @@ function ListingTab({ tab }: { tab: SearchTab }) {
             <button
               type="button"
               className="btn btn-secondary btn-sm pull-right"
+              onPointerEnter={preloadImportDialog}
+              onFocus={preloadImportDialog}
               onClick={() => {
                 setImporting(true);
               }}

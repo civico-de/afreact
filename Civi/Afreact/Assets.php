@@ -37,13 +37,13 @@ final class Assets {
    * builder page and '' elsewhere.
    */
   /**
-   * The preload markup, built once per request.
+   * The preload markup for an entry bundle, built once per request.
    */
-  private static function cachedPreloads(): string {
-    $key = self::class . '::preloads';
+  public static function preloadEntry(string $entry = 'dist/afreact.js'): string {
+    $key = self::class . '::preloads:' . $entry;
     $preloads = \Civi::$statics[$key] ?? NULL;
     if (!is_string($preloads)) {
-      $preloads = self::preloads();
+      $preloads = self::preloads($entry);
       \Civi::$statics[$key] = $preloads;
     }
     return $preloads;
@@ -54,7 +54,7 @@ final class Assets {
     // Strings::add() supplies the bundle's texts, so core's own extraction stays off.
     \Civi::resources()
       ->addModuleFile(E::LONG_NAME, 'dist/afreact.js', ['translate' => FALSE])
-      ->addMarkup(self::cachedPreloads(), [
+      ->addMarkup(self::preloadEntry('dist/afreact.js'), [
         'name' => 'afreact-preloads',
         'region' => 'html-header',
       ])
@@ -103,10 +103,10 @@ final class Assets {
    * Preload links for the chunks the bundle imports statically, so the browser fetches them with
    * the page's head rather than once the module script at the end of the body has run.
    */
-  private static function preloads(): string {
-    $entry = file_get_contents(E::path('dist/afreact.js'));
+  private static function preloads(string $entryFile = 'dist/afreact.js'): string {
+    $entry = file_get_contents(E::path($entryFile));
     if ($entry === FALSE) {
-      throw new \CRM_Core_Exception('dist/afreact.js is missing; run bun run build.');
+      throw new \CRM_Core_Exception("{$entryFile} is missing; run bun run build.");
     }
     preg_match_all('~\bfrom\s*"\./(chunks/[^"]+)"~', $entry, $imports);
     $links = '';

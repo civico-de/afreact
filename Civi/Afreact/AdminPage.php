@@ -79,7 +79,12 @@ final class AdminPage {
       'changedPartials' => $isAdminBuilder ? BuilderReport::partials($builder) : [],
     ]);
     // Strings::add() supplies the bundle's texts, so core's own extraction stays off.
-    \Civi::resources()->addModuleFile(E::LONG_NAME, 'dist/afreact-admin.js', ['translate' => FALSE]);
+    \Civi::resources()
+      ->addModuleFile(E::LONG_NAME, 'dist/afreact-admin.js', ['translate' => FALSE])
+      ->addMarkup(Assets::preloadEntry('dist/afreact-admin.js'), [
+        'name' => 'afreact-admin-preloads',
+        'region' => 'html-header',
+      ]);
     AdminSettings::load($builder, $route);
     Strings::add(Strings::DOMAINS[$builder] ?? NULL);
   }

@@ -44,6 +44,9 @@ import { Palette, scrollToEntity, type SearchOption } from "./palette/Palette";
 import { settingsProblems } from "./palette/SettingsTab";
 import type { ShallowNode } from "./tree";
 import { crmAlert } from "../../html";
+import { preloader } from "../../preload";
+
+const preloadMonaco = preloader(() => import("./Monaco"));
 
 export type FormRoute =
   | { mode: "create"; type: string; entity: string }
@@ -663,6 +666,8 @@ function CanvasTabs({
         role="tab"
         id={`afreact-canvas-tab-${key}`}
         aria-selected={tab === key}
+        onPointerEnter={key === "markup" ? preloadMonaco : undefined}
+        onFocus={key === "markup" ? preloadMonaco : undefined}
         onClick={tabClick(onClick)}
       >
         <i className={`crm-i ${icon}`} role="img" aria-hidden="true" /> <span>{label}</span>

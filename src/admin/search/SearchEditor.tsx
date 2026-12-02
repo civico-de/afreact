@@ -57,12 +57,17 @@ import { QueryTab } from "./editor/QueryTab";
 import { ResultsPreview } from "./editor/ResultsPreview";
 import { SettingsTab } from "./editor/SettingsTab";
 import { withEntitySetFields } from "./entitySets";
+import { preloader } from "../../preload";
+
+const loadDisplayEditor = () => import("./display/DisplayEditor");
+const preloadDisplayEditor = preloader(loadDisplayEditor);
+const preloadChartKitEditor = preloader(() => import("./display/ChartKitEditor"));
 
 const DisplayEditor = lazy(() =>
-  import("./display/DisplayEditor").then((m) => ({ default: m.DisplayEditor })),
+  loadDisplayEditor().then((m) => ({ default: m.DisplayEditor })),
 );
 const PluginPreview = lazy(() =>
-  import("./display/DisplayEditor").then((m) => ({ default: m.PluginPreview })),
+  loadDisplayEditor().then((m) => ({ default: m.PluginPreview })),
 );
 const ExportDialog = lazy(() =>
   import("./ExportDialog").then((m) => ({ default: m.ExportDialog })),
@@ -923,6 +928,12 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                   disabled={!!display.trashed}
                   title={display.trashed ? ts("Display will be deleted.") : undefined}
                   onSelect={selectTab}
+                  onPreload={() => {
+                    if (hasDisplayEditor(display.type)) {
+                      preloadDisplayEditor();
+                      if (display.type === "chart-kit") preloadChartKitEditor();
+                    }
+                  }}
                   control={
                     <>
                       {!display.trashed && (
@@ -1256,6 +1267,7 @@ interface TabItemProps {
   disabled?: boolean;
   title?: string;
   onSelect: (key: string) => void;
+  onPreload?: () => void;
   control?: ReactNode;
   children: ReactNode;
 }
@@ -1267,6 +1279,7 @@ function TabItem({
   disabled,
   title,
   onSelect,
+  onPreload,
   control,
   children,
 }: TabItemProps) {
@@ -1279,6 +1292,8 @@ function TabItem({
         aria-current={active ? "true" : undefined}
         aria-controls={`${id}-panel`}
         disabled={disabled}
+        onPointerEnter={onPreload}
+        onFocus={onPreload}
         onClick={() => {
           onSelect(tabKey);
         }}

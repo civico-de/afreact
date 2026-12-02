@@ -19,15 +19,33 @@ import { editorFor } from "./inlineEdit";
 import { Icon } from "./LinkContent";
 import { onLinkClick } from "./links";
 import { Menu } from "./Menu";
+import { preloader } from "../preload";
 
-const CaseRoleDialog = lazy(() =>
-  import("./CaseRoleDialog").then((m) => ({ default: m.CaseRoleDialog })),
-);
-const MailingDialog = lazy(() =>
-  import("./MailingDialog").then((m) => ({ default: m.MailingDialog })),
-);
+const loadCaseRoleDialog = () => import("./CaseRoleDialog");
+const loadMailingDialog = () => import("./MailingDialog");
+const loadNewRecordDialog = () => import("./NewRecordDialog");
+const loadRelationshipDialog = () => import("./RelationshipDialog");
+const loadTagDialog = () => import("./TagDialog");
+const loadTagMergeDialog = () => import("./TagMergeDialog");
+const loadTranslationDialog = () => import("./TranslationDialog");
+const loadUpdateDialog = () => import("./UpdateDialog");
+
+const TASK_PRELOADERS: Partial<Record<ReturnType<typeof taskRun>["kind"], () => void>> = {
+  caseRole: preloader(loadCaseRoleDialog),
+  mailing: preloader(loadMailingDialog),
+  case: preloader(loadNewRecordDialog),
+  grant: preloader(loadNewRecordDialog),
+  relationship: preloader(loadRelationshipDialog),
+  tag: preloader(loadTagDialog),
+  tagMerge: preloader(loadTagMergeDialog),
+  translation: preloader(loadTranslationDialog),
+  update: preloader(loadUpdateDialog),
+};
+
+const CaseRoleDialog = lazy(() => loadCaseRoleDialog().then((m) => ({ default: m.CaseRoleDialog })));
+const MailingDialog = lazy(() => loadMailingDialog().then((m) => ({ default: m.MailingDialog })));
 const LazyNewRecordDialog = lazy(() =>
-  import("./NewRecordDialog").then((m) => ({
+  loadNewRecordDialog().then((m) => ({
     default: function NewRecordView({
       kindName,
       ...rest
@@ -37,18 +55,14 @@ const LazyNewRecordDialog = lazy(() =>
   })),
 );
 const RelationshipDialog = lazy(() =>
-  import("./RelationshipDialog").then((m) => ({ default: m.RelationshipDialog })),
+  loadRelationshipDialog().then((m) => ({ default: m.RelationshipDialog })),
 );
-const TagDialog = lazy(() => import("./TagDialog").then((m) => ({ default: m.TagDialog })));
-const TagMergeDialog = lazy(() =>
-  import("./TagMergeDialog").then((m) => ({ default: m.TagMergeDialog })),
-);
+const TagDialog = lazy(() => loadTagDialog().then((m) => ({ default: m.TagDialog })));
+const TagMergeDialog = lazy(() => loadTagMergeDialog().then((m) => ({ default: m.TagMergeDialog })));
 const TranslationDialog = lazy(() =>
-  import("./TranslationDialog").then((m) => ({ default: m.TranslationDialog })),
+  loadTranslationDialog().then((m) => ({ default: m.TranslationDialog })),
 );
-const UpdateDialog = lazy(() =>
-  import("./UpdateDialog").then((m) => ({ default: m.UpdateDialog })),
-);
+const UpdateDialog = lazy(() => loadUpdateDialog().then((m) => ({ default: m.UpdateDialog })));
 import {
   isSelected,
   NO_SELECTION,
@@ -442,6 +456,12 @@ export function useTasks(options: TasksOptions) {
             className={`btn btn-default crm-search-task-button${usable(task) ? "" : " disabled"}`}
             aria-disabled={usable(task) ? undefined : true}
             title={titleOf(task)}
+            onPointerEnter={() => {
+              TASK_PRELOADERS[taskRun(task).kind]?.();
+            }}
+            onFocus={() => {
+              TASK_PRELOADERS[taskRun(task).kind]?.();
+            }}
             onClick={(event) => {
               runAction(task, event.currentTarget);
             }}
@@ -473,6 +493,10 @@ export function useTasks(options: TasksOptions) {
         isDisabled={(link) => {
           const task = byName(link);
           return !task || !usable(task);
+        }}
+        onItemHover={(link) => {
+          const task = byName(link);
+          if (task) TASK_PRELOADERS[taskRun(task).kind]?.();
         }}
         onLinkClick={(link, event) => {
           const task = byName(link);

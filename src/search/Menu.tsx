@@ -32,6 +32,8 @@ export interface MenuProps {
   /** Items that stay in the menu, focusable, but do nothing. */
   isDisabled?: (link: Link) => boolean;
   onLinkClick?: (link: Link, event: MouseEvent<HTMLAnchorElement>) => void;
+  /** Called on pointer/focus intent over an item, e.g. to preload a lazy dialog chunk. */
+  onItemHover?: (link: Link) => void;
   /** Called as the menu opens, before it shows. */
   onOpen?: () => void;
   disabled?: boolean;
@@ -63,6 +65,7 @@ export function Menu({
   itemLabel,
   isDisabled,
   onLinkClick,
+  onItemHover,
   onOpen,
   disabled,
   buttonTitle,
@@ -217,6 +220,20 @@ export function Menu({
                 title={link.title}
                 aria-label={itemLabel?.(link)}
                 aria-disabled={isDisabled?.(link) ? true : undefined}
+                onPointerEnter={
+                  onItemHover
+                    ? () => {
+                        onItemHover(link);
+                      }
+                    : undefined
+                }
+                onFocus={
+                  onItemHover
+                    ? () => {
+                        onItemHover(link);
+                      }
+                    : undefined
+                }
                 onClick={(event) => {
                   if (isDisabled?.(link)) {
                     event.preventDefault();
