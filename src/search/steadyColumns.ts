@@ -23,8 +23,9 @@ const shownWidth = (cell: HTMLTableCellElement) => {
 const hold = (table: HTMLTableElement) => {
   const cells = headers(table);
   const widths = cells.map(shownWidth);
+  const tableWidth = table.getBoundingClientRect().width;
   for (const [index, cell] of cells.entries()) cell.style.minWidth = `${widths[index] ?? 0}px`;
-  return table.getBoundingClientRect().width;
+  return tableWidth;
 };
 
 /** Columns keep the widest width a page gave them; other filters or columns (`reset`), other room

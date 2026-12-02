@@ -188,6 +188,25 @@ export default defineConfig({
               priority: 1,
               includeDependenciesRecursively: false,
             },
+            // Shared by afreact.js and lazy admin chunks so no chunk ever imports an entry.
+            {
+              name: "search-runtime",
+              test: /\/src\/search\/AfreactSearch\.tsx$/,
+              priority: 1,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: "form-runtime",
+              test: /\/src\/afform\/AfreactForm\.tsx$/,
+              priority: 1,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: "admin-shell",
+              test: /\/src\/admin\/(Builder\.tsx|classic\.ts|foreign\.ts|route\.ts|vars\.ts|version\.ts)$/,
+              priority: 1,
+              includeDependenciesRecursively: false,
+            },
             { name: "vendor", test: /node_modules/ },
           ],
         },

@@ -132,7 +132,7 @@ describe("new batch", () => {
       <AfreactSearch search="S" display="D" type="batch" settings={settings} />,
       store,
     );
-    const form = screen.getByRole("group", { name: "New Batch" });
+    const form = await screen.findByRole("group", { name: "New Batch" });
     await userEvent.type(within(form).getByRole("textbox", { name: "Name" }), "March");
     const rows = within(form).getByRole("spinbutton", { name: "Rows" });
     await userEvent.clear(rows);
@@ -156,17 +156,17 @@ describe("new batch", () => {
     });
   });
 
-  it("links only the user's own import batches without the queue permission", () => {
+  it("links only the user's own import batches without the queue permission", async () => {
     renderWithQuery(<AfreactSearch search="S" display="D" type="batch" settings={settings} />);
-    expect(screen.getAllByRole("link").map((link) => link.textContent.trim())).toEqual([
+    expect((await screen.findAllByRole("link")).map((link) => link.textContent.trim())).toEqual([
       "View My Import Batches",
     ]);
   });
 
-  it("names the second link only for administer queues", () => {
+  it("names the second link only for administer queues", async () => {
     vi.mocked(window.CRM.checkPerm).mockImplementation((perm) => perm === "administer queues");
     renderWithQuery(<AfreactSearch search="S" display="D" type="batch" settings={settings} />);
-    expect(screen.getByRole("link", { name: "View All Import Batches" })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "View All Import Batches" })).toHaveAttribute(
       "href",
       "/civicrm/imports/all-imports#/?job_type=search_batch_import",
     );
@@ -176,7 +176,7 @@ describe("new batch", () => {
   it("keeps the form with the server's message when the batch cannot start", async () => {
     mockApi({ "SearchDisplay.createBatch": () => Promise.reject(apiError("No access")) });
     renderWithQuery(<AfreactSearch search="S" display="D" type="batch" settings={settings} />);
-    await userEvent.click(screen.getByRole("button", { name: "Start New Batch" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Start New Batch" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("No access");
     expect(screen.getByRole("button", { name: "Start New Batch" })).toBeEnabled();
   });

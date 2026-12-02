@@ -83,10 +83,22 @@ export const initialHistory = <T>(state: T): History<T> => ({
   saved: state,
 });
 
+const serialized = new WeakMap<object, string>();
+
+function serialize<T>(value: T): string {
+  if (typeof value !== "object" || value === null) return JSON.stringify(value);
+  let json = serialized.get(value);
+  if (json === undefined) {
+    json = JSON.stringify(value);
+    serialized.set(value, json);
+  }
+  return json;
+}
+
 /** Whether the state differs from the one saved, by value. */
 export const isDirty = <T>(history: History<T>) =>
   !Object.is(history.present, history.saved) &&
-  JSON.stringify(history.present) !== JSON.stringify(history.saved);
+  serialize(history.present) !== serialize(history.saved);
 
 export function useHistory<T>(initial: T) {
   return useReducer(historyReducer<T>, initial, initialHistory);

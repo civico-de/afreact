@@ -2,10 +2,13 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createRoot, type Root } from "react-dom/client";
 import { dropUnobserved, queryClient } from "./api/query";
 import { onFirstDebugEntry } from "./debug/debug";
-import { mountDebugDock } from "./debug/DebugDock";
 import { isOnlyElement, storeFor, UrlState } from "./url/UrlState";
 
-onFirstDebugEntry(mountDebugDock);
+onFirstDebugEntry(() => {
+  void import("./debug/DebugDock").then((mod) => {
+    mod.mountDebugDock();
+  });
+});
 
 function ElementView({ render }: { render: () => React.ReactNode }) {
   return <>{render()}</>;

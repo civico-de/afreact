@@ -247,15 +247,24 @@ export function useFollowButton(
     const list = menu.current;
     const anchor = button.current;
     const following = open && list && anchor ? window : null;
+    let frame = 0;
     const place = () => {
       if (list && anchor) placeMenu(list, anchor, alignRight);
     };
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        place();
+      });
+    };
     if (following) place();
-    following?.addEventListener("scroll", place, true);
-    following?.addEventListener("resize", place);
+    following?.addEventListener("scroll", schedule, { capture: true, passive: true });
+    following?.addEventListener("resize", schedule, { passive: true });
     return () => {
-      following?.removeEventListener("scroll", place, true);
-      following?.removeEventListener("resize", place);
+      cancelAnimationFrame(frame);
+      following?.removeEventListener("scroll", schedule, true);
+      following?.removeEventListener("resize", schedule);
     };
   }, [open, alignRight, menu, button]);
 }

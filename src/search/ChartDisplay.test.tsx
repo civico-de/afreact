@@ -100,9 +100,11 @@ describe("chart display", () => {
       afreact: { chartKit: { scripts: SCRIPTS, styles: ["/chart_kit.css", "/crmChartKit.css"] } },
     };
     const { container, rerender } = show({ contact_type: "Individual" });
-    expect(
-      [...document.head.querySelectorAll("link")].map((link) => link.getAttribute("href")),
-    ).toEqual(["/chart_kit.css", "/crmChartKit.css"]);
+    await waitFor(() => {
+      expect(
+        [...document.head.querySelectorAll("link")].map((link) => link.getAttribute("href")),
+      ).toEqual(["/chart_kit.css", "/crmChartKit.css"]);
+    });
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
     finishScripts();
     const chart = await waitFor(() => {

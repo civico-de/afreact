@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseAsString, useQueryState } from "nuqs";
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useId, useRef, useState, type KeyboardEvent } from "react";
 import { api4, errorMessage } from "../../api/civi";
 import { Menu } from "../../search/Menu";
 import { Pager } from "../../search/Pager";
@@ -9,8 +9,6 @@ import { usePageHeading } from "../pageHeading";
 import { ConfirmDialog } from "../widgets/ConfirmDialog";
 import { EntityTags } from "../widgets/EntityTags";
 import { Picker, type PickerOption } from "../widgets/Picker";
-import { ExportDialog } from "./ExportDialog";
-import { ImportDialog } from "./ImportDialog";
 import {
   consequences,
   currentPermissions,
@@ -27,8 +25,17 @@ import {
   type ListTab,
 } from "./listing";
 import { entitySelect, searchAdminSettings, useSearchMetadata } from "./meta";
-import { SegmentList } from "./SegmentList";
 import { crmAlert } from "../../html";
+
+const ExportDialog = lazy(() =>
+  import("./ExportDialog").then((m) => ({ default: m.ExportDialog })),
+);
+const ImportDialog = lazy(() =>
+  import("./ImportDialog").then((m) => ({ default: m.ImportDialog })),
+);
+const SegmentList = lazy(() =>
+  import("./SegmentList").then((m) => ({ default: m.SegmentList })),
+);
 
 type SearchTab = Exclude<ListTab, "segment">;
 
@@ -205,7 +212,9 @@ export function SearchList() {
             aria-labelledby="afreact-search-tab-segment"
           >
             <div className="panel-body">
-              <SegmentList dialog={segmentDialog} onDialog={setSegmentDialog} />
+              <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+                <SegmentList dialog={segmentDialog} onDialog={setSegmentDialog} />
+              </Suspense>
             </div>
           </div>
         ) : (
@@ -631,22 +640,24 @@ function ListingTab({ tab }: { tab: SearchTab }) {
           }}
         />
       )}
-      {exporting && (
-        <ExportDialog
-          search={exporting}
-          onClose={() => {
-            setExporting(null);
-          }}
-        />
-      )}
-      {importing && (
-        <ImportDialog
-          onClose={(imported) => {
-            setImporting(false);
-            if (imported) void refresh();
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {exporting && (
+          <ExportDialog
+            search={exporting}
+            onClose={() => {
+              setExporting(null);
+            }}
+          />
+        )}
+        {importing && (
+          <ImportDialog
+            onClose={(imported) => {
+              setImporting(false);
+              if (imported) void refresh();
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

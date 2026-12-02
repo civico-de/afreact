@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useQueryStates } from "nuqs";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Unsupported } from "../afform/Unsupported";
 import { api4, errorMessage, get, isRecord, type ApiResult } from "../api/civi";
 import { useUrlPrefix } from "../url/UrlState";
@@ -9,13 +9,45 @@ import { matchesDisplay, useInlineEdit } from "./inlineEdit";
 import { ItemList, TreeView } from "./Items";
 import { useFreshRows } from "./freshRows";
 import { useKeptFocus } from "./keptFocus";
-import { BatchDisplay } from "./BatchDisplay";
-import {
-  ElementDisplay,
-  loadChartKit,
-  loadPluginElement,
-  pluginDisplayTag,
-} from "./ElementDisplay";
+
+const BatchDisplay = lazy(() =>
+  import("./BatchDisplay").then((m) => ({ default: m.BatchDisplay })),
+);
+const LazyElementDisplay = lazy(() =>
+  import("./ElementDisplay").then((m) => ({
+    default: function ElementDisplayView({
+      type,
+      search,
+      display,
+      settings,
+      afform,
+      filters,
+      enabled,
+    }: {
+      type: string;
+      search: string;
+      display: string;
+      settings: DisplaySettings;
+      afform?: string;
+      filters: Record<string, unknown> | unknown[];
+      enabled: boolean;
+    }) {
+      const tag = m.pluginDisplayTag(type);
+      return (
+        <m.ElementDisplay
+          tag={tag}
+          load={type === "chart-kit" ? m.loadChartKit : () => m.loadPluginElement(tag)}
+          search={search}
+          display={display}
+          settings={settings}
+          afform={afform}
+          filters={filters}
+          enabled={enabled}
+        />
+      );
+    },
+  })),
+);
 import { useAutoOpen, useFormSuccess } from "./links";
 import { Pager, SearchButton } from "./Pager";
 import { useReorder } from "./Reorder";
@@ -91,29 +123,31 @@ export function AfreactSearch(props: AfreactSearchProps) {
   if (loaded.error) return <Failure error={loaded.error} />;
   if (!settings) return <p role="status">{ts("Loading…")}</p>;
   if (element) {
-    const tag = pluginDisplayTag(type);
     return (
-      <ElementDisplay
-        tag={tag}
-        load={type === "chart-kit" ? loadChartKit : () => loadPluginElement(tag)}
-        search={inline ? JSON.stringify(inline.search) : props.search}
-        display={display}
-        settings={settings}
-        afform={props.afform}
-        filters={props.filters ?? NO_FILTERS}
-        enabled={props.enabled ?? true}
-      />
+      <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+        <LazyElementDisplay
+          type={type}
+          search={inline ? JSON.stringify(inline.search) : props.search}
+          display={display}
+          settings={settings}
+          afform={props.afform}
+          filters={props.filters ?? NO_FILTERS}
+          enabled={props.enabled ?? true}
+        />
+      </Suspense>
     );
   }
   return (
-    <BatchDisplay
-      search={props.search}
-      display={display}
-      settings={settingsOf(settings, "batch")}
-      notes={unsupportedFeatures(settings, undefined, "batch")}
-      afform={props.afform}
-      filters={props.filters ?? NO_FILTERS}
-    />
+    <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+      <BatchDisplay
+        search={props.search}
+        display={display}
+        settings={settingsOf(settings, "batch")}
+        notes={unsupportedFeatures(settings, undefined, "batch")}
+        afform={props.afform}
+        filters={props.filters ?? NO_FILTERS}
+      />
+    </Suspense>
   );
 }
 

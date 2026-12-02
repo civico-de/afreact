@@ -1,12 +1,23 @@
+import { lazy, Suspense } from "react";
 import { AfreactForm } from "./afform/AfreactForm";
 import { placementOptions } from "./afform/model";
 import { popupLocation } from "./afform/popup";
 import { layoutSource } from "./afform/source";
 import { AfreactSearch } from "./search/AfreactSearch";
-import { AfreactSupport } from "./support/AfreactSupport";
-import { listedForms } from "./support/listed";
 import { ReactElement } from "./element";
 import "./afreact.css";
+
+const LazySupport = lazy(async () => {
+  const [{ AfreactSupport }, { listedForms }] = await Promise.all([
+    import("./support/AfreactSupport"),
+    import("./support/listed"),
+  ]);
+  return {
+    default: function SupportView({ listed, settings }: { listed: string; settings: string }) {
+      return <AfreactSupport listed={listedForms(listed)} settings={settings} />;
+    },
+  };
+});
 
 /**
  * <afreact-form name="afformName" source="api|page|bundle" options='{"contact_id": 5}'> renders a
@@ -38,10 +49,9 @@ class AfreactSearchElement extends ReactElement {
 class AfreactSupportElement extends ReactElement {
   protected view() {
     return (
-      <AfreactSupport
-        listed={listedForms(this.required("listed"))}
-        settings={this.required("settings")}
-      />
+      <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+        <LazySupport listed={this.required("listed")} settings={this.required("settings")} />
+      </Suspense>
     );
   }
 }

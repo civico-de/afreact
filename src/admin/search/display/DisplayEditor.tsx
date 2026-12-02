@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { api4 } from "../../../api/civi";
 import { AfreactSearch } from "../../../search/AfreactSearch";
 import { isDisplaySettings } from "../../../search/types";
@@ -12,9 +12,15 @@ import { useTaskLinks } from "./common";
 import { AutocompleteEditor } from "./AutocompleteEditor";
 import { AutocompletePreview } from "./AutocompletePreview";
 import { BatchEditor } from "./BatchEditor";
-import { ChartKitEditor } from "./ChartKitEditor";
 import { EntityEditor, entityPreviewSettings } from "./EntityEditor";
 import { GridEditor, ListEditor, TreeEditor } from "./ItemsEditor";
+import { hasDisplayEditor } from "./types";
+
+const ChartKitEditor = lazy(() =>
+  import("./ChartKitEditor").then((m) => ({ default: m.ChartKitEditor })),
+);
+
+export { hasDisplayEditor };
 import {
   buildLinks,
   initAutocomplete,
@@ -84,8 +90,6 @@ const EDITORS: Record<string, (ctx: DisplayContext, draft: Draft) => void> = {
   // Its defaults come from chart_kit's script, so ChartKitEditor adopts them once loaded.
   "chart-kit": () => undefined,
 };
-
-export const hasDisplayEditor = (type: string) => type in EDITORS;
 
 /** chart_kit stores columns of its own, by axis, which the shared draft leaves to its editor. */
 const ownColumns = (type: string) => type === "chart-kit";
@@ -291,16 +295,18 @@ export function DisplayEditor(props: DisplayEditorProps) {
       {display.type === "grid" && <GridEditor {...editing} {...links} />}
       {display.type === "tree" && <TreeEditor {...editing} {...links} />}
       {display.type === "chart-kit" && (
-        <ChartKitEditor
-          ctx={ctx}
-          display={display}
-          onSettings={(settings) => {
-            onChange((current) => ({ ...current, settings }));
-          }}
-          onAdoptSettings={(settings) => {
-            onAdopt((current) => ({ ...current, settings }));
-          }}
-        />
+        <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+          <ChartKitEditor
+            ctx={ctx}
+            display={display}
+            onSettings={(settings) => {
+              onChange((current) => ({ ...current, settings }));
+            }}
+            onAdoptSettings={(settings) => {
+              onAdopt((current) => ({ ...current, settings }));
+            }}
+          />
+        </Suspense>
       )}
       <hr />
       <Preview

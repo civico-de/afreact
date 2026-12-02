@@ -28,13 +28,15 @@ function useRefreshInfo(name: string | undefined, enabled: boolean) {
     enabled: enabled && !!name,
     queryFn: async () => {
       const entity = `SK_${String(name)}`;
-      const [ref] = await api4<{ refresh_date?: string | null }>(entity, "getRefreshDate", {});
-      const [job] = await api4<EntityJob>("Job", "get", {
-        where: [
-          ["api_entity", "=", entity],
-          ["api_action", "=", "refresh"],
-        ],
-      });
+      const [[ref], [job]] = await Promise.all([
+        api4<{ refresh_date?: string | null }>(entity, "getRefreshDate", {}),
+        api4<EntityJob>("Job", "get", {
+          where: [
+            ["api_entity", "=", entity],
+            ["api_action", "=", "refresh"],
+          ],
+        }),
+      ]);
       return {
         date: ref?.refresh_date
           ? window.CRM.utils.formatDate(ref.refresh_date, null, true)

@@ -1,13 +1,36 @@
+import { lazy, Suspense } from "react";
 import { ReactElement } from "../element";
-import { FormEditor } from "./afform/FormEditor";
-import { FormList } from "./afform/FormList";
-import { Submissions } from "./afform/Submissions";
 import { Builder, type BuilderName, type Screens } from "./Builder";
-import { DisplayPage } from "./search/DisplayPage";
-import { SearchEditor } from "./search/SearchEditor";
-import { SearchList } from "./search/SearchList";
-import { BuildersReport, parseFindings, parseFormFindings } from "./support/BuildersReport";
 import { CoreVersion } from "./version";
+
+const FormEditor = lazy(() =>
+  import("./afform/FormEditor").then((m) => ({ default: m.FormEditor })),
+);
+const FormList = lazy(() => import("./afform/FormList").then((m) => ({ default: m.FormList })));
+const Submissions = lazy(() =>
+  import("./afform/Submissions").then((m) => ({ default: m.Submissions })),
+);
+const DisplayPage = lazy(() =>
+  import("./search/DisplayPage").then((m) => ({ default: m.DisplayPage })),
+);
+const SearchEditor = lazy(() =>
+  import("./search/SearchEditor").then((m) => ({ default: m.SearchEditor })),
+);
+const SearchList = lazy(() =>
+  import("./search/SearchList").then((m) => ({ default: m.SearchList })),
+);
+const LazyBuildersReport = lazy(() =>
+  import("./support/BuildersReport").then((m) => ({
+    default: function BuildersReportView({ report, afform }: { report: string; afform: string }) {
+      return (
+        <m.BuildersReport
+          findings={m.parseFindings(report)}
+          form={m.parseFormFindings(afform)}
+        />
+      );
+    },
+  })),
+);
 
 const SCREENS: Record<BuilderName, Screens> = {
   search_kit: {
@@ -90,10 +113,9 @@ customElements.define("afreact-builder", AfreactBuilderElement);
 class AfreactBuildersReportElement extends ReactElement {
   protected view() {
     return (
-      <BuildersReport
-        findings={parseFindings(this.required("report"))}
-        form={parseFormFindings(this.required("afform"))}
-      />
+      <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+        <LazyBuildersReport report={this.required("report")} afform={this.required("afform")} />
+      </Suspense>
     );
   }
 }

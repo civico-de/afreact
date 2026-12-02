@@ -1111,17 +1111,19 @@ function SubsearchColumn(props: ColumnEditing) {
     });
     if (!name) return;
     try {
-      const [found] = await api4<SearchInfo & { label: string }>("SavedSearch", "get", {
-        select: ["label", "api_entity", "api_params"],
-        where: [["name", "=", name]],
-      });
-      const displays = await api4<{ name: string }>("SearchDisplay", "get", {
-        select: ["name"],
-        where: [
-          ["saved_search_id.name", "=", name],
-          ["type", "IN", Object.keys(viewableDisplayTypes())],
-        ],
-      });
+      const [[found], displays] = await Promise.all([
+        api4<SearchInfo & { label: string }>("SavedSearch", "get", {
+          select: ["label", "api_entity", "api_params"],
+          where: [["name", "=", name]],
+        }),
+        api4<{ name: string }>("SearchDisplay", "get", {
+          select: ["name"],
+          where: [
+            ["saved_search_id.name", "=", name],
+            ["type", "IN", Object.keys(viewableDisplayTypes())],
+          ],
+        }),
+      ]);
       if (!found) return;
       const base = getEntity(ctx.meta, ctx.search.api_entity);
       const baseKey = base?.primary_key[0] ?? "id";

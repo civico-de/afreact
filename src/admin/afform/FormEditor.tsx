@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { api4, errorMessage } from "../../api/civi";
 import { BuilderPanels, pluginsReady, pluginVerdict } from "../BuilderPanels";
+import { adminVars } from "../vars";
 import { ClassicContext } from "../classic";
 import { ClassicOnly } from "../ClassicOnly";
 import { classicOnlyChanges } from "../foreign";
@@ -632,7 +633,7 @@ function Editor({
             </CanvasDnd>
           </div>
           {/* deviation:form-builder-panels */}
-          <BuilderPanels record={savePayload(afform)} />
+          {!!adminVars().panels?.length && <BuilderPanels record={savePayload(afform)} />}
           {markup.dialog}
           {dialog}
         </div>

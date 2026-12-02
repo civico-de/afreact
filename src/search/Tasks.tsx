@@ -1,5 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  lazy,
+  Suspense,
   useEffect,
   useEffectEvent,
   useId,
@@ -16,15 +18,37 @@ import { Input } from "./EditableCell";
 import { editorFor } from "./inlineEdit";
 import { Icon } from "./LinkContent";
 import { onLinkClick } from "./links";
-import { CaseRoleDialog } from "./CaseRoleDialog";
-import { MailingDialog } from "./MailingDialog";
-import { NEW_CASE, NEW_GRANT, NewRecordDialog } from "./NewRecordDialog";
-import { RelationshipDialog } from "./RelationshipDialog";
-import { TagDialog } from "./TagDialog";
-import { TagMergeDialog } from "./TagMergeDialog";
-import { TranslationDialog } from "./TranslationDialog";
-import { UpdateDialog } from "./UpdateDialog";
 import { Menu } from "./Menu";
+
+const CaseRoleDialog = lazy(() =>
+  import("./CaseRoleDialog").then((m) => ({ default: m.CaseRoleDialog })),
+);
+const MailingDialog = lazy(() =>
+  import("./MailingDialog").then((m) => ({ default: m.MailingDialog })),
+);
+const LazyNewRecordDialog = lazy(() =>
+  import("./NewRecordDialog").then((m) => ({
+    default: function NewRecordView({
+      kindName,
+      ...rest
+    }: Omit<Parameters<typeof m.NewRecordDialog>[0], "kind"> & { kindName: "case" | "grant" }) {
+      return <m.NewRecordDialog {...rest} kind={kindName === "case" ? m.NEW_CASE : m.NEW_GRANT} />;
+    },
+  })),
+);
+const RelationshipDialog = lazy(() =>
+  import("./RelationshipDialog").then((m) => ({ default: m.RelationshipDialog })),
+);
+const TagDialog = lazy(() => import("./TagDialog").then((m) => ({ default: m.TagDialog })));
+const TagMergeDialog = lazy(() =>
+  import("./TagMergeDialog").then((m) => ({ default: m.TagMergeDialog })),
+);
+const TranslationDialog = lazy(() =>
+  import("./TranslationDialog").then((m) => ({ default: m.TranslationDialog })),
+);
+const UpdateDialog = lazy(() =>
+  import("./UpdateDialog").then((m) => ({ default: m.UpdateDialog })),
+);
 import {
   isSelected,
   NO_SELECTION,
@@ -535,8 +559,8 @@ export function useTasks(options: TasksOptions) {
         }}
       />
     ) : running.kind === "case" || running.kind === "grant" ? (
-      <NewRecordDialog
-        kind={running.kind === "case" ? NEW_CASE : NEW_GRANT}
+      <LazyNewRecordDialog
+        kindName={running.kind}
         task={running.task}
         ids={running.ids}
         onSave={(apiBatch, ids) => {
@@ -627,7 +651,7 @@ export function useTasks(options: TasksOptions) {
     /** The dialog of a running task and the live region for selection and task results. */
     overlay: (
       <>
-        {dialog}
+        <Suspense fallback={null}>{dialog}</Suspense>
         <p role="status" className="sr-only">
           {message}
         </p>

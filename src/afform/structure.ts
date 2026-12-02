@@ -57,9 +57,10 @@ export function repeatMinimum(node: ElementNode): number {
 
 /** afForm's identifyTokens(): [Entity.index.field] references in a default. */
 export const TOKEN = /\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]/g;
+const HAS_TOKEN = /\[[a-zA-Z0-9_]+\.[0-9]+\.[^\]]+\]/;
 
 export function hasTokens(value: unknown): value is string {
-  return typeof value === "string" && new RegExp(TOKEN.source).test(value);
+  return typeof value === "string" && HAS_TOKEN.test(value);
 }
 
 /** afForm's getTokenValue(): the item's field, else a `Join.index.field` of its join records. */

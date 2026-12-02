@@ -2,6 +2,8 @@ import {
   createContext,
   createElement,
   Fragment,
+  lazy,
+  Suspense,
   useContext,
   useEffect,
   useId,
@@ -58,7 +60,17 @@ import {
 } from "./structure";
 import { adminMenuLinks, checkLinkPerm } from "./adminMenu";
 import { AdminListMenu } from "./AdminListMenu";
-import { ParamSets } from "./ParamSets";
+const LazyParamSets = lazy(() =>
+  import("./ParamSets").then((m) => ({ default: m.ParamSets })),
+);
+
+function ParamSets() {
+  return (
+    <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+      <LazyParamSets />
+    </Suspense>
+  );
+}
 import { Recaptcha2, Turnstile } from "./Captcha";
 import { Menu } from "../search/Menu";
 import type { ElementNode, EntityItem, FieldDefn, FormData, LayoutNode, Scope } from "./types";
@@ -894,7 +906,8 @@ interface VisibleOptions {
 
 /** afField's getOptions(): an option with conditions shows while they hold; a broken rule shows it. */
 function visibleOptions(defn: FieldDefn, data: FormData): VisibleOptions {
-  if (!Array.isArray(defn.options)) return { options: defn.options, errors: [] };
+  if (!Array.isArray(defn.options) || !defn.options.some((option) => option.if?.length))
+    return { options: defn.options, errors: [] };
   const errors: string[] = [];
   const options = defn.options.filter((option) => {
     if (!option.if?.length) return true;

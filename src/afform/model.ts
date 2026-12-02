@@ -264,29 +264,55 @@ export function getValue(data: FormData, scope: Scope, field: string): unknown {
  * afFieldset, afJoin and afRepeatItem.getExtrasData() do.
  */
 export function setValue(data: FormData, scope: Scope, field: string, value: unknown): FormData {
-  const next = structuredClone(data);
-  const items = (next[scope.entity] ??= []);
-  const entityItem = (items[scope.index] ??= { fields: {}, joins: {} });
+  const prevItems = data[scope.entity];
+  const prevItem = prevItems?.[scope.index];
+  const items = prevItems ? [...prevItems] : [];
+  const baseItem = prevItem ?? { fields: {}, joins: {} };
+  let nextItem: EntityItem;
   if (scope.extras) {
-    (entityItem.extras ??= {})[field] = value;
-    return next;
+    nextItem = { ...baseItem, extras: { ...baseItem.extras, [field]: value } };
+  } else if (scope.join === undefined) {
+    nextItem = { ...baseItem, fields: { ...baseItem.fields, [field]: value } };
+  } else {
+    const prevJoins = baseItem.joins;
+    const prevRecords = prevJoins?.[scope.join];
+    const records = prevRecords ? [...prevRecords] : [];
+    const joinIndex = scope.joinIndex ?? 0;
+    records[joinIndex] = { ...records[joinIndex], [field]: value };
+    nextItem = { ...baseItem, joins: { ...prevJoins, [scope.join]: records } };
   }
-  if (scope.join === undefined) {
-    entityItem.fields[field] = value;
-    return next;
-  }
-  const joins = (entityItem.joins ??= {});
-  const records = (joins[scope.join] ??= []);
-  records[scope.joinIndex ?? 0] = { ...records[scope.joinIndex ?? 0], [field]: value };
-  return next;
+  items[scope.index] = nextItem;
+  return { ...data, [scope.entity]: items };
 }
 
 /** afField on afIfDestroy: the field's key leaves the record. */
 export function deleteValue(data: FormData, scope: Scope, field: string): FormData {
-  const next = structuredClone(data);
-  const record = recordAt(next, scope);
-  if (record) delete record[field];
-  return next;
+  const record = recordAt(data, scope);
+  if (!record || !(field in record)) return data;
+  const prevItems = data[scope.entity];
+  const prevItem = prevItems?.[scope.index];
+  if (!prevItems || !prevItem) return data;
+  const items = [...prevItems];
+  const omit = (obj: Record<string, unknown>) => {
+    const copy = { ...obj };
+    delete copy[field];
+    return copy;
+  };
+  let nextItem: EntityItem;
+  if (scope.extras) {
+    nextItem = { ...prevItem, extras: omit(prevItem.extras ?? {}) };
+  } else if (scope.join === undefined) {
+    nextItem = { ...prevItem, fields: omit(prevItem.fields) };
+  } else {
+    const prevRecords = prevItem.joins?.[scope.join];
+    if (!prevRecords) return data;
+    const joinIndex = scope.joinIndex ?? 0;
+    const records = [...prevRecords];
+    records[joinIndex] = omit(records[joinIndex] ?? {});
+    nextItem = { ...prevItem, joins: { ...prevItem.joins, [scope.join]: records } };
+  }
+  items[scope.index] = nextItem;
+  return { ...data, [scope.entity]: items };
 }
 
 /** afField's validateValue(): a value, or list items, the visible options no longer offer leave the record. */

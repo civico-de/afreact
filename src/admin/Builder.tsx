@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, Suspense, type ReactNode } from "react";
 import { DebugFacts, debugMode, DebugSection } from "../debug/debug";
 import { ClassicContext } from "./classic";
 import { foreignModules, modulesChangingBuilder } from "./foreign";
@@ -64,7 +64,9 @@ export function Builder({ route, classic, screens }: BuilderProps) {
           <ClassicContext value={classic}>
             <LeaveGuardContext value={setGuard}>
               {/* A new route is a new screen, so no state carries over between them. */}
-              <Fragment key={path}>{routed[match.name]?.render(match.params) ?? null}</Fragment>
+              <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+                <Fragment key={path}>{routed[match.name]?.render(match.params) ?? null}</Fragment>
+              </Suspense>
             </LeaveGuardContext>
           </ClassicContext>
         ) : (

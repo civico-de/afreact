@@ -1,5 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { api4, errorMessage, isRecord } from "../../api/civi";
 import { ClassicContext } from "../classic";
 import { Menu } from "../../search/Menu";
@@ -26,13 +36,13 @@ import {
   type EditorDisplay,
   type EditorSearch,
 } from "./editor";
+import { hasDisplayEditor } from "./display/types";
 import { AngularIsland, hasIslandEditor } from "./display/AngularIsland";
 import { ClassicOnly } from "../ClassicOnly";
 import { ModelText } from "../widgets/ModelText";
 import { classicOnlyChanges } from "../foreign";
 import { usePageHeading } from "../pageHeading";
 import { usePageLoaded } from "../pageLoaded";
-import { DisplayEditor, hasDisplayEditor, PluginPreview } from "./display/DisplayEditor";
 import {
   hasPluginEditor,
   PluginDisplayEditor,
@@ -47,7 +57,16 @@ import { QueryTab } from "./editor/QueryTab";
 import { ResultsPreview } from "./editor/ResultsPreview";
 import { SettingsTab } from "./editor/SettingsTab";
 import { withEntitySetFields } from "./entitySets";
-import { ExportDialog } from "./ExportDialog";
+
+const DisplayEditor = lazy(() =>
+  import("./display/DisplayEditor").then((m) => ({ default: m.DisplayEditor })),
+);
+const PluginPreview = lazy(() =>
+  import("./display/DisplayEditor").then((m) => ({ default: m.PluginPreview })),
+);
+const ExportDialog = lazy(() =>
+  import("./ExportDialog").then((m) => ({ default: m.ExportDialog })),
+);
 import { BuilderPanels, pluginsReady, pluginVerdict } from "../BuilderPanels";
 import { getEntity, withGroupColumnFirst, type ApiParams } from "./expr";
 import { displayChanges, findCriticalChanges, postSaveDisplay, preSaveDisplay } from "./saveHooks";
@@ -89,11 +108,14 @@ function createOptions() {
 }
 
 async function loadSearch(
-  meta: SearchAdminMetadata,
+  meta: SearchAdminMetadata | undefined,
   route: EditorRoute,
   version: string,
 ): Promise<EditorSearch> {
-  if (route.mode === "create") return newSearch(meta, route.entity, createOptions());
+  if (route.mode === "create") {
+    if (!meta) throw new Error(ts("The SearchKit metadata is not loaded."));
+    return newSearch(meta, route.entity, createOptions());
+  }
   const [raw] = await api4<Record<string, unknown>>(
     "SavedSearch",
     "get",
@@ -112,11 +134,10 @@ export function SearchEditor(route: EditorRoute) {
   const loaded = useQuery({
     queryKey: ["SavedSearch", "editor", route],
     queryFn: () => {
-      if (!meta.data) throw new Error(ts("The SearchKit metadata is not loaded."));
       if (version === null) throw new Error("SearchEditor needs the builder's core version");
       return loadSearch(meta.data, route, version);
     },
-    enabled: !!meta.data,
+    enabled: route.mode !== "create" || !!meta.data,
     gcTime: 0,
     staleTime: Infinity,
   });
@@ -1046,38 +1067,40 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                 {displayIndex !== null &&
                   search.displays[displayIndex] &&
                   hasDisplayEditor(search.displays[displayIndex].type) && (
-                    <DisplayEditor
-                      key={`${String(displayIndex)}:${search.displays[displayIndex].type}:${String(search.displays[displayIndex].id ?? "")}:${search.displays[displayIndex].name ?? ""}`}
-                      ctx={{
-                        meta,
-                        search,
-                        defaultPagerSize: settings.defaultPagerSize,
-                      }}
-                      search={search}
-                      display={search.displays[displayIndex]}
-                      typeInfo={typeOf(search.displays[displayIndex].type)}
-                      searchDisplayPath={displayPath}
-                      classic={classic}
-                      onChange={(update) => {
-                        change((state) => ({
-                          ...state,
-                          displays: state.displays.map((d, i) =>
-                            i === displayIndex ? update(d) : d,
-                          ),
-                        }));
-                      }}
-                      onAdopt={(update) => {
-                        dispatch({
-                          type: "adopt",
-                          update: (state) => ({
+                    <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+                      <DisplayEditor
+                        key={`${String(displayIndex)}:${search.displays[displayIndex].type}:${String(search.displays[displayIndex].id ?? "")}:${search.displays[displayIndex].name ?? ""}`}
+                        ctx={{
+                          meta,
+                          search,
+                          defaultPagerSize: settings.defaultPagerSize,
+                        }}
+                        search={search}
+                        display={search.displays[displayIndex]}
+                        typeInfo={typeOf(search.displays[displayIndex].type)}
+                        searchDisplayPath={displayPath}
+                        classic={classic}
+                        onChange={(update) => {
+                          change((state) => ({
                             ...state,
                             displays: state.displays.map((d, i) =>
                               i === displayIndex ? update(d) : d,
                             ),
-                          }),
-                        });
-                      }}
-                    />
+                          }));
+                        }}
+                        onAdopt={(update) => {
+                          dispatch({
+                            type: "adopt",
+                            update: (state) => ({
+                              ...state,
+                              displays: state.displays.map((d, i) =>
+                                i === displayIndex ? update(d) : d,
+                              ),
+                            }),
+                          });
+                        }}
+                      />
+                    </Suspense>
                   )}
                 {displayIndex !== null &&
                   search.displays[displayIndex] &&
@@ -1110,12 +1133,14 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                   search.displays[displayIndex] &&
                   !hasDisplayEditor(search.displays[displayIndex].type) &&
                   hasPluginEditor(search.displays[displayIndex].type) && (
-                    <PluginPreview
-                      key={`${String(displayIndex)}:${search.displays[displayIndex].type}:${String(search.displays[displayIndex].id ?? "")}:${search.displays[displayIndex].name ?? ""}`}
-                      search={search}
-                      display={search.displays[displayIndex]}
-                      icon={typeOf(search.displays[displayIndex].type)?.icon}
-                    />
+                    <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+                      <PluginPreview
+                        key={`${String(displayIndex)}:${search.displays[displayIndex].type}:${String(search.displays[displayIndex].id ?? "")}:${search.displays[displayIndex].name ?? ""}`}
+                        search={search}
+                        display={search.displays[displayIndex]}
+                        icon={typeOf(search.displays[displayIndex].type)?.icon}
+                      />
+                    </Suspense>
                   )}
                 {displayIndex !== null &&
                   search.displays[displayIndex] &&
@@ -1176,21 +1201,23 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
           />
         )}
       </form>
-      {exporting && search.id && search.name && (
-        <ExportDialog
-          search={{
-            id: search.id,
-            name: search.name,
-            label: search.label,
-            api_entity: search.api_entity,
-            api_params: search.api_params,
-            display_name: search.displays.flatMap((d) => (d.id && d.name ? [d.name] : [])),
-          }}
-          onClose={() => {
-            setExporting(false);
-          }}
-        />
-      )}
+      <Suspense fallback={null}>
+        {exporting && search.id && search.name && (
+          <ExportDialog
+            search={{
+              id: search.id,
+              name: search.name,
+              label: search.label,
+              api_entity: search.api_entity,
+              api_params: search.api_params,
+              display_name: search.displays.flatMap((d) => (d.id && d.name ? [d.name] : [])),
+            }}
+            onClose={() => {
+              setExporting(false);
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

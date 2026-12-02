@@ -1,8 +1,20 @@
 import { FieldErrorsContext, useInvalid } from "./fields/env";
-import { useContext, useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { onButtonKey } from "../keys";
+import {
+  lazy,
+  Suspense,
+  useContext,
+  useId,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { ClearButton } from "../ClearButton";
+
+export { ClearButton };
 import { ChainSelect } from "./fields/ChainSelect";
-import { CheckoutBlock } from "./fields/CheckoutBlock";
+const CheckoutBlock = lazy(() =>
+  import("./fields/CheckoutBlock").then((m) => ({ default: m.CheckoutBlock })),
+);
 import { DisplayOnly } from "./fields/DisplayOnly";
 import { EntityRef } from "./fields/EntityRef";
 import { Toggle } from "./fields/Toggle";
@@ -184,32 +196,6 @@ function Marker() {
         *
       </span>
     </>
-  );
-}
-
-/** Core's clear link, with the role and keys that make it reachable from the keyboard. */
-// deviation:clear-link-button
-export function ClearButton({
-  onClear,
-  hidden = false,
-}: {
-  onClear: () => void;
-  hidden?: boolean;
-}) {
-  return (
-    <a
-      role="button"
-      tabIndex={0}
-      className="crm-hover-button"
-      title={ts("Clear")}
-      aria-label={ts("Clear")}
-      // Date.html keeps the space of an unset date's clear link.
-      style={hidden ? { visibility: "hidden" } : undefined}
-      onClick={onClear}
-      onKeyDown={onButtonKey(onClear)}
-    >
-      <i className="crm-i fa-times" aria-hidden="true" />
-    </a>
   );
 }
 
@@ -531,10 +517,12 @@ export function Field({ defn, value, onChange, disabled, operator }: FieldProps)
         );
       case "CheckoutBlock":
         return (
-          <CheckoutBlock
-            {...{ value, onChange, disabled, describedBy }}
-            labelId={label ? labelId : undefined}
-          />
+          <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+            <CheckoutBlock
+              {...{ value, onChange, disabled, describedBy }}
+              labelId={label ? labelId : undefined}
+            />
+          </Suspense>
         );
       default:
         return null;
@@ -684,6 +672,7 @@ function RadioGroup({ defn, value, onChange, disabled, labelId, helpId, invalid 
 function CheckboxList({ defn, value, onChange, disabled, labelId, helpId, invalid }: GroupProps) {
   const name = useId();
   const selected: unknown[] = Array.isArray(value) ? value : [];
+  const selectedKeys = new Set(selected.map(String));
   // As CheckBox.html, each box is required while none is checked.
   const required = defn.required === true && selected.length === 0;
   return (
@@ -694,20 +683,21 @@ function CheckboxList({ defn, value, onChange, disabled, labelId, helpId, invali
     >
       {fieldOptions(defn).map((option) => {
         const id = `${name}-${String(option.id)}`;
+        const key = String(option.id);
         return (
-          <li key={String(option.id)}>
+          <li key={key}>
             <input
               id={id}
               type="checkbox"
               disabled={disabled}
               required={required}
               aria-invalid={invalid}
-              checked={selected.some((item) => String(item) === String(option.id))}
+              checked={selectedKeys.has(key)}
               onChange={(event) => {
                 onChange(
                   event.target.checked
                     ? [...selected, option.id]
-                    : selected.filter((item) => String(item) !== String(option.id)),
+                    : selected.filter((item) => String(item) !== key),
                 );
               }}
             />

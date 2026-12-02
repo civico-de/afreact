@@ -60,8 +60,49 @@ export interface ExprInfo {
   suffix?: string;
 }
 
+interface MetaIndex {
+  entities: Map<string, SchemaEntity>;
+  pseudoFields: Map<string, SchemaField>;
+  functions: Map<string, SqlFunction>;
+  fieldsByEntity: WeakMap<SchemaEntity, Map<string, SchemaField>>;
+}
+
+const metaIndexes = new WeakMap<SearchAdminMetadata, MetaIndex>();
+
+function indexOf(meta: SearchAdminMetadata): MetaIndex {
+  let index = metaIndexes.get(meta);
+  if (!index) {
+    index = {
+      entities: new Map(meta.schema.map((entity) => [entity.name, entity])),
+      pseudoFields: new Map(meta.pseudoFields.map((field) => [field.name, field])),
+      functions: new Map(meta.functions.map((fn) => [fn.name, fn])),
+      fieldsByEntity: new WeakMap(),
+    };
+    metaIndexes.set(meta, index);
+  }
+  return index;
+}
+
+function entityField(
+  meta: SearchAdminMetadata,
+  entityName: string,
+  fieldName: string,
+): SchemaField | undefined {
+  const index = indexOf(meta);
+  const entity = index.entities.get(entityName);
+  if (!entity) return undefined;
+  let fields = index.fieldsByEntity.get(entity);
+  if (!fields) {
+    fields = new Map(entity.fields.map((field) => [field.name, field]));
+    index.fieldsByEntity.set(entity, fields);
+  }
+  return fields.get(fieldName);
+}
+
+const TWO_DIGITS = /^\d\d/;
+
 export const getEntity = (meta: SearchAdminMetadata, name: string | undefined) =>
-  name ? meta.schema.find((entity) => entity.name === name) : undefined;
+  name ? indexOf(meta).entities.get(name) : undefined;
 
 /** getJoin: the join an alias such as `Contact_Email_contact_id_01` names, with its label. */
 export function getJoin(
@@ -76,7 +117,10 @@ export function getJoin(
   let join: JoinDefinition | undefined;
   while (path.length) {
     const rest = path;
-    join = (meta.joins[baseEntity] ?? []).find((j) => new RegExp(`^${j.alias}_\\d\\d`).test(rest));
+    join = (meta.joins[baseEntity] ?? []).find(
+      (j) =>
+        rest.startsWith(`${j.alias}_`) && TWO_DIGITS.test(rest.slice(j.alias.length + 1)),
+    );
     if (!join) return undefined;
     path = path.replace(`${join.alias}_`, "");
     const num = Number.parseInt(path.slice(0, 2), 10);
@@ -100,7 +144,7 @@ export function getJoin(
           return ref;
         });
   return {
-    ...structuredClone(found),
+    ...found,
     conditions: found.conditions.map(replaceRefs),
     defaults: found.defaults.map(replaceRefs),
     label: search.form_values?.join?.[alias] ?? defaultLabel,
@@ -128,10 +172,9 @@ export function getFieldAndJoin(
     }
   }
   const name = dotSplit.join(".");
-  let field = getEntity(meta, entityName)?.fields.find((f) => f.name === name);
-  if (!field && join?.bridge)
-    field = getEntity(meta, join.bridge)?.fields.find((f) => f.name === name);
-  field ??= meta.pseudoFields.find((f) => f.name === name);
+  let field = entityField(meta, entityName, name);
+  if (!field && join?.bridge) field = entityField(meta, join.bridge, name);
+  field ??= indexOf(meta).pseudoFields.get(name);
   return { field, join, baseEntity: entityName };
 }
 
@@ -185,7 +228,7 @@ function parseFnArgs(
   const matches = /([_A-Z]*)\((.*)\)(:[a-z]+)?$/.exec(expr);
   const fnName = matches?.[1] ?? "";
   let argString = matches?.[2] ?? "";
-  info.fn = meta.functions.find((fn) => fn.name === (fnName || "e")) ?? null;
+  info.fn = indexOf(meta).functions.get(fnName || "e") ?? null;
   info.data_type = info.fn?.data_type ?? null;
   info.suffix = matches?.[3];
   if (!info.fn) return;
@@ -248,7 +291,7 @@ function parseFnArgs(
 }
 
 const isPseudoField = (meta: SearchAdminMetadata, name: string) =>
-  meta.pseudoFields.some((field) => field.name === name);
+  indexOf(meta).pseudoFields.has(name);
 
 /** parseExpr: a select, group-by or clause expression as its function, arguments and alias. */
 export function parseExpr(meta: SearchAdminMetadata, expr: string, search: SearchInfo): ExprInfo {
