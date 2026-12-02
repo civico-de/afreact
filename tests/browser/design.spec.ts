@@ -89,6 +89,8 @@ for (const stream of STREAMS)
     test("the React form layout keeps to stacking blocks and the back office", async ({ page }) => {
       await page.goto(FORM);
       await expect(page.getByRole("group", { name: "About you" })).toBeVisible(LOAD);
+      // The form above the fixture stops growing before anything below it is measured.
+      await expect(page.locator(".afreact-form")).toHaveAttribute("aria-busy", "false", LOAD);
       // Layouts the demo form lacks, in core's markup beside it, in the same theme.
       await page
         .locator(".afreact-form")
