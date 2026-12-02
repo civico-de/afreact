@@ -108,7 +108,7 @@ export function EntitySetsTab({ meta, params, onChange }: EntitySetsTabProps) {
                 id={`${id}-add-set`}
                 label={ts("Add Search")}
                 hiddenLabel
-                placeholder=" "
+                placeholder={ts("+ Add...")}
                 className="crm-auto-width"
                 single
                 options={addable}

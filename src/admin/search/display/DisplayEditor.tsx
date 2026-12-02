@@ -443,6 +443,27 @@ function PreviewDisplay({
         {defaults.error.message}
       </p>
     );
+  if (type === "batch" && !display.name)
+    return (
+      <p className="messages status no-popup" role="status">
+        {ts("Save this display to preview it.")}
+      </p>
+    );
+  if (type === "chart-kit") {
+    const chartType = draft.settings.chartType;
+    const cols = Array.isArray(draft.settings.columns) ? draft.settings.columns : [];
+    const incomplete =
+      typeof chartType !== "string" ||
+      !chartType ||
+      !cols.length ||
+      cols.some((col) => !col.key);
+    if (incomplete)
+      return (
+        <p className="messages status no-popup" role="status">
+          {ts("Choose a chart type and its fields to preview.")}
+        </p>
+      );
+  }
   if (!isDisplaySettings(settings))
     return (
       <p className="crm-error" role="alert">
@@ -453,7 +474,7 @@ function PreviewDisplay({
     <UrlState store={store} onlyElement>
       <AfreactSearch
         search={search.name ?? ""}
-        display={null}
+        display={type === "batch" ? (display.name ?? null) : null}
         type={type}
         settings={settings}
         inline={{ search: savedSearch, display: { ...display, type, settings } }}
