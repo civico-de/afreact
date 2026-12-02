@@ -333,8 +333,14 @@ function useUrlWriter(
   const prefix = useUrlPrefix(name);
   // Every filter once, a shown one ahead of a hidden one of the same name.
   const unique = useMemo(() => {
-    const all = [...fields, ...everyField];
-    return all.filter((field, index) => all.findIndex((o) => o.name === field.name) === index);
+    const seen = new Set<string>();
+    const result: typeof fields = [];
+    for (const field of [...fields, ...everyField]) {
+      if (seen.has(field.name)) continue;
+      seen.add(field.name);
+      result.push(field);
+    }
+    return result;
   }, [fields, everyField]);
   const shown = useMemo(() => new Set(fields.map((field) => field.name)), [fields]);
   const defaults = useMemo(() => filterValues(defaultValues(fields, context)), [fields, context]);

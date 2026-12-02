@@ -274,9 +274,10 @@ function BatchEditor({
     if (pending.current) return pending.current;
     const ids = [...unsaved].filter((rowId) => rowId !== deleting.current);
     if (!ids.length) return Promise.resolve(true);
-    const records = all.filter((row) => ids.includes(row._id));
+    const idSet = new Set(ids);
+    const records = all.filter((row) => idSet.has(row._id));
     // Changes made while the save runs count as unsaved again.
-    setUnsaved((before) => new Set([...before].filter((rowId) => !ids.includes(rowId))));
+    setUnsaved((before) => new Set([...before].filter((rowId) => !idSet.has(rowId))));
     if (!records.length) return Promise.resolve(true);
     setSaving(true);
     const saved = api4(apiName, "save", { records }).then(

@@ -151,6 +151,9 @@ export interface IslandForm {
 export type DraftStatus = "pristine" | "unsaved" | "saving" | "saved";
 
 export const FormContext = createContext<FormState | null>(null);
+
+/** Route/string expressions only; static Text and Element nodes subscribe here instead of FormContext. */
+export const FormExpressionsContext = createContext<ExpressionContext | null>(null);
 const ScopeContext = createContext<Scope | null>(null);
 /**
  * Inside an af-if that turned false: the data it last rendered with. Fields drop their values
@@ -360,11 +363,12 @@ function Rendered({ node, after }: { node: ElementNode; after: "af-if" | "ng-if"
 }
 
 function Text({ text }: { text: string }) {
-  const form = useForm();
+  const expressions = useContext(FormExpressionsContext);
   const markup = useContext(MarkupBlockContext);
   const shown = (value: string) => (markup ? withTokens(value) : value);
   if (!text.includes("{{")) return shown(text);
-  const result = interpolate(text, form.expressions);
+  if (!expressions) throw new Error("Layout rendered outside a FormExpressionsContext");
+  const result = interpolate(text, expressions);
   return "text" in result ? (
     shown(result.text)
   ) : (
@@ -373,12 +377,13 @@ function Text({ text }: { text: string }) {
 }
 
 function Element({ node, children }: { node: ElementNode; children?: ReactNode }) {
-  const form = useForm();
+  const expressions = useContext(FormExpressionsContext);
   const props: Record<string, unknown> = {};
   const unsupported: string[] = [];
   const resolve = (value: unknown): unknown => {
     if (typeof value !== "string" || !value.includes("{{")) return value;
-    const result = interpolate(value, form.expressions);
+    if (!expressions) throw new Error("Layout rendered outside a FormExpressionsContext");
+    const result = interpolate(value, expressions);
     if ("text" in result) return result.text;
     unsupported.push(result.unsupported);
     return undefined;

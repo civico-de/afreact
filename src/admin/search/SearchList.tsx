@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { parseAsString, useQueryState } from "nuqs";
-import { lazy, Suspense, useId, useRef, useState, type KeyboardEvent } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { api4, errorMessage } from "../../api/civi";
+import { SEARCH_DELAY_MS } from "../../search/filters";
 import { Menu } from "../../search/Menu";
 import { Pager } from "../../search/Pager";
 import type { Link } from "../../search/types";
@@ -257,6 +258,17 @@ function ListingTab({ tab }: { tab: SearchTab }) {
   const meta = useSearchMetadata();
   const client = useQueryClient();
   const [filters, setFilters] = useState<ListFilters>(NO_FILTERS);
+  const [appliedText, setAppliedText] = useState({ label: "", author: "" });
+  useEffect(() => {
+    if (filters.label === appliedText.label && filters.author === appliedText.author)
+      return undefined;
+    const timer = setTimeout(() => {
+      setAppliedText({ label: filters.label, author: filters.author });
+    }, SEARCH_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [filters.label, filters.author, appliedText.label, appliedText.author]);
   const [sort, setSort] = useState<ListSort>(["modified_date", "DESC"]);
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(settings.defaultPagerSize);
@@ -274,7 +286,14 @@ function ListingTab({ tab }: { tab: SearchTab }) {
   const scheduleAllowed = perms.communications && perms.schedule;
   const id = useId();
 
-  const params = listingParams(tab, filters, sort, page, limit, perms.communications);
+  const params = listingParams(
+    tab,
+    { ...filters, label: appliedText.label, author: appliedText.author },
+    sort,
+    page,
+    limit,
+    perms.communications,
+  );
   const listing = useQuery({
     queryKey: ["SavedSearch", "listing", params],
     queryFn: () => api4<ListedSearch>("SavedSearch", "get", params),

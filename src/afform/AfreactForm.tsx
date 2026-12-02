@@ -19,6 +19,7 @@ import { DisplayCountContext, useHashParams } from "../url/UrlState";
 import { uploadAll, UploadsContext, type Uploads, type UploadsState } from "./fields/upload";
 import {
   FormContext,
+  FormExpressionsContext,
   SimilarContactChecks,
   Nodes,
   type AutofillRun,
@@ -294,13 +295,14 @@ function invalidFields(controls: Control[]): InvalidField[] {
       fields.set(key, { name: labelText(control) || ts("Field without a label"), control });
   }
   const listed = [...fields.values()];
+  const totals = new Map<string, number>();
+  for (const { name } of listed) totals.set(name, (totals.get(name) ?? 0) + 1);
+  const seen = new Map<string, number>();
   return listed.map(({ name, control }) => {
-    const same = listed.filter((field) => field.name === name);
-    if (same.length === 1) return { name, control };
-    return {
-      name: `${name} (${same.findIndex((field) => field.control === control) + 1})`,
-      control,
-    };
+    if ((totals.get(name) ?? 0) === 1) return { name, control };
+    const index = (seen.get(name) ?? 0) + 1;
+    seen.set(name, index);
+    return { name: `${name} (${String(index)})`, control };
   });
 }
 
@@ -567,8 +569,20 @@ function LoadedForm(props: LoadedFormProps) {
       if (result?.failed.length || !result?.response[0]?.redirect) submitting.current = false;
     },
   });
-  const snapshot = useMemo(() => JSON.stringify([data, fileChanges]), [data, fileChanges]);
-  const [draftSaved, setDraftSaved] = useState(() => JSON.stringify([initial, 0]));
+  const hasForm = useMemo(() => isForm(form), [form]);
+  const hasDraft = useMemo(
+    () =>
+      !!form.autosave_draft ||
+      findElements(form.layout, "button").some(
+        (button) => button["ng-click"] === "afform.submitDraft()",
+      ),
+    [form],
+  );
+  const snapshot = useMemo(
+    () => (hasDraft ? JSON.stringify([data, fileChanges]) : ""),
+    [hasDraft, data, fileChanges],
+  );
+  const [draftSaved, setDraftSaved] = useState(() => (hasDraft ? JSON.stringify([initial, 0]) : ""));
   // deviation:draft-pristine-label
   // Until the user changes something, what the form fills in by itself is part of the untouched form.
   const [touched, setTouched] = useState(false);
@@ -717,7 +731,7 @@ function LoadedForm(props: LoadedFormProps) {
     autofilled,
     autofillRuns,
     toggled: conditional.toggled,
-    ...(isForm(form) && {
+    ...(hasForm && {
       reset: () => {
         const buttons = [...(host.current?.querySelectorAll("[data-afreact-reset]") ?? [])];
         const focused = buttons.findIndex((button) => button === document.activeElement);
@@ -771,10 +785,14 @@ function LoadedForm(props: LoadedFormProps) {
   // Each listed field tells why it is invalid, until an edit makes it valid.
   const [errors, setErrors] = useState(NO_ERRORS);
   useEffect(() => {
+    if (!failure && errors.size === 0) return;
     const next = fieldErrors(root.current);
-    const same = (map: ReadonlyMap<string, string>) => JSON.stringify([...map]);
-    setErrors((was) => (same(was) === same(next) ? was : next));
-  }, [data, failure, fileChanges]);
+    setErrors((was) => {
+      if (was.size !== next.size) return next;
+      for (const [key, value] of next) if (was.get(key) !== value) return next;
+      return was;
+    });
+  }, [data, failure, fileChanges, errors.size]);
 
   // deviation:title-labels-cleared
   const title = titleWithLabels(form.title ?? "", labels) || "CiviCRM";
@@ -789,8 +807,9 @@ function LoadedForm(props: LoadedFormProps) {
   function check(): string | null {
     const controls = controlsOf(root.current);
     const invalid = controls.filter(isInvalid);
+    const invalidSet = new Set(invalid);
     // Only the listed fields take the error colours, not those added or shown later.
-    for (const control of controls) control.toggleAttribute(LISTED, invalid.includes(control));
+    for (const control of controls) control.toggleAttribute(LISTED, invalidSet.has(control));
     const [first] = invalid;
     if (!first) {
       setFailure(null);
@@ -910,10 +929,11 @@ function LoadedForm(props: LoadedFormProps) {
           )}
         </div>
       )}
-      <FormContext.Provider value={state}>
-        <SimilarContactChecks />
-        <DisplayCountContext.Provider value={displays}>
-          {isForm(form) ? (
+      <FormExpressionsContext.Provider value={expressions}>
+        <FormContext.Provider value={state}>
+          <SimilarContactChecks />
+          <DisplayCountContext.Provider value={displays}>
+            {hasForm ? (
             // A form around af-form as on core's Afform page, so Enter submits and af-form theme rules apply.
             <form
               ref={root}
@@ -943,6 +963,7 @@ function LoadedForm(props: LoadedFormProps) {
           )}
         </DisplayCountContext.Provider>
       </FormContext.Provider>
+      </FormExpressionsContext.Provider>
       <p aria-live="polite" className="sr-only">
         {conditional.announcement}
       </p>

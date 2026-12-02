@@ -108,7 +108,7 @@ export function Menu({
   // A list that loads after opening takes the focus once its first control shows.
   useLayoutEffect(() => {
     if (open && plain && document.activeElement === button.current) items()[0]?.focus();
-  });
+  }, [open, plain, links]);
 
   useFollowButton(open, alignRight, menu, button);
 

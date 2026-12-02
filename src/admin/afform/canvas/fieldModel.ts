@@ -325,14 +325,14 @@ export function baseDefn(
     const type = meta.gui.inputTypes.find((each) => each.name === local.input_type);
     defn = type?.extra_defn;
   }
-  const copy = structuredClone(defn ?? { label: ts("Untitled"), required: false });
-  const attrs = copy.input_attrs;
-  const options = copy.options;
+  const source = defn ?? { label: ts("Untitled"), required: false };
+  const attrs = source.input_attrs;
+  const options = source.options;
   if (suffix && !Array.isArray(options)) return null;
   return {
-    ...copy,
-    name: typeof copy.name === "string" ? copy.name : fieldName,
-    input_attrs: isRecord(attrs) ? attrs : {},
+    ...source,
+    name: typeof source.name === "string" ? source.name : fieldName,
+    input_attrs: isRecord(attrs) ? { ...attrs } : {},
     ...(suffix && Array.isArray(options)
       ? {
           options: options.filter(isRecord).map((option) => ({

@@ -178,22 +178,77 @@ export function entityContains(
   });
 }
 
-/** afGui.getFormElements(): matches below `nodes`, not descending past `stop`. */
-function formElements(
-  nodes: ShallowNode[],
-  test: (node: ShallowElement) => boolean,
-  stop: (node: ShallowElement) => boolean,
-): ShallowElement[] {
-  return nodes.flatMap((node) => {
-    if (!isElement(node)) return [];
-    if (test(node)) return [node];
-    if (stop(node)) return [];
-    return formElements(node["#children"] ?? [], test, stop);
-  });
+interface EntityCanvasIndex {
+  fields: Set<string>;
+  unsuffixedFields: Set<string>;
+  unlocatedJoins: Set<string>;
+  joinContainers: Map<string, ShallowElement[]>;
 }
 
-const isFieldNamed = (name: string) => (node: ShallowElement) =>
-  node["#tag"] === "af-field" && unsuffixed(textAttribute(node, "name") ?? "") === name;
+const canvasIndexes = new WeakMap<
+  EditorMeta,
+  WeakMap<ShallowNode[], Map<string, EntityCanvasIndex>>
+>();
+
+function indexEntityCanvas(
+  meta: EditorMeta,
+  entityName: string,
+  nodes: ShallowNode[],
+): EntityCanvasIndex {
+  let byNodes = canvasIndexes.get(meta);
+  if (!byNodes) {
+    byNodes = new WeakMap();
+    canvasIndexes.set(meta, byNodes);
+  }
+  let byEntity = byNodes.get(nodes);
+  if (!byEntity) {
+    byEntity = new Map();
+    byNodes.set(nodes, byEntity);
+  }
+  const cached = byEntity.get(entityName);
+  if (cached) return cached;
+
+  const fields = new Set<string>();
+  const unsuffixedFields = new Set<string>();
+  const unlocatedJoins = new Set<string>();
+  const joinContainers = new Map<string, ShallowElement[]>();
+
+  const walk = (list: ShallowNode[], insideBlock: boolean) => {
+    for (const node of list) {
+      if (!isElement(node)) continue;
+      if (node["#tag"] === "af-field") {
+        const raw = textAttribute(node, "name") ?? "";
+        fields.add(raw);
+        unsuffixedFields.add(unsuffixed(raw));
+      }
+      const join = textAttribute(node, "af-join");
+      if (join) {
+        const data = jsAttribute(node, "data");
+        if (!(isLiteralObject(data) && plainLiteral(data.location_type_id ?? null)))
+          unlocatedJoins.add(join);
+        if (!insideBlock) {
+          let containers = joinContainers.get(join);
+          if (!containers) {
+            containers = [];
+            joinContainers.set(join, containers);
+          }
+          containers.push(node);
+        }
+        continue;
+      }
+      const fieldset = textAttribute(node, "af-fieldset");
+      if ((!fieldset || fieldset === entityName) && node["#children"])
+        walk(node["#children"], insideBlock);
+      const block = meta.blocks[node["#tag"]];
+      if (block?.layout) walk(block.layout, true);
+    }
+  };
+  walk(nodes, false);
+
+  const result: EntityCanvasIndex = { fields, unsuffixedFields, unlocatedJoins, joinContainers };
+  byEntity.set(entityName, result);
+  return result;
+}
 
 /** afGuiEntity.fieldInUse(): on the form or set as a value; for a join, in all its containers. */
 export function entityFieldInUse(
@@ -205,20 +260,14 @@ export function entityFieldInUse(
   join: string | null,
 ): boolean {
   const name = unsuffixed(fieldName);
+  const index = indexEntityCanvas(meta, entityName, canvas);
   if (!join)
     return (
-      Object.keys(data).some((key) => unsuffixed(key) === name) ||
-      entityContains(meta, entityName, canvas, isFieldNamed(name))
+      Object.keys(data).some((key) => unsuffixed(key) === name) || index.unsuffixedFields.has(name)
     );
-  const containers = formElements(
-    canvas,
-    (node) => textAttribute(node, "af-join") === join,
-    (node) =>
-      !!textAttribute(node, "af-join") ||
-      (!!textAttribute(node, "af-fieldset") && textAttribute(node, "af-fieldset") !== entityName),
-  );
+  const containers = index.joinContainers.get(join) ?? [];
   return containers.every((container) =>
-    entityContains(meta, entityName, container["#children"] ?? [], isFieldNamed(name)),
+    indexEntityCanvas(meta, entityName, container["#children"] ?? []).unsuffixedFields.has(name),
   );
 }
 
@@ -235,22 +284,11 @@ export function entityBlockInUse(
   canvas: ShallowNode[],
   item: ShallowElement,
 ): boolean {
+  const index = indexEntityCanvas(meta, entityName, canvas);
   const join = textAttribute(item, "af-join");
-  if (join)
-    return entityContains(meta, entityName, canvas, (node) => {
-      const data = jsAttribute(node, "data");
-      return (
-        textAttribute(node, "af-join") === join &&
-        !(isLiteralObject(data) && plainLiteral(data.location_type_id ?? null))
-      );
-    });
+  if (join) return index.unlocatedJoins.has(join);
   const fields = blockFieldNames(meta, item["#tag"]);
-  return entityContains(
-    meta,
-    entityName,
-    canvas,
-    (node) => node["#tag"] === "af-field" && fields.includes(textAttribute(node, "name") ?? ""),
-  );
+  return fields.some((field) => index.fields.has(field));
 }
 
 const CONTACT_TYPES = ["Individual", "Household", "Organization"];

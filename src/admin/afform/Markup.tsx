@@ -1,12 +1,13 @@
-import { useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "../../api/civi";
 import { Dialog } from "../widgets/Dialog";
 import type { AfformDefinition } from "./meta";
 import { findElements } from "./model";
-import { Monaco } from "./Monaco";
 import { convert } from "./save";
 import { isShallowNode, withoutMarks, type ShallowNode } from "./tree";
 import { crmAlert } from "../../html";
+
+const Monaco = lazy(() => import("./Monaco").then((m) => ({ default: m.Monaco })));
 
 /** isValidLayout(): nodes throughout, and a form's one af-form kept. */
 export function validLayout(type: string, layout: unknown): layout is ShallowNode[] {
@@ -180,14 +181,16 @@ export function useMarkup(afform: AfformDefinition, apply: (layout: ShallowNode[
       {state.loading ? (
         <p role="status">{ts("Loading…")}</p>
       ) : (
-        <Monaco
-          value={state.html}
-          editable={state.editing}
-          label={ts("Markup")}
-          onChange={(html) => {
-            setState((current) => ({ ...current, html }));
-          }}
-        />
+        <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
+          <Monaco
+            value={state.html}
+            editable={state.editing}
+            label={ts("Markup")}
+            onChange={(html) => {
+              setState((current) => ({ ...current, html }));
+            }}
+          />
+        </Suspense>
       )}
     </>
   );
