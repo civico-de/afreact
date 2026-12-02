@@ -175,9 +175,9 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
                 }}
               />
             </div>
-            <fieldset>
-              <legend>{ts("Items")}</legend>
-              {segment.entity_name && (
+            {segment.entity_name && (
+              <fieldset>
+                <legend>{ts("Items")}</legend>
                 <table className="table">
                   <thead>
                     <tr>
@@ -357,8 +357,8 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
                     </tr>
                   </tfoot>
                 </table>
-              )}
-            </fieldset>
+              </fieldset>
+            )}
             {error && (
               <p className="alert alert-danger" role="alert">
                 {error}

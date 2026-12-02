@@ -93,10 +93,14 @@ export function Monaco({
     loadMonaco().then(
       (monaco) => {
         if (!live || !host.current) return;
+        const dark =
+          getComputedStyle(document.documentElement).colorScheme.includes("dark") ||
+          window.matchMedia?.("(prefers-color-scheme: dark)").matches;
         const created = monaco.editor.create(host.current, {
           ...current(),
           language: "html",
-          theme: "vs",
+          theme: dark ? "vs-dark" : "vs",
+          wordWrap: "on",
           ariaLabel: label,
           minimap: { enabled: false },
           automaticLayout: true,
