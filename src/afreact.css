@@ -89,11 +89,12 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 .afreact-builder .crm-search .afreact-display-label { flex: 1 1 20rem; min-width: 14rem; }
 .afreact-builder .crm-search .afreact-clause-heading { font-size: 1rem; font-weight: 600; margin: 0.75rem 0 0.25rem; border: 0; width: auto; }
 .afreact-builder .crm-search .crm-search-display-table { overflow-x: auto; max-width: 100%; }
-.afreact-preview-column-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 0.15rem; margin-top: 0.2rem; margin-inline-start: 0; opacity: 0.35; transition: opacity 120ms ease; }
+.afreact-builder .crm-search th:has(> .afreact-preview-column-tools) { white-space: nowrap; vertical-align: top; }
+.afreact-preview-column-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; width: fit-content; gap: 0.0625rem; padding: 0.0625rem; margin-top: 0.25rem; margin-inline-start: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 7%, transparent); opacity: 0.45; transition: opacity 120ms ease; }
 th:is(:hover, :focus-within) .afreact-preview-column-tools,
 .afreact-preview-column-tools:focus-within { opacity: 1; }
 .afreact-preview-column-tools > button.crm-hover-button,
-#bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button { display: inline-flex; align-items: center; justify-content: center; width: 1.45rem; height: 1.45rem; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--crm-text-color, inherit); font-size: 0.75rem; line-height: 1; opacity: 0.85; transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease; }
+#bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button { display: inline-flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--crm-text-color, inherit); font-size: 0.7rem; line-height: 1; opacity: 0.9; transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease; }
 .afreact-preview-column-tools > button.crm-hover-button:hover,
 #bootstrap-theme .afreact-preview-column-tools > button.crm-hover-button:hover { opacity: 1; background: color-mix(in srgb, currentColor 14%, transparent); color: var(--crm-text-color, inherit); }
 .afreact-preview-column-tools > button.crm-hover-button:has(> .fa-times):hover,
