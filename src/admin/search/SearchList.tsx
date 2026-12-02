@@ -5,6 +5,7 @@ import { api4, errorMessage } from "../../api/civi";
 import { Menu } from "../../search/Menu";
 import { Pager } from "../../search/Pager";
 import type { Link } from "../../search/types";
+import { usePageHeading } from "../pageHeading";
 import { ConfirmDialog } from "../widgets/ConfirmDialog";
 import { EntityTags } from "../widgets/EntityTags";
 import { Picker, type PickerOption } from "../widgets/Picker";
@@ -132,9 +133,10 @@ export function SearchList() {
       title: ts("Choose other entities on the search screen"),
     },
   ];
+  const root = useRef<HTMLDivElement>(null);
+  usePageHeading(root, ts("SearchKit"));
   return (
-    <div id="bootstrap-theme" className="crm-search crm-search-listing">
-      <h1>{ts("SearchKit")}</h1>
+    <div id="bootstrap-theme" className="crm-search crm-search-listing" ref={root}>
       <div className="panel panel-default">
         <div className="panel-heading">
           {tab === "segment" ? (

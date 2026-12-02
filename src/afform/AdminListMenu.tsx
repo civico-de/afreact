@@ -153,13 +153,14 @@ export function AdminListMenu({ node }: { node: ElementNode }) {
       : (links ?? []);
   const create = ts("New %1", { 1: label });
   const fallback = tab === "form" ? "#create/form/Individual" : null;
+  const alignRight = typeof node.class === "string" && /\bpull-right\b/.test(node.class);
   return createElement(
     "af-admin-list-menu",
     { class: typeof node.class === "string" ? node.class : undefined },
     <Menu
       buttonClass="btn btn-primary dropdown-toggle"
       label={<span className={fallback ? "sr-only" : undefined}>{create}</span>}
-      alignRight={false}
+      alignRight={alignRight}
       prefix={
         fallback && (
           <a href={fallback} className="btn btn-primary">

@@ -80,6 +80,7 @@ export function Monaco({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<MonacoEditor | null>(null);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const current = useEffectEvent(() => ({ value, readOnly: !editable }));
   const changed = useEffectEvent((text: string) => {
@@ -104,6 +105,7 @@ export function Monaco({
           changed(created.getValue());
         });
         editor.current = created;
+        setReady(true);
       },
       (failure: unknown) => {
         if (live) setError(errorMessage(failure));
@@ -111,6 +113,7 @@ export function Monaco({
     );
     return () => {
       live = false;
+      setReady(false);
       listener?.dispose();
       editor.current?.dispose();
       editor.current = null;
@@ -132,10 +135,13 @@ export function Monaco({
       </p>
     );
   return (
-    <div
-      ref={host}
-      className="crm-monaco-container"
-      style={{ height: Math.round(0.7 * window.innerHeight) }}
-    />
+    <>
+      {!ready && <p role="status">{ts("Loading…")}</p>}
+      <div
+        ref={host}
+        className="crm-monaco-container"
+        style={{ height: Math.round(0.7 * window.innerHeight) }}
+      />
+    </>
   );
 }

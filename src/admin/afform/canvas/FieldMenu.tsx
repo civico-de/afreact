@@ -613,6 +613,7 @@ function SearchItems({ api }: { api: FieldApi }) {
 export function FieldMenu({ api, close }: { api: FieldApi; close: () => void }) {
   const typeId = useId();
   const lengthId = useId();
+  const minLengthId = useId();
   const stepId = useId();
   const { state, ops, editor } = api;
   const defn = api.defn;
@@ -621,6 +622,7 @@ export function FieldMenu({ api, close }: { api: FieldApi; close: () => void }) 
   const autofill = isRecord(defn.input_attrs) && !!defn.input_attrs.autofill;
   const readOnly = isReadOnly(state);
   const maxLength = text(getValue(state, "input_attrs.maxlength"));
+  const minLength = text(getValue(state, "input_attrs.minlength"));
   const hasOptions =
     (getProp(state, "input_type") === "Range" && !!api.options) ||
     (["CheckBox", "Toggle", "Radio", "Select"].includes(text(getProp(state, "input_type"))) &&
@@ -674,20 +676,35 @@ export function FieldMenu({ api, close }: { api: FieldApi; close: () => void }) 
         </MenuCheck>
       )}
       {(inputType === "Text" || inputType === "TextArea") && (
-        <MenuControls inline={false}>
-          <label htmlFor={lengthId}>{ts("Max Length:")}</label>
-          <ModelNumber
-            id={lengthId}
-            min={1}
-            step={1}
-            className="form-control"
-            value={maxLength === "" ? null : Number(maxLength)}
-            onChange={(value) => {
-              // getSet unsets an emptied value.
-              api.set("input_attrs.maxlength", value ?? undefined);
-            }}
-          />
-        </MenuControls>
+        <>
+          <MenuControls inline={false}>
+            <label htmlFor={lengthId}>{ts("Max Length:")}</label>
+            <ModelNumber
+              id={lengthId}
+              min={1}
+              step={1}
+              className="form-control"
+              value={maxLength === "" ? null : Number(maxLength)}
+              onChange={(value) => {
+                // getSet unsets an emptied value.
+                api.set("input_attrs.maxlength", value ?? undefined);
+              }}
+            />
+          </MenuControls>
+          <MenuControls inline={false}>
+            <label htmlFor={minLengthId}>{ts("Min Length:")}</label>
+            <ModelNumber
+              id={minLengthId}
+              min={1}
+              step={1}
+              className="form-control"
+              value={minLength === "" ? null : Number(minLength)}
+              onChange={(value) => {
+                api.set("input_attrs.minlength", value ?? undefined);
+              }}
+            />
+          </MenuControls>
+        </>
       )}
       {(isMultiSelect(state) ||
         inputType === "Number" ||
