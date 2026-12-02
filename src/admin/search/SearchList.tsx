@@ -556,55 +556,57 @@ function ListingTab({ tab }: { tab: SearchTab }) {
             </button>
           )}
         </div>
-        <table className="table table-striped crm-search-admin-search-listing">
-          <thead>
-            <tr>
-              {columns.map((column) => (
-                <SortHeader
-                  key={column.key}
-                  column={column}
-                  sort={sort}
-                  onSort={(next) => {
-                    setSort(next);
-                    setPage(1);
-                  }}
-                />
-              ))}
-            </tr>
-          </thead>
-          <tbody aria-busy={listing.isFetching}>
-            {listing.error ? (
+        <div className="table-responsive">
+          <table className="table table-striped crm-search-admin-search-listing">
+            <thead>
               <tr>
-                <td colSpan={columns.length} className="crm-error" role="alert">
-                  {errorMessage(listing.error)}
-                </td>
+                {columns.map((column) => (
+                  <SortHeader
+                    key={column.key}
+                    column={column}
+                    sort={sort}
+                    onSort={(next) => {
+                      setSort(next);
+                      setPage(1);
+                    }}
+                  />
+                ))}
               </tr>
-            ) : listing.data && !rows.length ? (
-              <tr>
-                <td colSpan={columns.length}>{noResults}</td>
-              </tr>
-            ) : !listing.data ? (
-              <tr>
-                <td colSpan={columns.length} role="status">
-                  {ts("Loading…")}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const access = rowAccess(row, perms);
-                return (
-                  <tr key={row.id}>
-                    {columns.map((column) => (
-                      <td key={column.key} className={column.className}>
-                        {column.render(row, access)}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody aria-busy={listing.isFetching}>
+              {listing.error ? (
+                <tr>
+                  <td colSpan={columns.length} className="crm-error" role="alert">
+                    {errorMessage(listing.error)}
+                  </td>
+                </tr>
+              ) : listing.data && !rows.length ? (
+                <tr>
+                  <td colSpan={columns.length}>{noResults}</td>
+                </tr>
+              ) : !listing.data ? (
+                <tr>
+                  <td colSpan={columns.length} role="status">
+                    {ts("Loading…")}
+                  </td>
+                </tr>
+              ) : (
+                rows.map((row) => {
+                  const access = rowAccess(row, perms);
+                  return (
+                    <tr key={row.id}>
+                      {columns.map((column) => (
+                        <td key={column.key} className={column.className}>
+                          {column.render(row, access)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
         <Pager
           settings={{ show_count: true, expose_limit: true }}
           rowCount={rowCount}

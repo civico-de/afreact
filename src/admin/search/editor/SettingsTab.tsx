@@ -42,7 +42,7 @@ export function SettingsTab({
           id={`${id}-timeout`}
           type="number"
           min={0}
-          className="form-control six"
+          className="form-control twelve"
           placeholder={ts("Site default")}
           value={search.timeout ?? ""}
           aria-invalid={!validTimeout(search.timeout) || undefined}
