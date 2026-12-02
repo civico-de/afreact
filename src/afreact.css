@@ -3,6 +3,7 @@
 /* Native selects take the size the theme gives select2 boxes, and its warning border once changed. */
 .crm-container af-field .afreact-select { display: inline-block; width: var(--crm-input-width); max-width: 100%; }
 .crm-container af-field .afreact-select > select.form-control { width: 100%; }
+.crm-container select[multiple].form-control { height: auto; }
 .crm-container af-field .afreact-select > select.form-control:user-invalid { border-color: var(--crm-warning-color); }
 /* The native date field needs room for its format and calendar icon; the theme sizes for the datepicker. */
 .crm-container .crm-form-date-wrapper > input.crm-form-date { width: auto; }
