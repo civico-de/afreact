@@ -263,16 +263,21 @@ export function useFollowButton(
 function placeMenu(list: HTMLElement, anchor: HTMLElement, alignRight: boolean) {
   const box = anchor.getBoundingClientRect();
   const height = document.documentElement.clientHeight;
+  const width = document.documentElement.clientWidth;
   // deviation:actions-menu-in-viewport
   // A long menu scrolls within the viewport; one that fits better above its button goes there.
   const below = height - box.bottom - 8;
   const above = box.top - 8;
   const flip = list.scrollHeight > below && above > below;
+  const right =
+    alignRight ||
+    (width > 0 &&
+      list.offsetWidth > 0 &&
+      box.left + list.offsetWidth > width - 8 &&
+      box.right > width - box.left);
   list.style.top = flip ? "auto" : `${String(box.bottom)}px`;
   list.style.bottom = flip ? `${String(height - box.top)}px` : "auto";
   list.style.maxHeight = `${String(Math.max(flip ? above : below, 0))}px`;
-  list.style.left = alignRight ? "auto" : `${String(box.left)}px`;
-  list.style.right = alignRight
-    ? `${String(document.documentElement.clientWidth - box.right)}px`
-    : "auto";
+  list.style.left = right ? "auto" : `${String(box.left)}px`;
+  list.style.right = right ? `${String(width - box.right)}px` : "auto";
 }

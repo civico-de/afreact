@@ -148,7 +148,7 @@ export function ElementBar({
 
 /** af-gui-menu: the gear button and its menu, built while open. */
 export function GearMenu({
-  alignRight = false,
+  alignRight = true,
   pullRight = true,
   children,
 }: {

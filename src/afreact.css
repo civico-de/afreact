@@ -3,12 +3,14 @@
 /* Native selects take the size the theme gives select2 boxes, and its warning border once changed. */
 .crm-container af-field .afreact-select { display: inline-block; width: var(--crm-input-width); max-width: 100%; }
 .crm-container af-field .afreact-select > select.form-control { width: 100%; }
-.crm-container select[multiple].form-control { height: auto; }
+.crm-container select[multiple].form-control,
+#bootstrap-theme select[multiple].form-control { height: auto; min-height: 6rem; }
 .crm-container af-field .afreact-select > select.form-control:user-invalid { border-color: var(--crm-warning-color); }
 /* The native date field needs room for its format and calendar icon; the theme sizes for the datepicker. */
 .crm-container .crm-form-date-wrapper > input.crm-form-date { width: auto; }
 /* Row and toolbar menus are popovers in the top layer; the script places them under their button. */
-.crm-container .dropdown-menu.afreact-menu:popover-open { position: fixed; bottom: auto; overflow-y: auto; }
+.crm-container .dropdown-menu.afreact-menu:popover-open,
+#bootstrap-theme .dropdown-menu.afreact-menu:popover-open { position: fixed; bottom: auto; overflow-y: auto; }
 .afreact-support-table { width: 100%; }
 .afreact-support-table th code, .afreact-support-table td { overflow-wrap: anywhere; }
 .afreact-support-kind { margin: 0; font-weight: 600; }
@@ -73,17 +75,6 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 .afreact-column-picker > summary::before { content: none; }
 .afreact-column-picker > .afreact-column-picker-list,
 .afreact-builder .crm-search .afreact-column-picker > .afreact-column-picker-list { position: absolute; top: 100%; left: 0; z-index: 10; min-width: 16rem; max-height: 20rem; overflow: auto; margin: 0.25rem 0 0; padding: 0.5rem; background: var(--crm-container-bg-color, Canvas); color: var(--crm-text-color, CanvasText); border: 1px solid var(--crm-c-gray-300, GrayText); border-radius: 4px; box-shadow: 0 4px 12px rgb(0 0 0 / 25%); }
-/* Keep inline cell editors compact on one line without widening the table. */
-crm-search-display-editable > form { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; }
-crm-search-display-editable > form:has(> .alert) { flex-wrap: wrap; }
-crm-search-display-editable > form > .alert { flex: 1 0 100%; margin: 0.25rem 0 0; }
-.crm-search-display-editable-editing,
-.afreact-builder .crm-search .crm-search-display-editable-editing,
-.crm-search-display-editable-buttons,
-.afreact-builder .crm-search .crm-search-display-editable-buttons { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; }
-.crm-search-display-editable-editing .form-group { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; margin: 0; }
-.crm-search-display-editable-editing select.form-control,
-.crm-search-display-editable-editing input.form-control { width: auto; min-width: 6rem; max-width: 14rem; }
 /* SearchKit builder layout: prevent long display names overflowing sidebar, keep column buttons horizontal, and give form-inline rows breathing room. */
 .afreact-builder .crm-search .crm-search-admin-main-tabs { min-width: 0; max-width: 18rem; }
 .afreact-builder .crm-search .crm-search-admin-main-tabs > ul > li { display: flex; align-items: center; gap: 0.25rem; }
@@ -96,6 +87,25 @@ crm-search-display-editable > form > .alert { flex: 1 0 100%; margin: 0.25rem 0 
 .afreact-builder .crm-search input[type="number"].twelve { min-width: 10em; }
 .afreact-builder .crm-search .afreact-display-label { flex: 1 1 20rem; min-width: 14rem; }
 .afreact-builder .crm-search .afreact-clause-heading { font-size: 1rem; font-weight: 600; margin: 0.75rem 0 0.25rem; border: 0; width: auto; }
+/* Keep inline cell editors compact on one line without widening the table. */
+crm-search-display-editable > form,
+#bootstrap-theme crm-search-display-editable > form { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; }
+crm-search-display-editable > form:has(> .alert),
+#bootstrap-theme crm-search-display-editable > form:has(> .alert) { flex-wrap: wrap; }
+crm-search-display-editable > form > .alert,
+#bootstrap-theme crm-search-display-editable > form > .alert { flex: 1 0 100%; margin: 0.25rem 0 0; }
+.crm-search-display-editable-editing,
+#bootstrap-theme .crm-search-display-editable-editing,
+.afreact-builder .crm-search .crm-search-display-editable-editing,
+.crm-search-display-editable-buttons,
+#bootstrap-theme .crm-search-display-editable-buttons,
+.afreact-builder .crm-search .crm-search-display-editable-buttons { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; }
+.crm-search-display-editable-editing .form-group,
+#bootstrap-theme .crm-search-display-editable-editing .form-group { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 0.25rem; margin: 0; }
+.crm-search-display-editable-editing select.form-control,
+#bootstrap-theme .crm-search-display-editable-editing select.form-control,
+.crm-search-display-editable-editing input.form-control,
+#bootstrap-theme .crm-search-display-editable-editing input.form-control { width: auto; min-width: 6rem; max-width: 14rem; }
 /* chart_kit's admin layout (crmChartKitAdmin.css), which loads only with its Angular module */
 .crm-chart-kit-admin, .crm-chart-kit-admin-columns, .crm-chart-kit-admin-presentation { display: flex; flex-flow: row wrap; align-items: flex-start; gap: 1rem; }
 @media (max-width: 40rem) { .crm-chart-kit-admin, .crm-chart-kit-admin-columns, .crm-chart-kit-admin-presentation { flex-direction: column; } }
@@ -214,6 +224,9 @@ body.af-gui-dragging { cursor: grabbing; }
 /* The grip's keyboard control covers core's grip, raised above the label while focused;
    a bar holding focus shows as on hover. */
 #afGuiEditor .af-gui-bar:has(> .afreact-drag-handle) { position: relative; }
+#afGuiEditor .af-gui-bar .btn-group.pull-right { display: inline-flex; align-items: center; gap: 0.25rem; }
+#afGuiEditor .af-gui-bar .btn-group.pull-right > .btn-group { margin-left: 0; }
+#afGuiEditor .af-gui-button > .btn.disabled { pointer-events: auto; }
 #afGuiEditor .afreact-drag-handle { position: absolute; inset-block: 0; left: 0; width: 14px; cursor: move; }
 #afGuiEditor .afreact-drag-handle:focus-visible { z-index: 1; outline: 2px solid var(--crm-focus-color); outline-offset: -2px; }
 #afGuiEditor #afGuiEditor-canvas .af-gui-bar:focus-within { opacity: 1; }
