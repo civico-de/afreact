@@ -1,3 +1,4 @@
+import { isRecord } from "../../api/civi";
 import type { AttributeTypes } from "../../afform/bundle";
 import { adminVars } from "../vars";
 import type { ShallowNode } from "./tree";
@@ -175,9 +176,6 @@ export interface EditorMeta {
   searchDisplays: Record<string, SearchDisplayMeta>;
   behaviors: Record<string, Behavior[]>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** Core's settings factory output, recognised by the keys the editor reads first. */
 const isGuiSettings = (value: unknown): value is GuiEditorSettings =>

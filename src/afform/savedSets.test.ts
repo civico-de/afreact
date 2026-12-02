@@ -88,6 +88,12 @@ describe("savedSets", () => {
     };
     expect(setDetails({ filters: { is_active: false } }, [flag])).toEqual({ Enabled: "No" });
     expect(setDetails({ filters: { is_active: true } }, [flag])).toEqual({ Enabled: "Yes" });
+    expect(
+      setDetails({ filters: { amount: { ">=": 0, "<=": 10 }, is_active: { "=": false } } }, [flag]),
+    ).toEqual({
+      amount: ">= 0 AND <= 10",
+      Enabled: "= false",
+    });
   });
 
   it("compares old and new details, marking what one side lacks", () => {

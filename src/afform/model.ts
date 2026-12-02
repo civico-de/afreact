@@ -21,6 +21,24 @@ export interface EntityDeclaration {
   dupeCheckRule?: string;
 }
 
+/** afForm's getTokenValue(): `[Entity.index.field]` or `[Entity.index.Join.joinIndex.field]`. */
+export function readToken(token: string, data: FormData): unknown {
+  const [entity = "", index = "", ...path] = token.slice(1, -1).split(".");
+  const items = Object.hasOwn(data, entity) ? data[entity] : undefined;
+  const item = items?.[Number(index)];
+  if (!item) return undefined;
+  const fieldName = path.join(".");
+  if (Object.hasOwn(item.fields, fieldName) && item.fields[fieldName] !== undefined) {
+    return item.fields[fieldName];
+  }
+  const [join = "", joinIndex = "", ...field] = path;
+  const joins = item.joins;
+  const joinRows = joins && Object.hasOwn(joins, join) ? joins[join] : undefined;
+  const joined = joinRows?.[Number(joinIndex)];
+  const joinedField = field.join(".");
+  return joined && Object.hasOwn(joined, joinedField) ? joined[joinedField] : undefined;
+}
+
 /** The form's af-entity declarations by name; afEntity defaults the actions to create and update. */
 export function entityDeclarations(layout: LayoutNode[]): Record<string, EntityDeclaration> {
   return Object.fromEntries(

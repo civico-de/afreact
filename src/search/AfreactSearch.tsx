@@ -398,6 +398,7 @@ function ResultDisplay({
     });
   const searchAgain = () => {
     tasks.clearSelection();
+    toggles.commit();
     const before = client.getQueryState(countKey)?.dataUpdatedAt;
     void client.invalidateQueries({ queryKey: tallyKey });
     // Every page loads afresh when next shown, as core runs each page it shows.

@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import { getDefaultLabel, parseExpr, type SearchInfo } from "../expr";
 import type { SearchAdminMetadata } from "../meta";
 
@@ -71,8 +72,6 @@ export const COLUMN_CONFIGS = [
 ] as const;
 export type ColumnConfig = (typeof COLUMN_CONFIGS)[number];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 const isOptions = (value: unknown): value is ChartOption[] =>
   Array.isArray(value) &&
   value.every((o) => isRecord(o) && typeof o.key === "string" && typeof o.label === "string");

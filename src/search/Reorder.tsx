@@ -131,11 +131,15 @@ export function useReorder({ type, settings, runKey, runParams }: ReorderOptions
 
   const landing = (rows: Row[], shown: Row[], active: RowKey, over: RowKey) => {
     if (!weightField) return null;
-    const moved = moveRow(rows, active, over, weightField, !!settings?.hierarchical);
-    if (!moved) return null;
-    const visible = new Set(shown.map((row) => row.key));
-    const order = moved.rows.filter((row) => visible.has(row.key));
-    return order.findIndex((row) => row.key === active) + 1;
+    try {
+      const moved = moveRow(rows, active, over, weightField, !!settings?.hierarchical);
+      if (!moved) return null;
+      const visible = new Set(shown.map((row) => row.key));
+      const order = moved.rows.filter((row) => visible.has(row.key));
+      return order.findIndex((row) => row.key === active) + 1;
+    } catch {
+      return null;
+    }
   };
 
   return { weightField, saving, error, move, landing };

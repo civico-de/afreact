@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import { containsNode, hasFields } from "../context";
 import type { EditorMeta } from "../meta";
 import { nodeType, shownChildren } from "../nodes";
@@ -42,9 +43,6 @@ export interface Landing {
   index: number;
   shown: number[];
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 export const isSource = (value: unknown): value is DragSource =>
   isRecord(value) && (value.kind === "node" || value.kind === "new");

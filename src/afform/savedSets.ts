@@ -34,7 +34,7 @@ function formatValue(value: unknown, defn: FieldDefn | undefined): string {
   if (typeof value === "string" || typeof value === "number") return String(value);
   if (!isRecord(value)) return "";
   return Object.entries(value)
-    .filter(([, inner]) => inner)
+    .filter(([, inner]) => inner !== "" && inner !== null && inner !== undefined)
     .map(([key, inner]) => `${key} ${String(inner)}`)
     .join(" AND ");
 }
@@ -108,7 +108,7 @@ export function differsFromSet(set: SavedSet, current: CurrentParams): boolean {
 
 /** renderSearchParamSetDescription(), with the date or, for today, the time. */
 export function setDescription(set: SavedSet, now = new Date()): string {
-  const created = new Date(set.created_date ?? "");
+  const created = new Date((set.created_date ?? "").replace(" ", "T"));
   const date = created.toLocaleDateString();
   const when =
     date === now.toLocaleDateString() ? ts("%1 today", { 1: created.toLocaleTimeString() }) : date;

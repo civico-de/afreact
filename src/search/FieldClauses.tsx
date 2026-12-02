@@ -153,6 +153,7 @@ export function FieldClauses({ entity, fields, error, clauses, onChange, id }: F
               </label>
               {"kind" in input && (
                 <Input
+                  key={field.name}
                   kind={input.kind}
                   multiple={input.multiple}
                   info={info}

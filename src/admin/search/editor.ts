@@ -1,3 +1,4 @@
+import { isRecord } from "../../api/civi";
 import { getEntity, parseExpr, type ApiParams, type SearchInfo } from "./expr";
 import type { SearchAdminMetadata } from "./meta";
 import { coreHas } from "../../coreVersion";
@@ -98,9 +99,6 @@ export function loadParams(id: number, mode: "edit" | "clone", version: string):
   };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
 const isApiParams = (value: unknown): value is ApiParams =>
   isRecord(value) &&
   Array.isArray(value.select) &&
@@ -141,7 +139,11 @@ export function normalize(raw: Record<string, unknown>): EditorSearch {
     tag_id: tags,
     groups: (Array.isArray(record.groups) ? record.groups : []).map((group) => {
       if (!isGroup(group)) throw new Error(ts("The smart group of the saved search is malformed."));
-      return group;
+      return {
+        ...group,
+        group_type: Array.isArray(group.group_type) ? group.group_type : [],
+        description: typeof group.description === "string" ? group.description : "",
+      };
     }),
     displays,
   };

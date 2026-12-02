@@ -120,7 +120,7 @@ export function useSimilarContacts(
         message.current = window.CRM.alert(similarMessage([...contacts]), title, "alert", {
           expires: false,
         });
-      });
+      }).catch(() => undefined);
     }, 500);
     return () => {
       current = false;

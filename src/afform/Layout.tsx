@@ -1,6 +1,7 @@
 import {
   createContext,
   createElement,
+  Fragment,
   useContext,
   useEffect,
   useId,
@@ -268,7 +269,7 @@ function TabsetNode({ node }: { node: ElementNode }) {
   const previouslyHidden = useRef<Set<number> | null>(null);
   const rawChildren = node["#children"] ?? [];
   const hiddenIndices = new Set<number>();
-  const hiddenTabs: LayoutNode[] = [];
+  const hiddenTabs: { index: number; children: LayoutNode[] }[] = [];
   const errors: string[] = [];
   if (hidden === null) {
     for (const [index, child] of rawChildren.entries()) {
@@ -279,7 +280,7 @@ function TabsetNode({ node }: { node: ElementNode }) {
         hiddenIndices.add(index);
       } else if (!result.value) {
         hiddenIndices.add(index);
-        hiddenTabs.push(...(child["#children"] ?? []));
+        hiddenTabs.push({ index, children: child["#children"] ?? [] });
       }
     }
   }
@@ -315,7 +316,11 @@ function TabsetNode({ node }: { node: ElementNode }) {
       {hiddenTabs.length > 0 &&
         createPortal(
           <HiddenContext.Provider value={form.data}>
-            <Nodes nodes={hiddenTabs} />
+            {hiddenTabs.map(({ index, children }) => (
+              <Fragment key={index}>
+                <Nodes nodes={children} />
+              </Fragment>
+            ))}
           </HiddenContext.Provider>,
           detached,
         )}

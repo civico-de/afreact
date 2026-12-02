@@ -97,16 +97,16 @@ export function addJoin(
   return { ...search.api_params, join: [...(search.api_params.join ?? []), clause], select };
 }
 
+const exprUsesJoin = (expr: string, alias: string): boolean =>
+  new RegExp(`(^|[^\\w.])${alias}\\.`).test(expr.split(" AS ")[0] ?? expr);
+
 const clauseUsesJoin = (clause: unknown, alias: string): boolean => {
   if (!Array.isArray(clause)) return false;
-  if (typeof clause[0] === "string" && clause[0].startsWith(`${alias}.`)) return true;
-  if (clause[3] === true && typeof clause[2] === "string" && clause[2].startsWith(`${alias}.`))
+  if (typeof clause[0] === "string" && exprUsesJoin(clause[0], alias)) return true;
+  if (clause[3] === true && typeof clause[2] === "string" && exprUsesJoin(clause[2], alias))
     return true;
   return Array.isArray(clause[1]) && clause[1].some((sub: unknown) => clauseUsesJoin(sub, alias));
 };
-
-const exprUsesJoin = (expr: string, alias: string): boolean =>
-  new RegExp(`(^|[^\\w.])${alias}\\.`).test(expr.split(" AS ")[0] ?? expr);
 
 /** removeJoinStuff: a join's columns, conditions, groupings, nested joins and label leave with it. */
 // deviation:join-removal-prunes-expressions

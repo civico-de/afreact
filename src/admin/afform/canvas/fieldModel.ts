@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import { showsTime } from "../../../afform/fields/dateTime";
 import { plainLiteral } from "../fields";
 import { encodeLiteral, isLiteralObject, parseAttribute, type Literal } from "../literal";
@@ -7,9 +8,6 @@ import { withoutAttributes } from "../nodes";
 import type { ShallowElement } from "../tree";
 
 export type LiteralObject = Record<string, Literal>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The field element's own defn; null where its text is no object literal, so it stays as is. */
 export function localDefn(node: ShallowElement): LiteralObject | null {

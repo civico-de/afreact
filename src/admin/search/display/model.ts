@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import {
   fieldToColumn,
   getColorField,
@@ -136,9 +137,6 @@ export interface Draft {
   settings: AdminSettings;
   [key: string]: unknown;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isColumn = (value: unknown): value is AdminColumn =>
   isRecord(value) && typeof value.type === "string";
@@ -841,7 +839,10 @@ export function changeLinkItem(item: LinkItem, next: LinkItem): void {
 /** crmSearchAdminLinkSelect's getLink: the offered link an item stands for. */
 export function chosenLink(links: LinkItem[], item: LinkItem): LinkItem | undefined {
   const sameTask = (link: LinkItem) =>
-    !!item.task && link.task === item.task && link.entity === item.entity;
+    !!item.task &&
+    link.task === item.task &&
+    link.entity === item.entity &&
+    (link.join ?? "") === (item.join ?? "");
   const sameAction = (link: LinkItem) =>
     !!item.action &&
     link.action === item.action &&

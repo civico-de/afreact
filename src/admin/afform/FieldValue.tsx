@@ -1,3 +1,4 @@
+import { isRecord } from "../../api/civi";
 import { useState } from "react";
 import type { AutocompleteItem } from "../../afform/fields/autocomplete";
 import { formatValue, type ConditionField } from "../search/condition";
@@ -18,9 +19,6 @@ interface FieldValueProps {
 }
 
 const CONTACT_TYPES = ["Individual", "Household", "Organization"];
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const scalar = (value: unknown) =>
   typeof value === "string" || typeof value === "number" || typeof value === "boolean"

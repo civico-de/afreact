@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import { ROW_CONDITIONS } from "../../../afform/rowConditions";
 import { toLiteral } from "../literal";
 import { useId, useState } from "react";
@@ -42,9 +43,6 @@ import { showsTime } from "../../../afform/fields/dateTime";
 
 const text = (value: unknown) =>
   typeof value === "string" || typeof value === "number" ? String(value) : "";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A number input's value: a number, or undefined where it is empty. */
 const numberOf = (value: string) => (value === "" ? undefined : Number(value));

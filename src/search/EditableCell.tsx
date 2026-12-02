@@ -531,6 +531,9 @@ function BooleanInput({ value, labelId, common, onChange, multiple }: InputProps
 /** Options that depend on the row's other values, as crmSearchDisplayEditable.loadOptions(). */
 function LoadedSelect(props: InputProps) {
   const { info, row } = props;
+  const dependencyValues = row.data
+    ? Object.fromEntries(Object.entries(row.data).filter(([key]) => key !== info.value_key))
+    : null;
   const loaded = useQuery({
     queryKey: [
       "SearchDisplay",
@@ -538,7 +541,7 @@ function LoadedSelect(props: InputProps) {
       info.entity,
       info.value_key,
       row.key,
-      JSON.stringify(row.data ?? null),
+      JSON.stringify(dependencyValues),
     ],
     queryFn: async () => {
       const [field] = await api4<{ options?: EditOption[] | false }>(info.entity, "getFields", {
@@ -550,6 +553,7 @@ function LoadedSelect(props: InputProps) {
       });
       return Array.isArray(field?.options) ? field.options : [];
     },
+    placeholderData: (previous) => previous,
     // The options follow the row's values, so each opening loads them, as in core.
     gcTime: 0,
   });

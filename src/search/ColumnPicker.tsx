@@ -114,6 +114,10 @@ export function useColumnToggles(
       const refetch = [...fetchedHidden].some((index) => !next.has(index));
       setState({ ...current, hidden: next, fetchedHidden: refetch ? next : fetchedHidden });
     },
+    /** Aligns fetchedHidden with hidden when an explicit re-search fetches with nextParams. */
+    commit: () => {
+      if (fetchedHidden !== hidden) setState({ ...current, fetchedHidden: hidden });
+    },
   };
 }
 

@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { AdminData, AfformDefinition, EditorMeta } from "./meta";
 import { canvasPath, childrenAt, filled, findElements, textAttribute } from "./model";
-import { materialize, nodeType, shownChildren } from "./nodes";
+import { materialize, nodeType, shownChildren, withBlockActions } from "./nodes";
 import {
   insertNode,
   isElement,
@@ -119,8 +119,9 @@ export function insertAt(
   index: number,
   node: ShallowNode,
 ): AfformDefinition {
+  const normalized = withBlockActions([node], meta)[0] ?? node;
   return editLayout(afform, meta, [...parent, index], (layout) =>
-    insertNode(layout, parent, index, node),
+    insertNode(layout, parent, index, normalized),
   );
 }
 

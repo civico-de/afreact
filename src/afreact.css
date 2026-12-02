@@ -8,6 +8,8 @@
 .crm-container .crm-form-date-wrapper > input.crm-form-date { width: auto; }
 /* Row and toolbar menus are popovers in the top layer; the script places them under their button. */
 .crm-container .dropdown-menu.afreact-menu:popover-open { position: fixed; bottom: auto; overflow-y: auto; }
+.afreact-support-table { width: 100%; }
+.afreact-support-table th code, .afreact-support-table td { overflow-wrap: anywhere; }
 .afreact-support-kind { margin: 0; font-weight: 600; }
 .afreact-support-problems { margin: 0; padding-left: 1.25rem; }
 .afreact-debug-switch { margin-block: 1rem; }
@@ -29,7 +31,7 @@
    civicrm.css hiding the choice's description and Bootstrap's paragraph margin. */
 .afreact-combobox .select2-drop .crm-select2-row-description { display: block; }
 #bootstrap-theme .afreact-combobox .select2-drop .crm-select2-row-description p { margin: 0; }
-.afreact-dialog { padding: 0; border: 0; border-radius: var(--crm-dialog-radius, 4px); width: min(40rem, calc(100vw - 2rem)); background: var(--crm-dialog-body-bg-color, Canvas); color: var(--crm-text-color, CanvasText); }
+.afreact-dialog { padding: 0; border: 0; border-radius: var(--crm-dialog-radius, 4px); width: min(40rem, calc(100vw - 2rem)); background: var(--crm-container-bg-color, Canvas); color: var(--crm-text-color, CanvasText); box-shadow: 0 4px 20px rgb(0 0 0 / 35%); }
 .afreact-dialog::backdrop { background: rgb(0 0 0 / 50%); }
 .afreact-dialog .afreact-dialog-title { margin: 0; padding: var(--crm-dialog-header-padding, 0.75rem 1rem); font-size: var(--crm-dialog-header-size, 1.25rem); background: var(--crm-dialog-header-bg-color, Canvas); color: var(--crm-dialog-header-color, CanvasText); }
 .afreact-dialog .afreact-dialog-body { padding: var(--crm-dialog-body-padding, 1rem); }
@@ -140,12 +142,16 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 #afGuiEditor .afreact-value-card:has(> .afreact-picker-clear) { padding-right: 1.75rem; }
 #afGuiEditor .afreact-value-card > .afreact-picker-clear { position: absolute; top: 0.75rem; right: 0.125rem; }
 .dropdown-menu > li > a.afreact-menu-action { cursor: pointer; }
-/* The page scrolls the canvas, its toolbar sticks below the menu bar; the palette stays beside it
-   and scrolls on its own where it is taller than the window. */
+/* The page scrolls the canvas, its toolbar sticks below the menu bar; on wide viewports where the
+   palette sits beside the canvas, it sticks and scrolls on its own. When stacked on narrower screens,
+   sticky positioning would overlap the canvas below it. */
 #afGuiEditor.afreact-editor { align-items: flex-start; height: auto; --afreact-top: var(--crm-menubar-bottom, 0px); }
-#afGuiEditor.afreact-editor > #afGuiEditor-palette { position: sticky; top: var(--afreact-top); height: auto; }
-#afGuiEditor.afreact-editor > #afGuiEditor-palette > .panel { display: flex; flex-direction: column; max-height: calc(100vh - var(--afreact-top)); margin-bottom: 0; }
-#afGuiEditor.afreact-editor > #afGuiEditor-palette > .panel > .panel-body { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; }
+#afGuiEditor.afreact-editor > #afGuiEditor-palette { height: auto; }
+@media (min-width: 62rem) {
+  #afGuiEditor.afreact-editor > #afGuiEditor-palette { position: sticky; top: var(--afreact-top); }
+  #afGuiEditor.afreact-editor > #afGuiEditor-palette > .panel { display: flex; flex-direction: column; max-height: calc(100vh - var(--afreact-top)); margin-bottom: 0; }
+  #afGuiEditor.afreact-editor > #afGuiEditor-palette > .panel > .panel-body { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; }
+}
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas { height: auto; }
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas > .panel { overflow: visible; }
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas > .panel > .panel-heading { position: sticky; top: var(--afreact-top); z-index: 3; }

@@ -52,6 +52,7 @@ export function EntityRefInput(props: InputProps & { params?: AutocompleteParams
       <Suspense fallback={<input {...common} className="form-control loading" disabled />}>
         <Combobox
           id={common.id}
+          scopeKey={`${entity}:${JSON.stringify(params)}`}
           label={undefined}
           placeholder={selectPlaceholder()}
           describedBy={common["aria-describedby"]}

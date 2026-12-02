@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useState } from "react";
-import { api4 } from "../../../api/civi";
+import { api4, isRecord } from "../../../api/civi";
 import { ModelText } from "../../widgets/ModelText";
 import { Picker } from "../../widgets/Picker";
 import { permissionOptions, SortConfig, type Editing } from "./common";
@@ -15,9 +15,6 @@ import {
   type Draft,
   type EntityJob,
 } from "./model";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 const dataModes = () => [
   { id: "table", label: ts("MySQL Table") },

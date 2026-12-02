@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useId, type ReactNode } from "react";
 import { loadChartKit } from "../../../search/ElementDisplay";
@@ -25,9 +26,6 @@ import {
   type ColumnConfig,
 } from "./chartKit";
 import type { DisplayContext } from "./model";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 /** Stored settings as chart settings, or null when a column is not a chart column with an axis. */
 function chartSettings(stored: Record<string, unknown> | undefined): ChartSettings | null {

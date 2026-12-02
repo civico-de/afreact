@@ -1,12 +1,10 @@
+import { isRecord } from "../../../api/civi";
 import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { useDebugFacts } from "../../../debug/debug";
 import { getDefaultLabel, getField, parseExpr, type SearchInfo } from "../expr";
 import type { SearchAdminMetadata } from "../meta";
 import type { EditorDisplay } from "../editor";
 import { ModelText } from "../../widgets/ModelText";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 // deviation:search-display-plugin-editors
 export const pluginEditorTag = (type: string) => `afreact-search-admin-display-${type}`;

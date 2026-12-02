@@ -1,7 +1,5 @@
+import { isRecord } from "../../api/civi";
 import { diffPaths } from "../search/roundTrip";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isEmpty = (value: unknown) =>
   value === null ||

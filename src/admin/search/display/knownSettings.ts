@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 /**
  * The display settings keys the React editors know: what core's SearchKit and chart_kit
  * editors and runtime read, plus what core's packaged displays carry. `true` takes any value;
@@ -61,9 +62,6 @@ const CHART_KIT: Shape = {
 };
 
 const SHAPES: Record<string, Shape> = { "chart-kit": CHART_KIT };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function unknownIn(value: unknown, shape: Shape, path: string, found: string[]): void {
   if (Array.isArray(value)) {

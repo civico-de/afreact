@@ -205,29 +205,31 @@ export function AfreactSupport({ listed, settings }: AfreactSupportProps) {
         </label>
       )}
       {forms.isSuccess && (
-        <table className="table" aria-busy={busy}>
-          <caption className="sr-only">{ts("React renderer support by form")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{ts("Form")}</th>
-              <th scope="col">{ts("Type")}</th>
-              <th scope="col">{ts("Shown at")}</th>
-              <th scope="col">{ts("Rendered by")}</th>
-              <th scope="col">{ts("Notes")}</th>
-              <th scope="col">{ts("Preview")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, index) => (
-              <SupportRowView
-                key={row.name}
-                row={row}
-                listed={current.includes(row.name)}
-                check={checks[index]}
-              />
-            ))}
-          </tbody>
-        </table>
+        <div className="table-responsive">
+          <table className="table afreact-support-table" aria-busy={busy}>
+            <caption className="sr-only">{ts("React renderer support by form")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{ts("Form")}</th>
+                <th scope="col">{ts("Type")}</th>
+                <th scope="col">{ts("Shown at")}</th>
+                <th scope="col">{ts("Rendered by")}</th>
+                <th scope="col">{ts("Notes")}</th>
+                <th scope="col">{ts("Preview")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <SupportRowView
+                  key={row.name}
+                  row={row}
+                  listed={current.includes(row.name)}
+                  check={checks[index]}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

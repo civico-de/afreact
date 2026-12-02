@@ -92,7 +92,7 @@ export function GroupTab({ meta, search, onGroup, onSelect }: GroupTabProps) {
             className="form-control"
             multiline
             live
-            value={group.description}
+            value={group.description ?? ""}
             onChange={(text) => {
               set({ description: text });
             }}
@@ -106,13 +106,14 @@ export function GroupTab({ meta, search, onGroup, onSelect }: GroupTabProps) {
                     <label key={option.id} className="checkbox-inline">
                       <input
                         type="checkbox"
-                        checked={group.group_type.map(String).includes(String(option.id))}
+                        checked={(group.group_type ?? []).map(String).includes(String(option.id))}
                         onChange={(event) => {
                           const value = String(option.id);
+                          const currentTypes = group.group_type ?? [];
                           set({
                             group_type: event.target.checked
-                              ? [...group.group_type, value]
-                              : group.group_type.filter((t) => String(t) !== value),
+                              ? [...currentTypes, value]
+                              : currentTypes.filter((t) => String(t) !== value),
                           });
                         }}
                       />{" "}

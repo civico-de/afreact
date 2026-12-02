@@ -9,6 +9,7 @@ import {
   findElements,
   getValue,
   isExtraScope,
+  readToken,
   repeatCount,
   setValue,
 } from "./model";
@@ -63,12 +64,7 @@ export function hasTokens(value: unknown): value is string {
 
 /** afForm's getTokenValue(): the item's field, else a `Join.index.field` of its join records. */
 export function tokenValue(token: string, data: FormData): unknown {
-  const [entity = "", index = "", ...path] = token.slice(1, -1).split(".");
-  const item = data[entity]?.[Number(index)];
-  const own = item?.fields[path.join(".")];
-  if (own !== undefined) return own;
-  const [join = "", joinIndex = "", ...field] = path;
-  return item?.joins?.[join]?.[Number(joinIndex)]?.[field.join(".")];
+  return readToken(token, data);
 }
 
 /** afForm's replaceTokens(): each token becomes the referenced value, "" while unset. */

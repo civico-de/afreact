@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useContext } from "react";
 import { errorMessage } from "../../api/civi";
 import { Markup, plainUrl } from "../Markup";
@@ -48,6 +48,7 @@ export function DisplayOnly({ id, defn, value, options }: DisplayOnlyProps) {
   const env = useContext(FieldEnvContext);
   const props = { id, defn, value };
   if (isEmpty(value)) return <Shown {...props} text="" />;
+  if (defn.display_format === "file") return <Shown {...props} text="" />;
   if (options) return <Shown {...props} text={optionText(options, value)} />;
   if (defn.data_type === "Date" || defn.data_type === "Timestamp") {
     return <Shown {...props} text={dateText(defn, value)} />;
@@ -75,8 +76,9 @@ function References(props: ShownProps & { env: FieldEnv; entity: string }) {
       env.fieldName,
       ids,
     ],
-    queryFn: () => resolveIds(entity, autocompleteParams(env), ids),
+    queryFn: ids.length ? () => resolveIds(entity, autocompleteParams(env), ids) : skipToken,
   });
+  if (!ids.length) return <Shown {...props} text="" />;
   if (resolved.isError) return <Shown {...props} text="" error={errorMessage(resolved.error)} />;
   if (!resolved.data) return <Shown {...props} text={ts("Loading...")} />;
   const labels = new Map(resolved.data.map((item) => [String(item.id), item.label]));

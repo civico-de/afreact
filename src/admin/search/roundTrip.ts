@@ -1,7 +1,5 @@
+import { isRecord } from "../../api/civi";
 import { normalize, savePayload } from "./editor";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The paths at which two JSON values differ; values never appear in the result. */
 export function diffPaths(a: unknown, b: unknown, path = ""): string[] {

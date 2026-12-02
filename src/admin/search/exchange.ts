@@ -1,4 +1,4 @@
-import { api4 } from "../../api/civi";
+import { api4, isRecord } from "../../api/civi";
 
 /** A record group of the export: one `save` call per entity. */
 export interface ExportType {
@@ -108,9 +108,6 @@ export interface ImportCheck {
   /** Per entity, how many records it saves and the query counting existing ones by name. */
   counts: Record<string, { records: number; params?: object }>;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 function isSaveCall(value: unknown): value is SaveCall {
   return (

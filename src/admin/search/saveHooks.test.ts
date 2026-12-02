@@ -1,9 +1,7 @@
+import { isRecord } from "../../api/civi";
 import { describe, expect, it, vi } from "vitest";
 import type { EditorDisplay } from "./editor";
 import { displayChanges, findCriticalChanges, postSaveDisplay, preSaveDisplay } from "./saveHooks";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 const entity = (over: Partial<EditorDisplay> = {}): EditorDisplay => ({
   id: 4,

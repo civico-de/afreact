@@ -1,4 +1,4 @@
-import { api4 } from "../../api/civi";
+import { api4, isRecord } from "../../api/civi";
 import { createSqlName } from "./display/model";
 import type { EditorDisplay } from "./editor";
 
@@ -7,9 +7,6 @@ export interface DisplayChange {
   original?: EditorDisplay;
   updated?: EditorDisplay;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 /** Pairs displays by id, unsaved ones in order, as core's confirmSave() does. */
 export function displayChanges(

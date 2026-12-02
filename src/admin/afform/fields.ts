@@ -1,3 +1,4 @@
+import { isRecord } from "../../api/civi";
 import type { EditorApi, FormEntity } from "./context";
 import {
   encodeLiteral,
@@ -22,9 +23,6 @@ export function plainLiteral(value: Literal): unknown {
     );
   return value;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** _.merge(): `extra` merged into `base`, plain objects key by key. */
 function merge(

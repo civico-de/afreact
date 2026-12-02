@@ -268,11 +268,13 @@ function BatchEditor({
     setUnsaved((before) => new Set([...before, ...ids]));
   };
 
+  const deleting = useRef<number | null>(null);
+
   const saveRows = (): Promise<boolean> => {
     if (pending.current) return pending.current;
-    const ids = [...unsaved];
+    const ids = [...unsaved].filter((rowId) => rowId !== deleting.current);
     if (!ids.length) return Promise.resolve(true);
-    const records = all.filter((row) => unsaved.has(row._id));
+    const records = all.filter((row) => ids.includes(row._id));
     // Changes made while the save runs count as unsaved again.
     setUnsaved((before) => new Set([...before].filter((rowId) => !ids.includes(rowId))));
     if (!records.length) return Promise.resolve(true);
@@ -370,11 +372,13 @@ function BatchEditor({
   };
 
   const removeRow = (rowId: number) => {
+    deleting.current = rowId;
     setRemoving(rowId);
     setFailure(null);
     return deleteRow(rowId)
       .catch(setFailure)
       .finally(() => {
+        deleting.current = null;
         setRemoving(null);
       });
   };
@@ -654,7 +658,7 @@ function BatchEditor({
           <button
             type="button"
             className={`btn btn-${valid ? "success" : "warning"}`}
-            disabled={importing}
+            disabled={importing || adding || removing !== null}
             onClick={startImport}
           >
             <Icon name={importing ? "fa-spin fa-spinner" : "fa-download"} /> {ts("Run Import")}

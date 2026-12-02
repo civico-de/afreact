@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { api4, errorMessage } from "../../api/civi";
+import { api4, errorMessage, isRecord } from "../../api/civi";
 import { ClassicContext } from "../classic";
 import { Menu } from "../../search/Menu";
 import type { RunDebug } from "../../search/types";
@@ -14,6 +14,7 @@ import {
   cloneSearch,
   DISPLAY_KEY,
   loadParams,
+  newDisplay,
   newGroup,
   newSearch,
   normalize,
@@ -61,9 +62,6 @@ import { crmAlert } from "../../html";
 export type EditorRoute =
   | { mode: "create"; entity: string }
   | { mode: "edit" | "clone"; id: number };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isApiParams = (value: unknown): value is ApiParams =>
   isRecord(value) &&
@@ -298,6 +296,10 @@ export function mergeSaved(
             ? s[DISPLAY_KEY] !== undefined && s[DISPLAY_KEY] === d[DISPLAY_KEY]
             : s.id === d.id,
         );
+        if (before?.trashed && !d.trashed && d.id !== undefined) {
+          const { id: _id, name: _name, ...rest } = d;
+          return newDisplay(rest);
+        }
         const saved = before && savedAs.get(before);
         return saved && before.type === d.type ? { ...d, id: saved.id, name: saved.name } : d;
       })

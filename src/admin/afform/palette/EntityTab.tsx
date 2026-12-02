@@ -1,3 +1,4 @@
+import { isRecord } from "../../../api/civi";
 import { useId, useState } from "react";
 import { ConfirmDialog } from "../../widgets/ConfirmDialog";
 import { Picker } from "../../widgets/Picker";
@@ -71,9 +72,6 @@ function valueField(
     unsetControl: null,
   };
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** entityDataGetterSetter(): a `:name` value shown and set by option id. */
 function suffixed(field: GuiField, fieldName: string) {

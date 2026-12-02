@@ -3,6 +3,8 @@ import { useEffect, useId, useState } from "react";
 import { api4 } from "../../../api/civi";
 import { AfreactSearch } from "../../../search/AfreactSearch";
 import { isDisplaySettings } from "../../../search/types";
+import { memoryStore } from "../../../url/hash";
+import { UrlState } from "../../../url/UrlState";
 import { DISPLAY_KEY, type EditorDisplay } from "../editor";
 import { ModelText } from "../../widgets/ModelText";
 import type { SearchInfo } from "../expr";
@@ -407,6 +409,7 @@ function PreviewDisplay({
   draft: Draft;
   display: EditorDisplay;
 }) {
+  const [store] = useState(() => memoryStore(""));
   const savedSearch = {
     name: search.name,
     api_entity: search.api_entity,
@@ -447,12 +450,14 @@ function PreviewDisplay({
       </p>
     );
   return (
-    <AfreactSearch
-      search={search.name ?? ""}
-      display={null}
-      type={type}
-      settings={settings}
-      inline={{ search: savedSearch, display: { ...display, type, settings } }}
-    />
+    <UrlState store={store} onlyElement>
+      <AfreactSearch
+        search={search.name ?? ""}
+        display={null}
+        type={type}
+        settings={settings}
+        inline={{ search: savedSearch, display: { ...display, type, settings } }}
+      />
+    </UrlState>
   );
 }

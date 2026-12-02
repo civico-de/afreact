@@ -1,5 +1,6 @@
 import { renderedCoreHas, TOKEN_EXPRESSIONS } from "../coreVersion";
 import { literal } from "./expressions";
+import { readToken } from "./model";
 import type { FormData } from "./types";
 
 /**
@@ -90,15 +91,7 @@ export function checkExpression(expression: unknown, data: FormData): boolean {
 /** afForm's getTokenValue(): `[Individual1.0.first_name]` or `[Individual1.0.Email.0.email]`. */
 function tokenValue(token: unknown, data: FormData): unknown {
   if (typeof token !== "string") return "";
-  const [entity = "", index = "", ...rest] = token.slice(1, -1).split(".");
-  const item = data[entity]?.[Number(index)];
-  if (!item) return "";
-  // A custom field's name holds dots.
-  const name = rest.join(".");
-  if (item.fields[name] !== undefined) return item.fields[name];
-  const [join = "", joinIndex = "", ...field] = rest;
-  const joined = item.joins?.[join]?.[Number(joinIndex)];
-  const value = joined?.[field.join(".")];
+  const value = readToken(token, data);
   return value === undefined ? "" : value;
 }
 

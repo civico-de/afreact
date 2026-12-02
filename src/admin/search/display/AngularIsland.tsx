@@ -1,11 +1,9 @@
+import { isRecord } from "../../../api/civi";
 import { type RefObject, useEffect, useEffectEvent, useRef, useState } from "react";
 import { angularOf, asError, call, destroyIsland, islandModule } from "../../../angular/island";
 import { useDebugFacts } from "../../../debug/debug";
 import { foreignModules } from "../../foreign";
 import type { EditorDisplay } from "../editor";
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The editor's element for a display type, and its directive name as Angular normalizes it. */
 const editorTag = (type: string) => `search-admin-display-${type}`;
