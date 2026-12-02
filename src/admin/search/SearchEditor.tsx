@@ -30,6 +30,7 @@ import { AngularIsland, hasIslandEditor } from "./display/AngularIsland";
 import { ClassicOnly } from "../ClassicOnly";
 import { ModelText } from "../widgets/ModelText";
 import { classicOnlyChanges } from "../foreign";
+import { usePageHeading } from "../pageHeading";
 import { usePageLoaded } from "../pageLoaded";
 import { DisplayEditor, hasDisplayEditor, PluginPreview } from "./display/DisplayEditor";
 import {
@@ -654,12 +655,14 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
   );
   const group = search.groups[0];
   const panelId = `${id}-panel`;
+  const heading =
+    (search.is_template ? ts("Search Template") : ts("Saved Search")) +
+    (search.label ? `: ${search.label}` : "");
+  usePageHeading(root, heading);
 
   return (
     <div id="bootstrap-theme" className="crm-search" ref={root}>
-      <h2 className="sr-only">
-        {(search.is_template ? ts("Search Template") : ts("Saved Search")) + ": " + search.label}
-      </h2>
+      <h2 className="sr-only">{heading}</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -901,6 +904,23 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                   onSelect={selectTab}
                   control={
                     <>
+                      {!display.trashed && (
+                        <button
+                          type="button"
+                          className="btn btn-xs btn-primary-outline crm-search-display-control"
+                          aria-label={ts("Clone %1", { 1: display.label })}
+                          title={ts("Clone display")}
+                          onClick={() => {
+                            change((state) => ({
+                              ...state,
+                              displays: cloneDisplay(state.displays, index),
+                            }));
+                            selectTab(`display_${String(search.displays.length)}`);
+                          }}
+                        >
+                          <i className="crm-i fa-copy" role="img" aria-hidden="true" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="btn btn-xs btn-danger-outline crm-search-display-control"
@@ -942,23 +962,6 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                           aria-hidden="true"
                         />
                       </button>
-                      {!display.trashed && (
-                        <button
-                          type="button"
-                          className="btn btn-xs btn-primary-outline crm-search-display-control"
-                          aria-label={ts("Clone %1", { 1: display.label })}
-                          title={ts("Clone display")}
-                          onClick={() => {
-                            change((state) => ({
-                              ...state,
-                              displays: cloneDisplay(state.displays, index),
-                            }));
-                            selectTab(`display_${String(search.displays.length)}`);
-                          }}
-                        >
-                          <i className="crm-i fa-copy" role="img" aria-hidden="true" />
-                        </button>
-                      )}
                     </>
                   }
                 >
