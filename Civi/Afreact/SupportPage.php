@@ -30,9 +30,10 @@ final class SupportPage {
     Assets::layouts('bundle', $names);
     $afform = self::afform();
     return Chrome::page(sprintf(
-      '<div id="bootstrap-theme" class="afreact-support-page"><afreact-support listed="%s" settings="%s"></afreact-support><afreact-builders-report report="%s" afform="%s"></afreact-builders-report></div>',
+      '<div id="bootstrap-theme" class="afreact-support-page"><afreact-support listed="%s" settings="%s"%s></afreact-support><afreact-builders-report report="%s" afform="%s"></afreact-builders-report></div>',
       Chrome::escape(json_encode(Takeover::forms(), JSON_THROW_ON_ERROR)),
       Chrome::escape((string) \Civi::url('current://civicrm/admin/setting/afreact?reset=1')),
+      Takeover::isProduction() ? ' production="true"' : '',
       Chrome::escape(json_encode(self::searchKit(), JSON_THROW_ON_ERROR)),
       Chrome::escape(json_encode($afform, JSON_THROW_ON_ERROR)),
     ));

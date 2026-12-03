@@ -5,6 +5,20 @@ declare(strict_types = 1);
 use CRM_Afreact_ExtensionUtil as E;
 
 return [
+  'afreact_production' => [
+    'name' => 'afreact_production',
+    'type' => 'Boolean',
+    'html_type' => 'checkbox',
+    'default' => FALSE,
+    'title' => E::ts('Production mode: render all supported forms and builders with React'),
+    'description' => E::ts(
+      'Automatically renders every supported form (including newly created forms) and all available builders (SearchKit and FormBuilder) with React, while leaving Angular-only forms on Angular.',
+    ),
+    'is_domain' => 1,
+    'is_contact' => 0,
+    'settings_pages' => ['afreact' => ['weight' => 5]],
+    'post_change' => ['Civi\Afreact\Builders::rebuild'],
+  ],
   'afreact_forms' => [
     'name' => 'afreact_forms',
     'type' => 'Array',

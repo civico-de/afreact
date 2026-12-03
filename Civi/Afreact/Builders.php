@@ -30,6 +30,9 @@ final class Builders {
    *   The builders React takes over.
    */
   public static function takenOver(): array {
+    if (Takeover::isProduction()) {
+      return self::available();
+    }
     $builders = \Civi::settings()->get(self::SETTING);
     return (
       is_array($builders)
@@ -88,8 +91,8 @@ final class Builders {
    * Routes and the cached module list both hold the takeover.
    */
   public static function rebuild(): void {
-    Takeover::rebuildMenu();
     Dashlets::clearAngular();
+    Takeover::rebuildMenu();
   }
 
 }

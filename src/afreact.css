@@ -15,6 +15,10 @@
 .afreact-support-table th code, .afreact-support-table td { overflow-wrap: anywhere; }
 .afreact-support-kind { margin: 0; font-weight: 600; }
 .afreact-support-problems { margin: 0; padding-left: 1.25rem; }
+.afreact-production-switch { margin-block: 0.75rem 1rem; padding: 0.75rem 1rem; border: 1px solid var(--crm-c-gray-300, #ccc); border-radius: 4px; }
+.afreact-production-switch legend { font-size: inherit; font-weight: bold; border: 0; width: auto; margin: 0; padding-inline: 0.25rem; }
+.afreact-production-switch label { font-weight: 600; cursor: pointer; }
+.afreact-production-switch .help-block { margin: 0.25rem 0 0; }
 .afreact-debug-switch { margin-block: 1rem; }
 .afreact-debug-switch legend { font-size: inherit; font-weight: bold; border: 0; margin: 0; }
 .afreact-debug-dock { position: fixed; inset-block-end: 1rem; inset-inline-end: 1rem; z-index: 10000; display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 0.5rem; }

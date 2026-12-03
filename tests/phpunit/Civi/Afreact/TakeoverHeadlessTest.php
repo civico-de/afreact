@@ -194,4 +194,35 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
     );
   }
 
+  public function testLayoutSupportedSkipsAngularOnlyNodes(): void {
+    $this->assertTrue(Takeover::layoutSupported([
+      ['#tag' => 'div', '#children' => [['#tag' => 'af-field', 'name' => 'first_name']]],
+      ['#tag' => 'button', 'ng-if' => 'afform.showSubmitButton'],
+    ]));
+    $this->assertFalse(Takeover::layoutSupported([
+      ['#tag' => 'div', 'crm-monaco' => '{}', 'ng-model' => 'options.record'],
+    ]));
+    $this->assertFalse(Takeover::layoutSupported([
+      ['#tag' => 'af-tab', 'ng-if' => 'someCondition'],
+    ]));
+    $this->assertFalse(Takeover::layoutSupported([
+      ['#tag' => 'af-admin-list-menu'],
+    ]));
+    $this->assertFalse(Takeover::layoutSupported([
+      [
+        '#tag' => 'crm-search-display-table',
+        'settings' => ['columns' => [['type' => 'include', 'path' => '~/crmMsgadm/tagsColumn.html']]],
+      ],
+    ]));
+    $this->assertTrue(Takeover::htmlSupported(
+      '<af-form><af-field name="first_name" /><button ng-if="afform.showSubmitButton">Submit</button></af-form>',
+    ));
+    $this->assertFalse(Takeover::htmlSupported('<div crm-monaco="{}" ng-model="options.record"></div>'));
+    $this->assertFalse(Takeover::htmlSupported('<af-tab ng-if="x"></af-tab>'));
+    $this->assertFalse(Takeover::htmlSupported(
+      '<crm-search-display-table search-name="S" display-name="D"></crm-search-display-table>',
+      ['S.D' => TRUE],
+    ));
+  }
+
 }

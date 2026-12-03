@@ -13,8 +13,18 @@ const LazySupport = lazy(async () => {
     import("./support/listed"),
   ]);
   return {
-    default: function SupportView({ listed, settings }: { listed: string; settings: string }) {
-      return <AfreactSupport listed={listedForms(listed)} settings={settings} />;
+    default: function SupportView({
+      listed,
+      settings,
+      production,
+    }: {
+      listed: string;
+      settings: string;
+      production: boolean;
+    }) {
+      return (
+        <AfreactSupport listed={listedForms(listed)} settings={settings} production={production} />
+      );
     },
   };
 });
@@ -50,7 +60,11 @@ class AfreactSupportElement extends ReactElement {
   protected view() {
     return (
       <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
-        <LazySupport listed={this.required("listed")} settings={this.required("settings")} />
+        <LazySupport
+          listed={this.required("listed")}
+          settings={this.required("settings")}
+          production={this.getAttribute("production") === "true"}
+        />
       </Suspense>
     );
   }

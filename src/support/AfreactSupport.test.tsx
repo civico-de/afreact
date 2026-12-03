@@ -325,6 +325,37 @@ describe("AfreactSupport", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("No access");
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
+
+  it("toggles production mode via Setting.set and updates rendered-by status", async () => {
+    const user = userEvent.setup();
+    const calls = mockApi({
+      "Afform.get": () => forms,
+      "Afreact.getForm": ({ name }) => {
+        const layout = layouts[String(name)];
+        if (!layout) throw apiError("Form broke");
+        return [{ name, title: null, type: "form", layout }];
+      },
+      "Setting.set": () => [],
+    });
+    renderWithQuery(<AfreactSupport listed={[]} settings="/s" />);
+    await screen.findByText(/Checked 3 forms/);
+    expect(within(row("afformPlaced")).getAllByRole("cell")[2]).toHaveTextContent("Angular");
+
+    const toggle = screen.getByRole("checkbox", {
+      name: "Render all supported forms and builders with React automatically",
+    });
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+
+    expect(calls.find(({ call }) => call === "Setting.set")?.params).toEqual({
+      values: { afreact_production: true },
+    });
+    expect(toggle).toBeChecked();
+    expect(within(row("afformPlaced")).getAllByRole("cell")[2]).toHaveTextContent("React");
+    expect(
+      screen.queryByRole("button", { name: "Render every supported form with React" }),
+    ).toBeNull();
+  });
 });
 
 describe("shownAt", () => {

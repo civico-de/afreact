@@ -125,6 +125,7 @@ async function taskProblems(layout: LayoutNode[], client: QueryClient): Promise<
 
 /** The setting the button writes; the page reads it as the `listed` attribute. */
 const SETTING = "afreact_forms";
+const PRODUCTION_SETTING = "afreact_production";
 
 /** Placements core renders with InlineAfform.tpl, which passes their options. */
 const INLINE_PLACEMENTS = new Set([
@@ -162,16 +163,23 @@ interface AfreactSupportProps {
   listed: string[];
   /** The settings page, where the list is edited. */
   settings: string;
+  /** Whether afreact_production is enabled. */
+  production?: boolean;
 }
 
 /**
  * The support report: every form with the "Not supported" notes React would show,
  * from the same walk the renderer uses (layoutProblems).
  */
-export function AfreactSupport({ listed, settings }: AfreactSupportProps) {
+export function AfreactSupport({
+  listed,
+  settings,
+  production: initialProduction = false,
+}: AfreactSupportProps) {
   const client = useQueryClient();
   // The setting as last saved; the page's own save updates it.
   const [current, setCurrent] = useState(listed);
+  const [production, setProduction] = useState(initialProduction);
   const forms = useQuery({
     queryKey: ["afreact-support-forms"],
     queryFn: loadForms,
@@ -226,9 +234,42 @@ export function AfreactSupport({ listed, settings }: AfreactSupportProps) {
       outcome.current?.focus();
     },
   });
+  const toggleProduction = useMutation({
+    mutationFn: (enabled: boolean) =>
+      api4("Setting", "set", { values: { [PRODUCTION_SETTING]: enabled } }),
+    onSuccess: (_, enabled) => {
+      setProduction(enabled);
+    },
+  });
 
   return (
     <div className="afreact-support">
+      <fieldset className="afreact-production-switch">
+        <legend>{ts("Production mode")}</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={production}
+            disabled={toggleProduction.isPending}
+            onChange={(event) => {
+              toggleProduction.mutate(event.currentTarget.checked);
+            }}
+          />{" "}
+          {ts("Render all supported forms and builders with React automatically")}
+        </label>
+        <p className="help-block">
+          {production
+            ? ts(
+                "Active: every supported form (including newly created forms) and all available builders open in React. Angular-only forms stay on Angular.",
+              )
+            : ts("Off: only the forms and builders selected in settings open in React.")}
+        </p>
+        {toggleProduction.isError && (
+          <div className="alert alert-danger" role="alert">
+            {errorMessage(toggleProduction.error)}
+          </div>
+        )}
+      </fieldset>
       <p>{ts("React renders the forms listed in its settings; all others stay with Angular.")}</p>
       <p>
         <a href={settings}>{ts("Choose the forms React renders")}</a>
@@ -239,7 +280,7 @@ export function AfreactSupport({ listed, settings }: AfreactSupportProps) {
           {errorMessage(forms.error)}
         </div>
       )}
-      {forms.isSuccess && !busy && (
+      {forms.isSuccess && !busy && !production && (
         <p className="afreact-support-apply">
           <button
             type="button"
@@ -305,7 +346,13 @@ export function AfreactSupport({ listed, settings }: AfreactSupportProps) {
                 <SupportRowView
                   key={row.name}
                   row={row}
-                  listed={current.includes(row.name)}
+                  listed={
+                    production
+                      ? checks[index]?.data
+                        ? checks[index].data.problems.length === 0
+                        : current.includes(row.name)
+                      : current.includes(row.name)
+                  }
                   check={checks[index]}
                 />
               ))}
