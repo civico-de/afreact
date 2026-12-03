@@ -89,6 +89,8 @@ for (const stream of STREAMS)
     test("the React form layout keeps to stacking blocks and the back office", async ({ page }) => {
       await page.goto(FORM);
       await expect(page.getByRole("group", { name: "About you" })).toBeVisible(LOAD);
+      // The form above the fixture stops growing before anything below it is measured.
+      await expect(page.locator(".afreact-form")).toHaveAttribute("aria-busy", "false", LOAD);
       // Layouts the demo form lacks, in core's markup beside it, in the same theme.
       await page
         .locator(".afreact-form")
@@ -512,6 +514,18 @@ for (const stream of STREAMS)
             backgrounds.some((background) => finding.includes(` on ${background},`)),
         );
         expect(own).toEqual([]);
+      });
+
+    for (const colorScheme of ["light", "dark"] as const)
+      // deviation:quick-add-link-contrast
+      test(`the quick-add links below a reference field have no axe finding (${colorScheme})`, async ({
+        page,
+      }) => {
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/civicrm/afreact/render?name=afformAfreactDemoFields&renderer=react");
+        await expect(page.locator(".afreact-form")).toHaveAttribute("aria-busy", "false", LOAD);
+        await expect(page.locator(".crm-entityref-quick-add a").first()).toBeVisible(LOAD);
+        expect(await axeFindings(page, ".crm-entityref-quick-add")).toEqual([]);
       });
 
     // deviation:form-inputs-one-width

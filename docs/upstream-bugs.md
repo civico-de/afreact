@@ -701,6 +701,12 @@ badges fail in core's editor and in React's, measured with axe on 6.19.0
 the colour of the tab labels beside it. `deviation:view-page-link-contrast`
 (S137)
 
+**The link colour fails contrast on the page background.** Minetta's
+`--crm-link-color` reaches about 4.4:1 on its page background (`#2c789b` on
+`#f4f4ed`). Core shows a reference field's quick-add links only in the
+dropdown; React shows them below the field, in the text colour.
+`deviation:quick-add-link-contrast`
+
 **In-place edit placeholders fail contrast.** React shows it in the text colour,
 in italics. `deviation:editable-placeholder-contrast` (S211)
 

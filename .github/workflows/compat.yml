@@ -18,8 +18,9 @@ jobs:
       js_tests: true
       playwright: true
       matrix_playwright: true
-      # The browser legs need the arm64 runners' speed to finish in the job limit.
-      runs_on: civico-ci-arm64
+      # GitHub's hosted arm64 runners; a public repository gets no self-hosted ones.
+      runs_on: ubuntu-24.04-arm
+      playwright_timeout_minutes: 240
       # The latest release (the floor in info.xml) at its newest patch.
       matrix_images: >-
         ghcr.io/civico-de/civikitchen:standalone-6.20,
