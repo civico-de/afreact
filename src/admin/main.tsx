@@ -23,10 +23,7 @@ const LazyBuildersReport = lazy(() =>
   import("./support/BuildersReport").then((m) => ({
     default: function BuildersReportView({ report, afform }: { report: string; afform: string }) {
       return (
-        <m.BuildersReport
-          findings={m.parseFindings(report)}
-          form={m.parseFormFindings(afform)}
-        />
+        <m.BuildersReport findings={m.parseFindings(report)} form={m.parseFormFindings(afform)} />
       );
     },
   })),

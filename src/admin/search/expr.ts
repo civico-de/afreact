@@ -118,8 +118,7 @@ export function getJoin(
   while (path.length) {
     const rest = path;
     join = (meta.joins[baseEntity] ?? []).find(
-      (j) =>
-        rest.startsWith(`${j.alias}_`) && TWO_DIGITS.test(rest.slice(j.alias.length + 1)),
+      (j) => rest.startsWith(`${j.alias}_`) && TWO_DIGITS.test(rest.slice(j.alias.length + 1)),
     );
     if (!join) return undefined;
     path = path.replace(`${join.alias}_`, "");

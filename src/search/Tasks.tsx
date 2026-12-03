@@ -42,7 +42,9 @@ const TASK_PRELOADERS: Partial<Record<ReturnType<typeof taskRun>["kind"], () => 
   update: preloader(loadUpdateDialog),
 };
 
-const CaseRoleDialog = lazy(() => loadCaseRoleDialog().then((m) => ({ default: m.CaseRoleDialog })));
+const CaseRoleDialog = lazy(() =>
+  loadCaseRoleDialog().then((m) => ({ default: m.CaseRoleDialog })),
+);
 const MailingDialog = lazy(() => loadMailingDialog().then((m) => ({ default: m.MailingDialog })));
 const LazyNewRecordDialog = lazy(() =>
   loadNewRecordDialog().then((m) => ({
@@ -58,7 +60,9 @@ const RelationshipDialog = lazy(() =>
   loadRelationshipDialog().then((m) => ({ default: m.RelationshipDialog })),
 );
 const TagDialog = lazy(() => loadTagDialog().then((m) => ({ default: m.TagDialog })));
-const TagMergeDialog = lazy(() => loadTagMergeDialog().then((m) => ({ default: m.TagMergeDialog })));
+const TagMergeDialog = lazy(() =>
+  loadTagMergeDialog().then((m) => ({ default: m.TagMergeDialog })),
+);
 const TranslationDialog = lazy(() =>
   loadTranslationDialog().then((m) => ({ default: m.TranslationDialog })),
 );

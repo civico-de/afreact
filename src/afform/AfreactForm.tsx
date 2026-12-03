@@ -587,7 +587,9 @@ function LoadedForm(props: LoadedFormProps) {
     () => (hasDraft ? JSON.stringify([data, fileChanges]) : ""),
     [hasDraft, data, fileChanges],
   );
-  const [draftSaved, setDraftSaved] = useState(() => (hasDraft ? JSON.stringify([initial, 0]) : ""));
+  const [draftSaved, setDraftSaved] = useState(() =>
+    hasDraft ? JSON.stringify([initial, 0]) : "",
+  );
   // deviation:draft-pristine-label
   // Until the user changes something, what the form fills in by itself is part of the untouched form.
   const [touched, setTouched] = useState(false);
@@ -939,35 +941,35 @@ function LoadedForm(props: LoadedFormProps) {
           <SimilarContactChecks />
           <DisplayCountContext.Provider value={displays}>
             {hasForm ? (
-            // A form around af-form as on core's Afform page, so Enter submits and af-form theme rules apply.
-            <form
-              ref={root}
-              className={failure?.fields ? "afreact-checked" : undefined}
-              noValidate
-              aria-label={form.title ?? undefined}
-              onSubmit={(event) => {
-                event.preventDefault();
-                // deviation:case-summary-own-form
-                // Placed in a page's own <form> (the case summary), the submit must not reach it.
-                event.stopPropagation();
-                submit();
-              }}
-            >
-              <UploadsContext.Provider value={uploadsState}>
-                <FieldErrorsContext.Provider value={errors}>
-                  {createElement(
-                    "af-form",
-                    closed === null ? null : { className: "disabled" },
-                    <Nodes nodes={form.layout} />,
-                  )}
-                </FieldErrorsContext.Provider>
-              </UploadsContext.Provider>
-            </form>
-          ) : (
-            <Nodes nodes={form.layout} />
-          )}
-        </DisplayCountContext.Provider>
-      </FormContext.Provider>
+              // A form around af-form as on core's Afform page, so Enter submits and af-form theme rules apply.
+              <form
+                ref={root}
+                className={failure?.fields ? "afreact-checked" : undefined}
+                noValidate
+                aria-label={form.title ?? undefined}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  // deviation:case-summary-own-form
+                  // Placed in a page's own <form> (the case summary), the submit must not reach it.
+                  event.stopPropagation();
+                  submit();
+                }}
+              >
+                <UploadsContext.Provider value={uploadsState}>
+                  <FieldErrorsContext.Provider value={errors}>
+                    {createElement(
+                      "af-form",
+                      closed === null ? null : { className: "disabled" },
+                      <Nodes nodes={form.layout} />,
+                    )}
+                  </FieldErrorsContext.Provider>
+                </UploadsContext.Provider>
+              </form>
+            ) : (
+              <Nodes nodes={form.layout} />
+            )}
+          </DisplayCountContext.Provider>
+        </FormContext.Provider>
       </FormExpressionsContext.Provider>
       <p aria-live="polite" className="sr-only">
         {conditional.announcement}

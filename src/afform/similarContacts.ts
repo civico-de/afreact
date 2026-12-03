@@ -110,17 +110,19 @@ export function useSimilarContacts(
         where,
         orderBy: { sort_name: "ASC" },
         limit: 10,
-      }).then((contacts) => {
-        if (!current) return;
-        close(message.current);
-        message.current = null;
-        if (!contacts.length) return;
-        const title =
-          contacts.length === 1 ? ts("Similar Contact Found") : ts("Similar Contacts Found");
-        message.current = window.CRM.alert(similarMessage([...contacts]), title, "alert", {
-          expires: false,
-        });
-      }).catch(() => undefined);
+      })
+        .then((contacts) => {
+          if (!current) return;
+          close(message.current);
+          message.current = null;
+          if (!contacts.length) return;
+          const title =
+            contacts.length === 1 ? ts("Similar Contact Found") : ts("Similar Contacts Found");
+          message.current = window.CRM.alert(similarMessage([...contacts]), title, "alert", {
+            expires: false,
+          });
+        })
+        .catch(() => undefined);
     }, 500);
     return () => {
       current = false;

@@ -63,12 +63,8 @@ const loadDisplayEditor = () => import("./display/DisplayEditor");
 const preloadDisplayEditor = preloader(loadDisplayEditor);
 const preloadChartKitEditor = preloader(() => import("./display/ChartKitEditor"));
 
-const DisplayEditor = lazy(() =>
-  loadDisplayEditor().then((m) => ({ default: m.DisplayEditor })),
-);
-const PluginPreview = lazy(() =>
-  loadDisplayEditor().then((m) => ({ default: m.PluginPreview })),
-);
+const DisplayEditor = lazy(() => loadDisplayEditor().then((m) => ({ default: m.DisplayEditor })));
+const PluginPreview = lazy(() => loadDisplayEditor().then((m) => ({ default: m.PluginPreview })));
 const ExportDialog = lazy(() =>
   import("./ExportDialog").then((m) => ({ default: m.ExportDialog })),
 );

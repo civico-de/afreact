@@ -60,9 +60,7 @@ import {
 } from "./structure";
 import { adminMenuLinks, checkLinkPerm } from "./adminMenu";
 import { AdminListMenu } from "./AdminListMenu";
-const LazyParamSets = lazy(() =>
-  import("./ParamSets").then((m) => ({ default: m.ParamSets })),
-);
+const LazyParamSets = lazy(() => import("./ParamSets").then((m) => ({ default: m.ParamSets })));
 
 function ParamSets() {
   return (

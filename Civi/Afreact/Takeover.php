@@ -113,7 +113,7 @@ final class Takeover {
         catch (\Throwable) {
           continue;
         }
-        $html = is_array($partials) ? ($partials["~/{$module}/{$module}.aff.html"] ?? NULL) : NULL;
+        $html = is_array($partials) ? $partials["~/{$module}/{$module}.aff.html"] ?? NULL : NULL;
         if (!is_string($html)) {
           continue;
         }
@@ -162,7 +162,12 @@ final class Takeover {
     if (preg_match('/<af-admin-list-menu\b/i', $html) === 1) {
       return FALSE;
     }
-    if (preg_match('/\b(?:ng-(?:model|repeat|show|hide|switch|include|controller|init|change|submit|options|form|href|src|style|class)|crm-monaco|crm-ui-editable)\b/i', $html) === 1) {
+    if (
+      preg_match(
+        '/\b(?:ng-(?:model|repeat|show|hide|switch|include|controller|init|change|submit|options|form|href|src|style|class)|crm-monaco|crm-ui-editable)\b/i',
+        $html,
+      ) === 1
+    ) {
       return FALSE;
     }
     if (preg_match('/<af-tab\b[^>]*\bng-if\s*=/i', $html) === 1) {
@@ -170,7 +175,7 @@ final class Takeover {
     }
     if (preg_match_all('/\bng-if\s*=\s*(?:"([^"]*)"|\'([^\']*)\')/i', $html, $ifMatches, PREG_SET_ORDER)) {
       foreach ($ifMatches as $match) {
-        $expr = trim($match[1] !== '' ? $match[1] : ($match[2] ?? ''));
+        $expr = trim($match[1] !== '' ? $match[1] : $match[2] ?? '');
         if ($expr !== 'afform.showSubmitButton') {
           return FALSE;
         }
@@ -184,9 +189,9 @@ final class Takeover {
         }
         $attrs = $match[2];
         if (
-          preg_match('/\bsearch-name\s*=\s*["\']([^"\']+)["\']/i', $attrs, $s) === 1 &&
-          preg_match('/\bdisplay-name\s*=\s*["\']([^"\']+)["\']/i', $attrs, $d) === 1 &&
-          isset($includeDisplays["{$s[1]}.{$d[1]}"])
+          preg_match('/\bsearch-name\s*=\s*["\']([^"\']+)["\']/i', $attrs, $s) === 1
+          && preg_match('/\bdisplay-name\s*=\s*["\']([^"\']+)["\']/i', $attrs, $d) === 1
+          && isset($includeDisplays["{$s[1]}.{$d[1]}"])
         ) {
           return FALSE;
         }

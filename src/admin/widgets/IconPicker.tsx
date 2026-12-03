@@ -134,7 +134,9 @@ export function IconDialog({
   }, []);
   const matches = icons.data ? matchIcons(icons.data, search) : [];
   const visible =
-    showAll || matches.length <= INITIAL_ICON_LIMIT ? matches : matches.slice(0, INITIAL_ICON_LIMIT);
+    showAll || matches.length <= INITIAL_ICON_LIMIT
+      ? matches
+      : matches.slice(0, INITIAL_ICON_LIMIT);
   return (
     <dialog
       ref={dialog}

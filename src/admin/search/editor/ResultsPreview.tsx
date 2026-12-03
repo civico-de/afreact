@@ -131,7 +131,10 @@ export function ResultsPreview({
                     className="crm-hover-button"
                     aria-label={ts("Remove %1", { 1: label })}
                     onClick={() => {
-                      onChange({ ...search.api_params, select: select.filter((_, i) => i !== index) });
+                      onChange({
+                        ...search.api_params,
+                        select: select.filter((_, i) => i !== index),
+                      });
                     }}
                   >
                     <i className="crm-i fa-times" role="img" aria-hidden="true" />

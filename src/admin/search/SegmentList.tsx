@@ -72,67 +72,68 @@ export function SegmentList({ dialog, onDialog }: SegmentListProps) {
     <>
       <div className="table-responsive">
         <table className="table table-striped crm-search-admin-segment-listing">
-        <thead>
-          <tr>
-            <th scope="col">{ts("Label")}</th>
-            <th scope="col">{ts("Description")}</th>
-            <th scope="col">{ts("For")}</th>
-            <th scope="col">{ts("Items")}</th>
-            <td />
-          </tr>
-        </thead>
-        <tbody aria-busy={segments.isFetching}>
-          {segments.error ? (
+          <thead>
             <tr>
-              <td colSpan={5} className="crm-error" role="alert">
-                {errorMessage(segments.error)}
-              </td>
+              <th scope="col">{ts("Label")}</th>
+              <th scope="col">{ts("Description")}</th>
+              <th scope="col">{ts("For")}</th>
+              <th scope="col">{ts("Items")}</th>
+              <td />
             </tr>
-          ) : !segments.data ? (
-            <tr>
-              <td colSpan={5} role="status">
-                {ts("Loading…")}
-              </td>
-            </tr>
-          ) : !rows.length ? (
-            <tr>
-              <td colSpan={5}>{ts("None found.")}</td>
-            </tr>
-          ) : (
-            rows.map((row) => (
-              <tr key={row.id}>
-                <td>{row.label}</td>
-                <td>{row.description}</td>
-                <td>{row["entity_name:label"] ?? <em>{ts("Missing")}</em>}</td>
-                <td>{(row.items ?? []).map((item) => item.label).join(", ")}</td>
-                <td className="text-right">
-                  <div className="btn-group btn-group-xs">
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      title={ts("Edit Search Segment")}
-                      onClick={() => {
-                        onDialog({ id: row.id });
-                      }}
-                    >
-                      <i className="crm-i fa-pencil" role="img" aria-hidden="true" /> {ts("Edit")}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-danger"
-                      onClick={() => {
-                        setDeleting(row);
-                      }}
-                    >
-                      <i className="crm-i fa-trash" role="img" aria-hidden="true" /> {ts("Delete")}
-                    </button>
-                  </div>
+          </thead>
+          <tbody aria-busy={segments.isFetching}>
+            {segments.error ? (
+              <tr>
+                <td colSpan={5} className="crm-error" role="alert">
+                  {errorMessage(segments.error)}
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : !segments.data ? (
+              <tr>
+                <td colSpan={5} role="status">
+                  {ts("Loading…")}
+                </td>
+              </tr>
+            ) : !rows.length ? (
+              <tr>
+                <td colSpan={5}>{ts("None found.")}</td>
+              </tr>
+            ) : (
+              rows.map((row) => (
+                <tr key={row.id}>
+                  <td>{row.label}</td>
+                  <td>{row.description}</td>
+                  <td>{row["entity_name:label"] ?? <em>{ts("Missing")}</em>}</td>
+                  <td>{(row.items ?? []).map((item) => item.label).join(", ")}</td>
+                  <td className="text-right">
+                    <div className="btn-group btn-group-xs">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        title={ts("Edit Search Segment")}
+                        onClick={() => {
+                          onDialog({ id: row.id });
+                        }}
+                      >
+                        <i className="crm-i fa-pencil" role="img" aria-hidden="true" /> {ts("Edit")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-danger"
+                        onClick={() => {
+                          setDeleting(row);
+                        }}
+                      >
+                        <i className="crm-i fa-trash" role="img" aria-hidden="true" />{" "}
+                        {ts("Delete")}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
       <Pager
         settings={{ show_count: true, expose_limit: true }}

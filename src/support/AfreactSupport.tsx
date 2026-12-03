@@ -73,7 +73,10 @@ function flushTaskBatch() {
         for (const [index, item] of chunk.entries()) {
           const rows = results[`t${String(index)}`];
           if (rows) item.resolve(rows);
-          else item.reject(new Error(`Missing getSearchTasks result for ${item.search}.${item.display}`));
+          else
+            item.reject(
+              new Error(`Missing getSearchTasks result for ${item.search}.${item.display}`),
+            );
         }
       },
       () => {

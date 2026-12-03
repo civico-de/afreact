@@ -18,10 +18,7 @@ export function layoutSource(value: string | null): LayoutSource {
 }
 
 /** Resolves "auto" to the fastest preloaded source available for `name` (page → bundle → api). */
-export function resolveSource(
-  name: string,
-  source: LayoutSource,
-): Exclude<LayoutSource, "auto"> {
+export function resolveSource(name: string, source: LayoutSource): Exclude<LayoutSource, "auto"> {
   if (source !== "auto") return source;
   const available = vars();
   if (available.layouts?.[name]) return "page";
