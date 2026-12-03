@@ -66,12 +66,23 @@ export function EntityRef({ id, defn, value, onChange, disabled, describedBy }: 
   const selected = ids.flatMap((item) => lookup.get(keyOf(item)) ?? []);
   const notFound = resolved.isSuccess ? ids.filter((item) => !lookup.has(keyOf(item))) : [];
 
+  const selectSeq = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const change = (next: (string | number)[]) => {
+    const seq = ++selectSeq.current;
     const model = modelValue(defn, next);
     onChange(model);
     setFailed(null);
     // afField's onSelectEntity(): an autofill field loads the chosen record into the form.
     env.onSelect?.(model).catch((error: unknown) => {
+      if (!mounted.current || seq !== selectSeq.current) return;
       setFailed(errorMessage(error));
     });
   };
@@ -87,13 +98,6 @@ export function EntityRef({ id, defn, value, onChange, disabled, describedBy }: 
   useEffect(() => {
     latest.current = { ids, change };
   });
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
   const links = entity === null ? [] : quickAddLinks(defn, entity, env);
   // deviation:quick-add-links-reachable
   // $.fn.crmAutocomplete's quick-add click: the popup's submit response names the new record.

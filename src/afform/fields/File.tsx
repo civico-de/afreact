@@ -28,7 +28,8 @@ export function FileField({ id, defn, value, onChange, disabled, describedBy }: 
   const uploads = useContext(UploadsContext);
   const key = useId();
   const input = useRef<HTMLInputElement>(null);
-  const [replaced, setReplaced] = useState(false);
+  const [focusTick, setFocusTick] = useState(0);
+  const focusedTick = useRef(0);
   const stored = isFileInfo(value) && value.id ? value : null;
   const latest = useRef({ onChange, env });
   useEffect(() => {
@@ -38,7 +39,6 @@ export function FileField({ id, defn, value, onChange, disabled, describedBy }: 
   // deviation:repeat-remove-undo
   // A file input cannot be refilled: an undone removal's file shows by name instead.
   const [restored, setRestored] = useState(() => uploads?.restored.get(owner) ?? null);
-  const [dropped, setDropped] = useState(false);
 
   const upload = (file: File): PendingUpload => ({
     file,
@@ -85,8 +85,11 @@ export function FileField({ id, defn, value, onChange, disabled, describedBy }: 
   );
   useEffect(() => {
     // deviation:file-replace-button
-    if ((replaced && !stored) || dropped) input.current?.focus();
-  }, [replaced, stored, dropped]);
+    if (focusTick > focusedTick.current && input.current) {
+      focusedTick.current = focusTick;
+      input.current.focus();
+    }
+  }, [focusTick, stored, restored]);
 
   if (!uploads || env.entityIndex === undefined)
     return <Unsupported what={fileOutsideFormNote(defn)} />;
@@ -100,7 +103,7 @@ export function FileField({ id, defn, value, onChange, disabled, describedBy }: 
       // deviation:replace-join-file-clears
       onChange({ id: null, file_name: null });
       setRestored(null);
-      setReplaced(true);
+      setFocusTick((count) => count + 1);
     };
     return (
       <span>
@@ -138,7 +141,7 @@ export function FileField({ id, defn, value, onChange, disabled, describedBy }: 
       uploads.pending.delete(key);
       uploads.changed();
       setRestored(null);
-      setDropped(true);
+      setFocusTick((count) => count + 1);
     };
     return (
       <span id={id}>

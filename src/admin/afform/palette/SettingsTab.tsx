@@ -133,7 +133,7 @@ function Navigation() {
           />{" "}
           {ts("Add to Navigation Menu")}
         </label>
-        {navigation && (
+        {afform.server_route && navigation && (
           <div className="form-group">
             <DebouncedInput
               className="form-control"
@@ -313,7 +313,7 @@ function Placement() {
         </div>
       )}
       <Navigation />
-      {(!!afform.navigation || hasPlacementEntities(editor.meta, afform)) && (
+      {((!!afform.server_route && !!afform.navigation) || hasPlacementEntities(editor.meta, afform)) && (
         <div className="form-group">
           <div className="form-inline">
             <span className="afreact-palette-label">{title("icon")}</span>{" "}

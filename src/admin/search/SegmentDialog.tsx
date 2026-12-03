@@ -36,7 +36,7 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
     queryFn: async () => {
       const [found] = await api4<Segment>("SearchSegment", "get", { where: [["id", "=", id]] });
       if (!found) throw new Error(ts("Search segment %1 not found.", { 1: String(id) }));
-      return found;
+      return { ...found, items: Array.isArray(found.items) ? found.items : [] };
     },
     enabled: id !== undefined,
     gcTime: 0,
@@ -62,6 +62,14 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
     if (!dialog.current?.open) dialog.current?.showModal();
   });
 
+  const closed = useRef(false);
+  useEffect(
+    () => () => {
+      closed.current = true;
+    },
+    [],
+  );
+
   const update = (change: Partial<Segment>) => {
     if (segment) setDraft({ ...segment, ...change });
   };
@@ -77,9 +85,11 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
     try {
       await api4("SearchSegment", "save", { records: [segment] });
       status.resolve();
+      if (closed.current) return;
       onClose(true);
     } catch (failure) {
       status.reject();
+      if (closed.current) return;
       setError(errorMessage(failure));
       setSaving(false);
     }
@@ -99,6 +109,9 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
       className="afreact-dialog afreact-dialog-wide"
       aria-labelledby={titleId}
       aria-busy={!segment}
+      onCancel={(event) => {
+        if (saving) event.preventDefault();
+      }}
       onClose={() => {
         onClose(false);
       }}
@@ -384,6 +397,7 @@ export function SegmentDialog({ id, entity, onClose }: SegmentDialogProps) {
         <button
           type="button"
           className="btn btn-secondary"
+          disabled={saving}
           onClick={() => {
             onClose(false);
           }}

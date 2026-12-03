@@ -1,5 +1,12 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFollowButton } from "../../search/Menu";
+
+const DropdownDismissContext = createContext<(() => void) | null>(null);
+
+/** Closes the enclosing Dropdown popover without moving focus (e.g. before removing its owner). */
+export function useDismissDropdown(): () => void {
+  return useContext(DropdownDismissContext) ?? (() => {});
+}
 
 interface DropdownProps {
   buttonClass: string;
@@ -49,6 +56,9 @@ export function Dropdown({
     };
   }, []);
 
+  const dismiss = () => {
+    document.getElementById(id)?.hidePopover();
+  };
   const close = () => {
     closeMenu(id);
   };
@@ -81,7 +91,11 @@ export function Dropdown({
           close();
         }}
       >
-        {open && children(close)}
+        {open && (
+          <DropdownDismissContext.Provider value={dismiss}>
+            {children(close)}
+          </DropdownDismissContext.Provider>
+        )}
       </ul>
     </div>
   );

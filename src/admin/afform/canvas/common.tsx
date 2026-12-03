@@ -1,5 +1,5 @@
 import { createContext, useContext, useId, type ReactNode } from "react";
-import { Dropdown } from "../../widgets/Dropdown";
+import { Dropdown, useDismissDropdown } from "../../widgets/Dropdown";
 import { editNode, removeAt, useEditor } from "../context";
 import { textAttribute } from "../model";
 import {
@@ -254,8 +254,16 @@ export function MenuCheck({
 
 /** A delete entry: the element goes, and the menu with it. */
 export function DeleteAction({ ops, label }: { ops: NodeOps; label: string }) {
+  const dismiss = useDismissDropdown();
   return (
-    <MenuAction onClick={ops.remove} icon="fa-trash" danger>
+    <MenuAction
+      onClick={() => {
+        dismiss();
+        ops.remove();
+      }}
+      icon="fa-trash"
+      danger
+    >
       {label}
     </MenuAction>
   );

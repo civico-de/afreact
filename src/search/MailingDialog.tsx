@@ -59,7 +59,7 @@ export function MailingDialog({ task, ids, onCreated, onCancel }: MailingDialogP
   const options = types.data ?? [];
   const chosenType = templateType ?? options[0]?.id ?? null;
   const count = recipients.data;
-  const ready = !!name && !!count && !creating;
+  const ready = !!name && !!count && !creating && !types.isLoading;
 
   const closed = useRef(false);
   useEffect(() => {

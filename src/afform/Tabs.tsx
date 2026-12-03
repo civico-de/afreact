@@ -148,16 +148,23 @@ function onTabKey(
 /** A control found invalid on submit selects its tab first, so that the form can focus it. */
 function useShowInvalid(panelIds: string[], names: string[], select: (name: string) => void) {
   const root = useRef<HTMLDivElement>(null);
+  const revealed = useRef(false);
   const onInvalid = useEffectEvent((event: Event) => {
+    if (revealed.current) return;
     const { target } = event;
     const index = panelIds.findIndex(
       (id) => target instanceof Node && !!document.getElementById(id)?.contains(target),
     );
     const name = names[index];
-    if (name !== undefined)
+    if (name !== undefined) {
+      revealed.current = true;
+      queueMicrotask(() => {
+        revealed.current = false;
+      });
       flushSync(() => {
         select(name);
       });
+    }
   });
   useEffect(() => {
     const element = root.current;
@@ -391,8 +398,8 @@ export function Tabset({
 
   const body = (
     <>
-      {notes.map((note) => (
-        <Unsupported key={note} what={note} />
+      {notes.map((note, index) => (
+        <Unsupported key={`${index}:${note}`} what={note} />
       ))}
       <ul role="tablist" className={ui ? `crm-tab-list ${UI_LIST}` : "nav nav-tabs crm-tab-list"}>
         {strip}

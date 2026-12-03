@@ -113,7 +113,7 @@ export function Menu({
     if (open && plain && document.activeElement === button.current) items()[0]?.focus();
   }, [open, plain, links]);
 
-  useFollowButton(open, alignRight, menu, button);
+  useFollowButton(open, alignRight, menu, button, links.length);
 
   const openWith = (focus: "first" | "last") => {
     focusOnOpen.current = focus;
@@ -259,6 +259,7 @@ export function useFollowButton(
   alignRight: boolean,
   menu: RefObject<HTMLElement | null>,
   button: RefObject<HTMLElement | null>,
+  itemCount?: number,
 ): void {
   useLayoutEffect(() => {
     const list = menu.current;
@@ -283,12 +284,16 @@ export function useFollowButton(
       following?.removeEventListener("scroll", schedule, true);
       following?.removeEventListener("resize", schedule);
     };
-  }, [open, alignRight, menu, button]);
+  }, [open, alignRight, menu, button, itemCount]);
 }
 
 function placeMenu(list: HTMLElement, anchor: HTMLElement, alignRight: boolean) {
   const box = anchor.getBoundingClientRect();
-  const height = document.documentElement.clientHeight;
+  const docHeight = document.documentElement.clientHeight;
+  const height =
+    window.innerHeight > 0 && docHeight > 0
+      ? Math.min(window.innerHeight, docHeight)
+      : docHeight || window.innerHeight;
   const width = document.documentElement.clientWidth;
   // deviation:actions-menu-in-viewport
   // A long menu scrolls within the viewport; one that fits better above its button goes there.
