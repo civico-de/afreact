@@ -29,9 +29,10 @@ final class ProductionForms {
         ->execute();
       $supported = [];
       foreach ($records as $form) {
+        $name = Afforms::field($form, 'name');
         $html = self::html($angular, Afforms::field($form, 'module_name'));
         if ($html !== NULL && MarkupSupport::html($html, $includeDisplays)) {
-          $supported[] = Afforms::field($form, 'name');
+          $supported[] = $name;
         }
       }
       return $supported;
@@ -63,7 +64,7 @@ final class ProductionForms {
     foreach ($displays as $display) {
       $search = Record::string($display, 'saved_search_id.name');
       $name = Record::string($display, 'name');
-      if ($search !== NULL && $name !== NULL && MarkupSupport::hasIncludeColumn(Record::array($display, 'settings'))) {
+      if ($search !== NULL && $name !== NULL && DisplaySupport::hasIncludeColumn(Record::array($display, 'settings'))) {
         $found["{$search}.{$name}"] = TRUE;
       }
     }

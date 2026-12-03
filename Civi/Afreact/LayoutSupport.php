@@ -65,9 +65,7 @@ final class LayoutSupport {
     if (!str_starts_with($tag, 'crm-search-display-')) {
       return TRUE;
     }
-    return (
-      isset(MarkupSupport::SEARCH_TAGS[$tag]) && !MarkupSupport::hasIncludeColumn(Record::array($node, 'settings'))
-    );
+    return isset(DisplaySupport::TAGS[$tag]) && !DisplaySupport::hasIncludeColumn(Record::array($node, 'settings'));
   }
 
   /**

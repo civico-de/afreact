@@ -223,6 +223,18 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
       '<crm-search-display-table search-name="S" display-name="D"></crm-search-display-table>',
       ['S.D' => TRUE],
     ));
+    // A display tag without names matches no listed display.
+    $this->assertTrue(MarkupSupport::html('<crm-search-display-table></crm-search-display-table>', ['' => TRUE]));
+    // A match that exhausts the backtrack limit keeps the form on Angular.
+    // @mago-expect lint:no-ini-set -- a low limit is the only way to make a match fail
+    $limit = ini_set('pcre.backtrack_limit', '100');
+    try {
+      $this->assertFalse(MarkupSupport::html('<af-tab ' . str_repeat('a', 10_000) . ' ng-model'));
+    }
+    finally {
+      // @mago-expect lint:no-ini-set -- restores the limit set above
+      ini_set('pcre.backtrack_limit', (string) $limit);
+    }
   }
 
 }
