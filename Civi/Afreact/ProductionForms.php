@@ -4,15 +4,18 @@ declare(strict_types = 1);
 
 namespace Civi\Afreact;
 
-use Civi\Angular\Manager;
 use Civi\Api4\Afform;
 use Civi\Api4\SearchDisplay;
 
 /**
  * The forms production mode hands to React: every non-block form whose raw markup MarkupSupport
- * accepts. Read from raw partials and one SearchDisplay query, without compiling each form.
+ * accepts. Reads Afform HTML layouts directly (without initializing Angular Manager, which would
+ * re-enter hook_civicrm_angularModules -> Dashlets::forms -> Takeover::forms) plus one
+ * SearchDisplay query.
  */
 final class ProductionForms {
+
+  private static bool $resolving = FALSE;
 
   /**
    * Cached in core's Angular cache, which saving a form or flushing caches clears.
@@ -20,36 +23,32 @@ final class ProductionForms {
    * @return list<string>
    */
   public static function names(): array {
+    if (self::$resolving) {
+      return [];
+    }
     return Afforms::cached('production_supported_forms', static function (): array {
-      $angular = Afforms::angular();
-      $includeDisplays = self::displaysWithIncludeColumns();
-      $records = Afform::get(checkPermissions: FALSE)
-        ->addWhere('type', '!=', 'block')
-        ->addSelect('name', 'module_name')
-        ->execute();
-      $supported = [];
-      foreach ($records as $form) {
-        $name = Afforms::field($form, 'name');
-        $html = self::html($angular, Afforms::field($form, 'module_name'));
-        if ($html !== NULL && MarkupSupport::html($html, $includeDisplays)) {
-          $supported[] = $name;
+      self::$resolving = TRUE;
+      try {
+        $includeDisplays = self::displaysWithIncludeColumns();
+        $records = Afform::get(checkPermissions: FALSE)
+          ->addWhere('type', '!=', 'block')
+          ->addSelect('name', 'layout')
+          ->setLayoutFormat('html')
+          ->execute();
+        $supported = [];
+        foreach ($records as $form) {
+          $name = Afforms::field($form, 'name');
+          $html = Record::string($form, 'layout');
+          if ($html !== NULL && MarkupSupport::html($html, $includeDisplays)) {
+            $supported[] = $name;
+          }
         }
+        return $supported;
       }
-      return $supported;
+      finally {
+        self::$resolving = FALSE;
+      }
     });
-  }
-
-  /**
-   * The form's own markup, or NULL when its module has none to read.
-   */
-  private static function html(Manager $angular, string $module): ?string {
-    try {
-      $partials = $angular->getRawPartials($module);
-    }
-    catch (\Throwable) {
-      return NULL;
-    }
-    return Record::string($partials, "~/{$module}/{$module}.aff.html");
   }
 
   /**
