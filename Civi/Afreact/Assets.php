@@ -36,25 +36,12 @@ final class Assets {
    * Adds the bundle and lets plugins add theirs once per request and builder, for `$builder` on a
    * builder page and '' elsewhere.
    */
-  /**
-   * The preload markup for an entry bundle, built once per request.
-   */
-  public static function preloadEntry(string $entry = 'dist/afreact.js'): string {
-    $key = self::class . '::preloads:' . $entry;
-    $preloads = \Civi::$statics[$key] ?? NULL;
-    if (!is_string($preloads)) {
-      $preloads = self::preloads($entry);
-      \Civi::$statics[$key] = $preloads;
-    }
-    return $preloads;
-  }
-
   public static function load(string $builder = ''): void {
     // Fixed file names: CiviCRM's resource cache code busts browser caches after flushes and upgrades.
     // Strings::add() supplies the bundle's texts, so core's own extraction stays off.
     \Civi::resources()
       ->addModuleFile(E::LONG_NAME, 'dist/afreact.js', ['translate' => FALSE])
-      ->addMarkup(self::preloadEntry('dist/afreact.js'), [
+      ->addMarkup(Preloads::markup('dist/afreact.js'), [
         'name' => 'afreact-preloads',
         'region' => 'html-header',
       ])
@@ -97,45 +84,6 @@ final class Assets {
       BuilderPanels::add($builder, $panels, $replaces);
     }
     Checkout::addVars();
-  }
-
-  /**
-   * Preload links for the chunks the bundle imports statically (including transitive dependencies),
-   * cached across requests so the browser fetches the entire static chunk graph in one parallel
-   * burst from `<head>` without a 2nd-hop waterfall.
-   */
-  private static function preloads(string $entryFile = 'dist/afreact.js'): string {
-    return Afforms::cached('preloads_' . $entryFile, static function () use ($entryFile): string {
-      $queue = [$entryFile];
-      $visited = [$entryFile => TRUE];
-      $chunks = [];
-      while ($queue !== []) {
-        $file = array_shift($queue);
-        $source = file_get_contents(E::path($file));
-        if ($source === FALSE) {
-          if ($file === $entryFile) {
-            throw new \CRM_Core_Exception("{$entryFile} is missing; run bun run build.");
-          }
-          continue;
-        }
-        $dir = dirname($file);
-        preg_match_all('~\bfrom\s*"\./([^"]+\.js)"~', $source, $imports);
-        foreach ($imports[1] as $relative) {
-          $target = $dir === '.' ? $relative : "{$dir}/{$relative}";
-          if (isset($visited[$target])) {
-            continue;
-          }
-          $visited[$target] = TRUE;
-          $chunks[] = $target;
-          $queue[] = $target;
-        }
-      }
-      $links = '';
-      foreach ($chunks as $chunk) {
-        $links .= '<link rel="modulepreload" href="' . htmlspecialchars(E::url($chunk)) . '">' . "\n";
-      }
-      return $links;
-    });
   }
 
   /**
