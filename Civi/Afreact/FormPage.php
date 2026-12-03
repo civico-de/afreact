@@ -49,6 +49,7 @@ final class FormPage extends AutoSubscriber {
       FormPageTitle::apply($page, $name);
       $page->assign('afreactName', $name);
       Assets::load();
+      Assets::layouts('page', [$name]);
       $e->tplName = self::TEMPLATE;
     }
   }

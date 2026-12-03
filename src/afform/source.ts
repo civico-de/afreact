@@ -6,15 +6,27 @@ import type { SimilarContactSettings } from "./similarContacts";
 import type { FormDefinition } from "./types";
 
 /**
- * Where <afreact-form source="…"> takes its layout from: the Afreact.getForm API (default),
- * the page (Civi\Afreact\Assets::layouts), or the compiled Angular module file.
+ * Where <afreact-form source="…"> takes its layout from: auto (default: page → bundle → api),
+ * the Afreact.getForm API, the page (Civi\Afreact\Assets::layouts), or the compiled Angular module file.
  */
-export type LayoutSource = "api" | "page" | "bundle";
+export type LayoutSource = "auto" | "api" | "page" | "bundle";
 
 export function layoutSource(value: string | null): LayoutSource {
-  if (value === null || value === "api") return "api";
-  if (value === "page" || value === "bundle") return value;
+  if (value === null || value === "auto") return "auto";
+  if (value === "api" || value === "page" || value === "bundle") return value;
   throw new Error(`Unknown layout source "${value}"`);
+}
+
+/** Resolves "auto" to the fastest preloaded source available for `name` (page → bundle → api). */
+export function resolveSource(
+  name: string,
+  source: LayoutSource,
+): Exclude<LayoutSource, "auto"> {
+  if (source !== "auto") return source;
+  const available = vars();
+  if (available.layouts?.[name]) return "page";
+  if (available.bundle?.url && available.bundle.forms[name]) return "bundle";
+  return "api";
 }
 
 export interface AfreactVars {
@@ -59,16 +71,17 @@ export async function loadDefinition(
   source: LayoutSource,
   client: QueryClient,
 ): Promise<FormDefinition> {
-  if (source === "page") {
+  const resolved = resolveSource(name, source);
+  if (resolved === "page") {
     const layouts = vars().layouts;
-    if (!layouts) throw notProvided(source);
+    if (!layouts) throw notProvided(resolved);
     const layout = layouts[name];
     if (!layout) throw forbidden(name);
     return layout;
   }
-  if (source === "bundle") {
+  if (resolved === "bundle") {
     const bundle = vars().bundle;
-    if (!bundle) throw notProvided(source);
+    if (!bundle) throw notProvided(resolved);
     const { url } = bundle;
     if (url === null || !bundle.forms[name]) throw forbidden(name);
     // Every form on the page shares one file and one request.

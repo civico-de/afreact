@@ -42,7 +42,7 @@ import {
 import { replacePageTitle, titleWithLabels } from "./pageTitle";
 import { announceSaved } from "./popup";
 import { countDisplays } from "./SearchFieldset";
-import { loadDefinition, type LayoutSource } from "./source";
+import { loadDefinition, resolveSource, type LayoutSource } from "./source";
 import { useConditionalChanges } from "./conditionalChanges";
 import type { Filled } from "./fields/autofill";
 import { followRoute, initialiseData, joinOffsets } from "./structure";
@@ -353,7 +353,7 @@ const focus = (element: HTMLElement | null) => {
 
 export function AfreactForm({
   name,
-  source = "api",
+  source = "auto",
   location = window.location,
   options,
   pageTitle = false,
@@ -371,7 +371,12 @@ export function AfreactForm({
   return (
     <DebugSection value={ts("Form %1", { 1: name })}>
       {debugMode() && (
-        <FormDebug name={name} source={source} options={options} location={location} />
+        <FormDebug
+          name={name}
+          source={resolveSource(name, source)}
+          options={options}
+          location={location}
+        />
       )}
       {loaded.isSuccess ? (
         <RouteOptionsContext.Provider value={options}>

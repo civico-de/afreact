@@ -9,7 +9,7 @@ import { useRef, useState } from "react";
 import { api4, api4Batch, errorMessage, type ApiResult } from "../api/civi";
 import { debugAllowed } from "../debug/debug";
 import { DebugSwitch } from "../debug/DebugSwitch";
-import { loadDefinition, type LayoutSource } from "../afform/source";
+import { loadDefinition } from "../afform/source";
 import { layoutProblems, noteKind, rowConditionCautions, taskDisplays } from "../afform/support";
 import type { NoteKind } from "../afform/support";
 import type { LayoutNode } from "../afform/types";
@@ -31,12 +31,6 @@ function loadForms(): Promise<SupportRow[]> {
     where: [["type", "!=", "block"]],
     orderBy: { title: "ASC" },
   });
-}
-
-/** Prefer the page's compiled Angular module bundle when SupportPage provided it, avoiding N API calls. */
-function layoutSourceFor(name: string): LayoutSource {
-  const bundle = window.CRM.vars?.afreact?.bundle;
-  return bundle?.url && bundle.forms[name] ? "bundle" : "api";
 }
 
 interface PendingTaskCall {
@@ -189,7 +183,7 @@ export function AfreactSupport({
     queries: rows.map((row) => ({
       queryKey: ["afreact-support", row.name],
       queryFn: async () => {
-        const { layout } = await loadDefinition(row.name, layoutSourceFor(row.name), client);
+        const { layout } = await loadDefinition(row.name, "auto", client);
         const problems = [
           ...layoutProblems(layout, checkedOptions(row)),
           ...(await taskProblems(layout, client)),

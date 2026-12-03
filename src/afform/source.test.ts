@@ -17,10 +17,41 @@ afterEach(() => {
 });
 
 describe("layoutSource", () => {
-  it("defaults to the API and rejects unknown sources", () => {
-    expect(layoutSource(null)).toBe("api");
+  it("defaults to auto and rejects unknown sources", () => {
+    expect(layoutSource(null)).toBe("auto");
+    expect(layoutSource("auto")).toBe("auto");
+    expect(layoutSource("api")).toBe("api");
+    expect(layoutSource("page")).toBe("page");
     expect(layoutSource("bundle")).toBe("bundle");
     expect(() => layoutSource("file")).toThrow('Unknown layout source "file"');
+  });
+});
+
+describe("auto source resolution", () => {
+  it("prefers page, then bundle, then falls back to api", async () => {
+    const meta = { name: "afformA" };
+    const form = { name: "afformA", title: "A", type: "form", meta, layout: [], strings: [] as [] };
+    window.CRM.vars = { afreact: { layouts: { afformA: form }, bundle } };
+    await expect(loadDefinition("afformA", "auto", createQueryClient())).resolves.toBe(form);
+    expect(window.CRM.api4).not.toHaveBeenCalled();
+
+    window.CRM.vars = { afreact: { bundle } };
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({ afformA: { partials: { "~/afformA/afformA.aff.html": "<p>b</p>" } } }),
+        ),
+      );
+    vi.stubGlobal("fetch", fetch);
+    const fromBundle = await loadDefinition("afformA", "auto", createQueryClient());
+    expect(fromBundle.layout).toEqual([{ "#tag": "p", "#children": [{ "#text": "b" }] }]);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    delete window.CRM.vars;
+    vi.mocked(window.CRM.api4).mockResolvedValueOnce([form]);
+    await expect(loadDefinition("afformA", "auto", createQueryClient())).resolves.toBe(form);
+    expect(window.CRM.api4).toHaveBeenCalledWith("Afreact", "getForm", { name: "afformA" });
   });
 });
 
