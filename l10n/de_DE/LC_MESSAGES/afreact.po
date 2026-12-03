@@ -86,3 +86,9 @@ msgstr "Einstellungen des React-Renderers"
 
 msgid "Render every supported form with React"
 msgstr "Alle unterstützten Formulare mit React zeichnen"
+
+msgid "Production mode: render all supported forms and builders with React"
+msgstr "Produktivmodus: alle unterstützten Formulare und Builder mit React zeichnen"
+
+msgid "Automatically renders every supported form (including newly created forms) and all available builders (SearchKit and FormBuilder) with React, while leaving Angular-only forms on Angular."
+msgstr "Zeichnet jedes unterstützte Formular (auch neu angelegte) und alle verfügbaren Builder (SearchKit und FormBuilder) automatisch mit React; Formulare, die nur mit Angular laufen, bleiben bei Angular."
