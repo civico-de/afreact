@@ -30,7 +30,11 @@ final class Preloads {
    * burst from `<head>` without a 2nd-hop waterfall.
    */
   private static function links(string $entryFile): string {
-    return Afforms::cached('preloads_' . $entryFile, static function () use ($entryFile): string {
+    $mtime = @filemtime(E::path($entryFile));
+    if ($mtime === FALSE) {
+      throw new \CRM_Core_Exception("{$entryFile} is missing; run bun run build.");
+    }
+    return Afforms::cached("preloads_{$entryFile}_{$mtime}", static function () use ($entryFile): string {
       $queue = [$entryFile];
       $visited = [$entryFile => TRUE];
       $chunks = [];
