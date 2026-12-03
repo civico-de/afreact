@@ -163,12 +163,13 @@ function DateBound({ time, value, onChange, ...input }: DateBoundProps) {
           onChange(time ? fromLocalDateTime(text) : text || null);
         }}
       />
-      <ClearButton
-        onClear={() => {
-          onChange(null);
-        }}
-        hidden={!value || input.disabled}
-      />
+      {Boolean(value) && !input.disabled && (
+        <ClearButton
+          onClear={() => {
+            onChange(null);
+          }}
+        />
+      )}
     </span>
   );
 }

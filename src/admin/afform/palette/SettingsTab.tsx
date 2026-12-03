@@ -647,7 +647,7 @@ function Submissions() {
             }}
           />
           <p className="help-block">
-            {ts("This message wil be displayed when the form is submitted.")}
+            {ts("This message will be displayed when the form is submitted.")}
           </p>
         </div>
       )}

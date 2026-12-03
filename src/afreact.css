@@ -1,5 +1,12 @@
 .afreact-unsupported { border: 1px dashed currentColor; padding: 0.25rem 0.5rem; }
 .afreact-status:empty { display: none; }
+/* Validation summary jump links sit as clearly separated bordered chips rather than running together. */
+.afreact-form > .alert-danger > ul.list-inline,
+#bootstrap-theme .afreact-form > .alert-danger > ul.list-inline { display: flex; flex-wrap: wrap; gap: 0.375rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.afreact-form > .alert-danger > ul.list-inline > li,
+#bootstrap-theme .afreact-form > .alert-danger > ul.list-inline > li { margin: 0; padding: 0; }
+.afreact-form > .alert-danger > ul.list-inline > li > button.btn.btn-link.alert-link,
+#bootstrap-theme .afreact-form > .alert-danger > ul.list-inline > li > button.btn.btn-link.alert-link { padding: 0.125rem 0.5rem; border: 1px solid currentColor; border-radius: 3px; text-decoration: none; }
 /* Native selects take the size the theme gives select2 boxes, and its warning border once changed. */
 .crm-container af-field .afreact-select { display: inline-block; width: var(--crm-input-width); max-width: 100%; }
 .crm-container af-field .afreact-select > select.form-control { width: 100%; }

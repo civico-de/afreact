@@ -286,6 +286,7 @@ export function fieldChoices(
     if (row?.entity === entity.name) addRowChoices(result, editor, row, fields);
     for (const field of fields.fields) {
       const key = `${entity.name}[0][fields][${field.name}]`;
+      if (key in result.defns) continue;
       result.defns[key] = field;
       result.options.push({ id: key, label: fieldLabel(field), group: entity.label });
     }
@@ -295,6 +296,7 @@ export function fieldChoices(
       const group = `${entity.label}: ${joinLabel} ${join.joinIndex + 1}`;
       for (const field of join.fields) {
         const key = `${entity.name}[0][joins][${join.entity}][${join.joinIndex}][${field.name}]`;
+        if (key in result.defns) continue;
         result.defns[key] = field;
         result.options.push({ id: key, label: fieldLabel(field), group });
       }

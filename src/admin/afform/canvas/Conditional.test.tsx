@@ -326,7 +326,6 @@ describe("fieldChoices", () => {
     expect(choices.options).toEqual([
       { id: "Individual1[0][fields][first_name]", label: "Given name", group: "Individual 1" },
       { id: "Individual1[0][fields][gender_id:name]", label: "Gender", group: "Individual 1" },
-      { id: "Individual1[0][fields][first_name]", label: "First Name", group: "Individual 1" },
       {
         id: "Individual1[0][joins][Email][0][email]",
         label: "Email",
