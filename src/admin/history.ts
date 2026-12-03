@@ -85,7 +85,7 @@ export const initialHistory = <T>(state: T): History<T> => ({
 
 const serialized = new WeakMap<object, string>();
 
-function serialize<T>(value: T): string {
+function serialize(value: unknown): string {
   if (typeof value !== "object" || value === null) return JSON.stringify(value);
   let json = serialized.get(value);
   if (json === undefined) {
