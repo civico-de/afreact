@@ -33,13 +33,14 @@ final class Strings {
    */
   public static function add(?string $domain = NULL): void {
     // Each element on a page loads the assets.
-    $key = self::class . ':' . ($domain ?? '');
+    $name = $domain ?? '';
+    $key = self::class . ':' . $name;
     if (isset(\Civi::$statics[$key])) {
       return;
     }
     \Civi::$statics[$key] = TRUE;
     $translations = Afforms::cached(
-      'strings_catalog_' . ($domain ?? 'default'),
+      'strings_catalog_' . $name,
       static fn (): array => self::translate(
         self::texts(),
         array_values(array_unique([E::LONG_NAME, ...($domain !== NULL ? [$domain] : []), ...self::CORE_DOMAINS, NULL])),
