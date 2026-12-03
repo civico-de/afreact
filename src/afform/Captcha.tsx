@@ -165,8 +165,8 @@ function Widget({ className, load, respond, failures, sitekey, theme }: WidgetPr
     let live = true;
     let destroy: (() => void) | null = null;
     setError(null);
-    load().then(
-      (render) => {
+    load()
+      .then((render) => {
         if (!live || !box.current) return;
         const handle = render(box.current, {
           sitekey,
@@ -178,11 +178,10 @@ function Widget({ className, load, respond, failures, sitekey, theme }: WidgetPr
         });
         reset.current = handle.reset;
         destroy = handle.destroy;
-      },
-      (failure: unknown) => {
+      })
+      .catch((failure: unknown) => {
         if (live) setError(failure instanceof Error ? failure.message : String(failure));
-      },
-    );
+      });
     return () => {
       live = false;
       reset.current = null;

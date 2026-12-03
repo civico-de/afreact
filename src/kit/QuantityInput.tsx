@@ -46,7 +46,12 @@ export function QuantityInput({
   describedBy,
 }: QuantityInputProps) {
   // What the box shows while `n` is null: an empty box or text that is no whole number.
+  const [prevN, setPrevN] = useState(value.n);
   const [draft, setDraft] = useState({ text: "", invalid: false, n: null as number | null });
+  if (value.n !== prevN) {
+    setPrevN(value.n);
+    setDraft({ text: "", invalid: false, n: value.n });
+  }
   const texts: Record<QuantityOp, string> = {
     ">=": operatorText[">="] ?? ts("at least"),
     "<=": operatorText["<="] ?? ts("at most"),
@@ -91,6 +96,7 @@ export function QuantityInput({
           // A number box holds "" for text it cannot read, such as a lone "-".
           const bad = event.target.validity.badInput || (text !== "" && !WHOLE.test(text));
           const n = text !== "" && !bad ? Number(text) : null;
+          setPrevN(n);
           setDraft({ text, invalid: bad, n });
           onChange({ ...value, n }, { invalid: bad });
         }}

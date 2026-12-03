@@ -23,6 +23,7 @@ export function rangeValue(defn: FieldDefn, value: unknown): number {
   const max = Number(attrs.max ?? 100);
   const step = Number(attrs.step ?? 1);
   if (max < min) return min;
+  if (!Number.isFinite(step) || step <= 0) return (min + max) / 2;
   const middle = min + Math.round((max - min) / 2 / step) * step;
   return middle > max ? middle - step : middle;
 }

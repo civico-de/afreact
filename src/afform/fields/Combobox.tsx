@@ -212,7 +212,7 @@ export function Combobox(props: ComboboxProps) {
       } else if (type === types.InputBlur || type === types.InputKeyDownEscape) setQuery(null);
     },
     onHighlightedIndexChange: ({ highlightedIndex }) => {
-      if (highlightedIndex === items.length - 1) loadMore();
+      if (highlightedIndex >= 0 && highlightedIndex === items.length - 1) loadMore();
     },
   });
   const { isOpen, highlightedIndex } = combobox;

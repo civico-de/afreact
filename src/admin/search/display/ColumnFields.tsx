@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useId, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { api4, errorMessage } from "../../../api/civi";
 import { crmAlert } from "../../../html";
 import { itemText, searchPage, type AutocompleteItem } from "../../../afform/fields/autocomplete";
@@ -1098,12 +1098,24 @@ function SubsearchColumn(props: ColumnEditing) {
   const subsearch = info.data?.savedSearch;
   const fields = subsearch ? subsearchFields(ctx, subsearch) : [];
   const [noIdFilter, setNoIdFilter] = useState(false);
+  const searchSeq = useRef(0);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const setFilters = (next: SubsearchFilter[]) => {
     editCol((c) => {
-      if (c.subsearch) c.subsearch.filters = next;
+      const target = c.subsearch ?? { filters: [], subsearch_mode: "dropdown" };
+      target.filters = next;
+      c.subsearch = target;
     });
   };
   const chooseSearch = async (name: string | null) => {
+    const seq = ++searchSeq.current;
+    setNoIdFilter(false);
     // deviation:subsearch-cleared-drops-filters
     editCol((c) => {
       c.subsearch = { ...sub, search: name ?? undefined, display: null, filters: [] };
@@ -1124,7 +1136,7 @@ function SubsearchColumn(props: ColumnEditing) {
           ],
         }),
       ]);
-      if (!found) return;
+      if (!found || !mounted.current || seq !== searchSeq.current) return;
       const base = getEntity(ctx.meta, ctx.search.api_entity);
       const baseKey = base?.primary_key[0] ?? "id";
       const defaults = found.api_params.select.flatMap((fieldName) => {
@@ -1143,6 +1155,7 @@ function SubsearchColumn(props: ColumnEditing) {
         c.subsearch.filters = defaults;
       });
     } catch (error) {
+      if (!mounted.current || seq !== searchSeq.current) return;
       crmAlert(errorMessage(error), ts("Error"), "error");
     }
   };
@@ -1190,7 +1203,9 @@ function SubsearchColumn(props: ColumnEditing) {
           onChange={(event) => {
             const value = event.target.value;
             editCol((c) => {
-              if (c.subsearch) c.subsearch.subsearch_mode = value;
+              const target = c.subsearch ?? { filters: [], subsearch_mode: "dropdown" };
+              target.subsearch_mode = value;
+              c.subsearch = target;
             });
           }}
         >
@@ -1230,7 +1245,9 @@ function SubsearchColumn(props: ColumnEditing) {
               onChange={(event) => {
                 const value = event.target.value;
                 editCol((c) => {
-                  if (c.subsearch) c.subsearch.display = value || null;
+                  const target = c.subsearch ?? { filters: [], subsearch_mode: "dropdown" };
+                  target.display = value || null;
+                  c.subsearch = target;
                 });
               }}
             >

@@ -768,6 +768,7 @@ function TaskDialog({ running, entity, runParams, onDone }: TaskDialogProps) {
     let ran = false;
     try {
       for (const [index, range] of ranges.entries()) {
+        if (!mounted.current) return;
         // deviation:bulk-progress-per-batch
         setProgress({ percent: Math.floor((100 * index) / ranges.length), ...range });
         const [callEntity, action, params] = inline
@@ -775,10 +776,12 @@ function TaskDialog({ running, entity, runParams, onDone }: TaskDialogProps) {
           : batchCall(apiBatch, entity, ids.slice(range.first, range.last));
         ran = true;
         const result = await api4(callEntity, action, params);
+        if (!mounted.current) return;
         fetched += countFetched(result, `${callEntity}.${action}`);
         matched += result.countMatched ?? result.count ?? 0;
         rows.push(...result.filter(isRecord));
       }
+      if (!mounted.current) return;
       setProgress({ percent: 100, first: 0, last: ids.length });
       let text: string;
       if (inline) {
@@ -802,6 +805,7 @@ function TaskDialog({ running, entity, runParams, onDone }: TaskDialogProps) {
       }
       finish({ ran, message: text });
     } catch (error) {
+      if (!mounted.current) return;
       // deviation:bulk-error-both-messages
       // Core shows its own message instead of the server's; React shows both.
       const text = [message(apiBatch.errorMsg, ids.length), errorMessage(error)]
@@ -817,10 +821,21 @@ function TaskDialog({ running, entity, runParams, onDone }: TaskDialogProps) {
     onDone(result);
   };
 
+  const mounted = useRef(true);
+  const shown = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   // deviation:bulk-confirm-native-dialog
   // The dialog mounts once per task. Without a question or field to fill the run starts at once.
   useEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
+    if (!shown.current && !dialog.current?.open) {
+      shown.current = true;
+      dialog.current?.showModal();
+    }
     if (!confirmMsg && !fields.length) void start();
   });
 
@@ -965,12 +980,15 @@ function DownloadDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState<DownloadFormat>("csv");
   const [busy, setBusy] = useState(false);
+  const started = useRef(false);
   const done = useRef(false);
   const count = ids.length || (rowCount ?? 0);
   const entityTitle = count === 1 ? entity.title : entity.title_plural;
 
   // deviation:download-failure-closes
   const download = async () => {
+    if (started.current) return;
+    started.current = true;
     setBusy(true);
     // deviation:download-dialog-status
     // The buttons go disabled, so the focus moves to the title rather than off the dialog.
@@ -981,11 +999,13 @@ function DownloadDialog({
         downloadParams(runParams, ids, format, { rowKeys, all: running.all }),
         fallback,
       );
+      if (done.current) return;
       saveBlob(file.blob, file.fileName);
       const text = ts("%1 has been downloaded to your computer.", { 1: file.fileName });
       crmAlert(text, ts("Download Complete"), "success");
       finish(text);
     } catch (error) {
+      if (done.current) return;
       const text = errorMessage(error);
       crmAlert(text, ts("Error"), "error");
       finish(text);
@@ -1001,7 +1021,10 @@ function DownloadDialog({
 
   useEffect(() => {
     if (!dialog.current?.open) dialog.current?.showModal();
-  });
+    return () => {
+      done.current = true;
+    };
+  }, []);
 
   return (
     <dialog

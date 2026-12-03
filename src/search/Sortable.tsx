@@ -293,7 +293,11 @@ export function TreeDnd({ nameOf, placeOf, disabled, onMove, children }: TreeDnd
         stepped = null;
       }}
       onDragEnd={({ active, over }) => {
+        stepped = null;
         if (over && active.id !== over.id && !disabled) onMove(active.id, over.id);
+      }}
+      onDragCancel={() => {
+        stepped = null;
       }}
     >
       {children}

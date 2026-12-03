@@ -1,6 +1,7 @@
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useId, type ReactNode } from "react";
-import { api4 } from "../../../api/civi";
+import { api4, errorMessage } from "../../../api/civi";
+import { crmAlert } from "../../../html";
 import { IconPicker } from "../../widgets/IconPicker";
 import { ModelText } from "../../widgets/ModelText";
 import { Picker, type PickerOption } from "../../widgets/Picker";
@@ -235,7 +236,8 @@ export function PagerConfig({
   const pager = typeof s.pager === "object" ? s.pager : null;
   const setPager = (key: "expose_limit" | "show_count" | "hide_single") => {
     edit((d) => {
-      if (typeof d.settings.pager === "object") d.settings.pager[key] = !d.settings.pager[key];
+      if (d.settings.pager && typeof d.settings.pager === "object")
+        d.settings.pager[key] = !d.settings.pager[key];
     });
   };
   return (
@@ -521,12 +523,20 @@ export function TasksConfig({ ctx, draft, edit }: Editing) {
   const toggleJoin = async (join: string) => {
     const entity = entities.find((e) => e.join === join);
     const adding = !joins.includes(join) && Array.isArray(s.actions) && entity;
-    const added = adding ? await client.fetchQuery(searchTasksQuery(entity.entity)) : [];
+    let added: { name: string }[] = [];
+    if (adding) {
+      try {
+        added = await client.fetchQuery(searchTasksQuery(entity.entity));
+      } catch (error: unknown) {
+        crmAlert(errorMessage(error), ts("Error"), "error");
+        return;
+      }
+    }
     edit((d) => {
       toggleEntity(
         d.settings,
         join,
-        joins,
+        enabledJoins(entities, d.settings.actions_entities),
         added.map((task) => task.name),
       );
     });

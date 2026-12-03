@@ -316,8 +316,8 @@ function TabsetNode({ node }: { node: ElementNode }) {
   const submit = draft ? { shown: showSubmitButton, disabled: submitDisabled } : undefined;
   return (
     <>
-      {errors.map((error) => (
-        <Unsupported key={error} what={error} />
+      {errors.map((error, index) => (
+        <Unsupported key={`${index}:${error}`} what={error} />
       ))}
       <Tabset
         node={node}

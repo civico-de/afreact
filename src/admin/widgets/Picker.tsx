@@ -147,7 +147,7 @@ export function Picker(props: PickerProps) {
           }}
         />
       </Suspense>
-      {single && clearable && value.length > 0 && (
+      {single && clearable && !disabled && value.length > 0 && (
         <button
           type="button"
           className="btn btn-xs btn-link afreact-picker-clear"
