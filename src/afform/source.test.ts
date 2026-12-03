@@ -1,6 +1,7 @@
 import { createQueryClient } from "../api/query";
 import type { BundleVars } from "./bundle";
 import { layoutSource, loadDefinition } from "./source";
+import { isElement } from "./types";
 
 const bundle: BundleVars = {
   url: "/bundle.json",
@@ -70,17 +71,22 @@ describe("loadDefinition", () => {
       '<crm-search-display-list search-name="S" settings="{}"></crm-search-display-list></div>';
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ afformA: { partials: { "~/afformA/afformA.aff.html": html } } })),
-      ),
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            JSON.stringify({ afformA: { partials: { "~/afformA/afformA.aff.html": html } } }),
+          ),
+        ),
     );
     vi.mocked(window.CRM.api4).mockImplementation((_entity: string, action: string) =>
       Promise.resolve([{ label: action === "get" ? "Contacts" : "Default list" }]),
     );
     const { layout } = await loadDefinition("afformA", "bundle", createQueryClient());
-    const [table, list] = (layout[0] as { "#children": Record<string, unknown>[] })["#children"];
-    expect(table?.["display-label"]).toBe("Contacts");
-    expect(list?.["display-label"]).toBe("Default list");
+    const [root] = layout;
+    const [table, list] = root && isElement(root) ? (root["#children"] ?? []) : [];
+    expect(table && isElement(table) && table["display-label"]).toBe("Contacts");
+    expect(list && isElement(list) && list["display-label"]).toBe("Default list");
     expect(window.CRM.api4).toHaveBeenCalledWith("SearchDisplay", "get", {
       select: ["label"],
       where: [
