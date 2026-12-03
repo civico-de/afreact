@@ -258,8 +258,9 @@ bundle, and `civicrm/afreact/kit-host` loads that page as a snippet.
 |---|---|
 | `Civi/Api4/Afreact.php`, `Civi/Api4/Action/Afreact/` | `Afreact.getForm` and `Afreact.getTaskSettings` |
 | `Civi/Afreact/LayoutCompiler.php`, `Afforms.php` | Afform partial → layout array, blocks inlined; shared cache and typed records |
-| `Civi/Afreact/Assets.php`, `AssetsEvent.php`, `AttributeSchema.php`, `Checkout.php`, `AngularAssets.php` | bundle loading, the `civi.afreact.assets` event, the layouts handed to the page, the checkout settings and islands |
+| `Civi/Afreact/Assets.php`, `AssetsEvent.php`, `AttributeSchema.php`, `Checkout.php`, `AngularAssets.php`, `Preloads.php` | bundle loading, the `civi.afreact.assets` event, the layouts handed to the page, the checkout settings and islands, the modulepreload links of a bundle's static chunks |
 | `Civi/Afreact/Takeover.php`, `FormPage.php`, `Placements.php`, `PlacedSnippets.php`, `Dashlets.php` | the `afreact_forms` takeover per placement |
+| `Civi/Afreact/ProductionForms.php`, `MarkupSupport.php`, `LayoutSupport.php` | production mode's form list: which forms' markup and layouts run without Angular |
 | `Civi/Afreact/AdminPage.php`, `Builders.php`, `BuilderRoutes.php`, `BuilderPanels.php`, `BuilderReport.php` | builder pages, takeover, plugin panels, report findings |
 | `Civi/Afreact/RenderPage.php`, `SupportPage.php`, `Chrome.php`, `xml/Menu/afreact.xml` | render and support routes and their shared chrome |
 | `settings/`, `templates/afreact/` | the two settings; page and inline templates |

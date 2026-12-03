@@ -195,31 +195,31 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
   }
 
   public function testLayoutSupportedSkipsAngularOnlyNodes(): void {
-    $this->assertTrue(Takeover::layoutSupported([
+    $this->assertTrue(LayoutSupport::supported([
       ['#tag' => 'div', '#children' => [['#tag' => 'af-field', 'name' => 'first_name']]],
       ['#tag' => 'button', 'ng-if' => 'afform.showSubmitButton'],
     ]));
-    $this->assertFalse(Takeover::layoutSupported([
+    $this->assertFalse(LayoutSupport::supported([
       ['#tag' => 'div', 'crm-monaco' => '{}', 'ng-model' => 'options.record'],
     ]));
-    $this->assertFalse(Takeover::layoutSupported([
+    $this->assertFalse(LayoutSupport::supported([
       ['#tag' => 'af-tab', 'ng-if' => 'someCondition'],
     ]));
-    $this->assertFalse(Takeover::layoutSupported([
+    $this->assertFalse(LayoutSupport::supported([
       ['#tag' => 'af-admin-list-menu'],
     ]));
-    $this->assertFalse(Takeover::layoutSupported([
+    $this->assertFalse(LayoutSupport::supported([
       [
         '#tag' => 'crm-search-display-table',
         'settings' => ['columns' => [['type' => 'include', 'path' => '~/crmMsgadm/tagsColumn.html']]],
       ],
     ]));
-    $this->assertTrue(Takeover::htmlSupported(
+    $this->assertTrue(MarkupSupport::html(
       '<af-form><af-field name="first_name" /><button ng-if="afform.showSubmitButton">Submit</button></af-form>',
     ));
-    $this->assertFalse(Takeover::htmlSupported('<div crm-monaco="{}" ng-model="options.record"></div>'));
-    $this->assertFalse(Takeover::htmlSupported('<af-tab ng-if="x"></af-tab>'));
-    $this->assertFalse(Takeover::htmlSupported(
+    $this->assertFalse(MarkupSupport::html('<div crm-monaco="{}" ng-model="options.record"></div>'));
+    $this->assertFalse(MarkupSupport::html('<af-tab ng-if="x"></af-tab>'));
+    $this->assertFalse(MarkupSupport::html(
       '<crm-search-display-table search-name="S" display-name="D"></crm-search-display-table>',
       ['S.D' => TRUE],
     ));
