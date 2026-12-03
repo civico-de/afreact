@@ -73,82 +73,113 @@ export function BodyRows({
   const control = hasControlColumn(settings);
   return rows
     .filter((row) => !collapse.hidden.has(row.key))
-    .map((row, position) => {
-      const cells = (
-        <>
-          {control && (
-            <td
-              className={["crm-search-ctrl-column", rowClass(row, settings), row.cssClass ?? ""]
-                .filter(Boolean)
-                .join(" ")}
-            >
-              {drag?.handle(row)}
-              {select && row.key !== undefined && (
-                <SelectRow select={select} row={row} rowKey={row.key} />
-              )}
-              {settings.collapsible && (
-                <ToggleCollapse
-                  count={descendents(row)}
-                  collapsed={collapse.isCollapsed(row)}
-                  onToggle={() => {
-                    collapse.toggle(row);
-                  }}
-                />
-              )}
-              <RowEditButtons edit={edit} row={row} />
-            </td>
+    .map((row, position) => (
+      <BodyRow
+        key={drag ? keyOf(row.key) : (row.key ?? position)}
+        row={row}
+        settings={settings}
+        subsearch={subsearch}
+        afform={afform}
+        select={select}
+        drag={drag}
+        onLinkClick={onLinkClick}
+        hiddenColumns={hiddenColumns}
+        collapse={collapse}
+        edit={edit}
+        control={control}
+      />
+    ));
+}
+
+function BodyRow({
+  row,
+  settings,
+  subsearch,
+  afform,
+  select,
+  drag,
+  onLinkClick,
+  hiddenColumns,
+  collapse,
+  edit,
+  control,
+}: Omit<BodyRowsProps, "rows" | "hidden"> & {
+  row: Row;
+  hiddenColumns: ReadonlySet<number>;
+  edit: ReturnType<typeof useInlineEditContext>;
+  control: boolean;
+}) {
+  const handleLinkClick = (link: Link, event: MouseEvent<HTMLAnchorElement>) => {
+    onLinkClick(link, row.key, event);
+  };
+  const cells = (
+    <>
+      {control && (
+        <td
+          className={["crm-search-ctrl-column", rowClass(row, settings), row.cssClass ?? ""]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {drag?.handle(row)}
+          {select && row.key !== undefined && (
+            <SelectRow select={select} row={row} rowKey={row.key} />
           )}
-          {row.columns.map((cell, index) => {
-            if (hiddenColumns.has(index)) return null;
-            const column = settings.columns[index];
-            const target = { rowKey: row.key, colIndex: index };
-            // deviation:full-row-editing-class
-            const editing = cell?.edit ? editingClass(edit, target) : "";
-            return (
-              <td
-                key={index}
-                className={[cellClass(column, row, settings, cell?.cssClass), editing]
-                  .filter(Boolean)
-                  .join(" ")}
-                title={cell?.title}
-                data-field-name={column?.key}
+          {settings.collapsible && (
+            <ToggleCollapse
+              count={descendents(row)}
+              collapsed={collapse.isCollapsed(row)}
+              onToggle={() => {
+                collapse.toggle(row);
+              }}
+            />
+          )}
+          <RowEditButtons edit={edit} row={row} />
+        </td>
+      )}
+      {row.columns.map((cell, index) => {
+        if (hiddenColumns.has(index)) return null;
+        const column = settings.columns[index];
+        const target = { rowKey: row.key, colIndex: index };
+        // deviation:full-row-editing-class
+        const editing = cell?.edit ? editingClass(edit, target) : "";
+        return (
+          <td
+            key={index}
+            className={[cellClass(column, row, settings, cell?.cssClass), editing]
+              .filter(Boolean)
+              .join(" ")}
+            title={cell?.title}
+            data-field-name={column?.key}
+          >
+            {cell && (
+              <EditableCell
+                edit={edit}
+                row={row}
+                column={column}
+                colIndex={index}
+                settings={settings}
               >
-                {cell && (
-                  <EditableCell
-                    edit={edit}
-                    row={row}
-                    column={column}
-                    colIndex={index}
-                    settings={settings}
-                  >
-                    <Cell
-                      column={column}
-                      cell={cell}
-                      data={row.data}
-                      subsearch={subsearch}
-                      afform={afform}
-                      onLinkClick={(link, event) => {
-                        onLinkClick(link, row.key, event);
-                      }}
-                    />
-                  </EditableCell>
-                )}
-              </td>
-            );
-          })}
-        </>
-      );
-      // Grouped rows have no key; their order is all that tells them apart.
-      return drag ? (
-        <drag.Row key={keyOf(row.key)} rowKey={keyOf(row.key)}>
-          {cells}
-        </drag.Row>
-      ) : (
-        <PlainRow key={row.key ?? position} rowKey={row.key}>
-          {cells}
-        </PlainRow>
-      );
-    });
+                <Cell
+                  column={column}
+                  cell={cell}
+                  data={row.data}
+                  subsearch={subsearch}
+                  afform={afform}
+                  onLinkClick={handleLinkClick}
+                />
+              </EditableCell>
+            )}
+          </td>
+        );
+      })}
+    </>
+  );
+  // Grouped rows have no key; their order is all that tells them apart.
+  return drag ? (
+    <drag.Row rowKey={keyOf(row.key)}>{cells}</drag.Row>
+  ) : (
+    <PlainRow rowKey={row.key}>{cells}</PlainRow>
+  );
 }
 
 function SelectRow({ select, row, rowKey }: { select: RowSelect; row: Row; rowKey: RowKey }) {

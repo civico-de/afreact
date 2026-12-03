@@ -33,6 +33,7 @@ const loadExportDialog = () => import("./ExportDialog");
 const loadImportDialog = () => import("./ImportDialog");
 const loadSegmentList = () => import("./SegmentList");
 const preloadSearchEditor = preloader(() => import("./SearchEditor"));
+const preloadExportDialog = preloader(loadExportDialog);
 const preloadImportDialog = preloader(loadImportDialog);
 const preloadSegmentList = preloader(loadSegmentList);
 
@@ -992,6 +993,11 @@ function RowButtons({
       srLabel={ts("Row Actions")}
       alignRight
       links={links}
+      onItemHover={(link) => {
+        if (link.task === "export") preloadExportDialog();
+        else if (link.url?.startsWith("#/edit/") || link.url?.startsWith("#/clone/"))
+          preloadSearchEditor();
+      }}
       onLinkClick={(link, event) => {
         if (link.task !== "export" && link.task !== "delete") return;
         event.preventDefault();
@@ -1001,6 +1007,8 @@ function RowButtons({
         <a
           className="btn btn-primary"
           href={edit ? `#/edit/${String(row.id)}` : `#/clone/${String(row.id)}?is_template=0`}
+          onPointerEnter={preloadSearchEditor}
+          onFocus={preloadSearchEditor}
           title={
             edit ? ts("Edit search and displays") : ts("Create a new search based on this one")
           }

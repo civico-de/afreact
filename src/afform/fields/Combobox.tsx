@@ -2,6 +2,7 @@ import { useCombobox } from "downshift";
 import {
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -169,10 +170,15 @@ export function Combobox(props: ComboboxProps) {
   const input = useRef<HTMLInputElement>(null);
   const chosen = new Set(selected.map((item) => String(item.id)));
   const term = query ?? "";
-  const local = props.filter ? props.filter(term) : null;
+  const filter = props.filter;
+  const local = useMemo(() => (filter ? filter(term) : null), [filter, term]);
   const found = local ?? results.items;
   // select2 hides chosen records from a multi-select's results.
-  const items = multiple ? found.filter((item) => !chosen.has(String(item.id))) : found;
+  const items = useMemo(
+    () => (multiple ? found.filter((item) => !chosen.has(String(item.id))) : found),
+    [multiple, found, chosen],
+  );
+  const grouped = useMemo(() => runs(items), [items]);
   const single = multiple ? undefined : selected[0];
   const remote = props.load;
   const load = useEffectEvent((searched: string, context: SearchContext) => {
@@ -399,7 +405,7 @@ export function Combobox(props: ComboboxProps) {
         >
           {isOpen &&
             fresh &&
-            runs(items).map(({ group, start, members }) => {
+            grouped.map(({ group, start, members }) => {
               const options = members.map((item, offset) => (
                 <li
                   key={String(item.id)}

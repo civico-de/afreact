@@ -100,13 +100,16 @@ function EditableValue(props: EditableValueProps) {
   const { edit, row, colIndex, columnLabel, children } = props;
   const target = { rowKey: row.key, colIndex };
   const control = useRef<HTMLSpanElement>(null);
+  const saving = edit.isSaving(target);
+  const editing = edit.isEditing(target);
   useEffect(() => {
     // Only a focus the closed editor dropped comes back; one the user moved on stays.
+    if (editing || saving) return;
     const dropped = !document.activeElement || document.activeElement === document.body;
     if (edit.takeFocus(target) && dropped) control.current?.focus();
-  });
-  if (edit.isSaving(target)) return <span className="crm-search-loading-placeholder" />;
-  if (edit.isEditing(target)) return <CellEditor {...props} />;
+  }, [editing, saving]);
+  if (saving) return <span className="crm-search-loading-placeholder" />;
+  if (editing) return <CellEditor {...props} />;
   const start = () => {
     edit.start(row, colIndex);
   };

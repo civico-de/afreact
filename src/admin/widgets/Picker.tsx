@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import type { AutocompleteItem } from "../../afform/fields/autocomplete";
 
 const Combobox = lazy(async () => ({
@@ -80,7 +80,10 @@ export function Picker(props: PickerProps) {
     describedBy,
   } = props;
   const single = props.single === true;
-  const byId = new Map(options.map((option) => [String(option.id), option]));
+  const byId = useMemo(
+    () => new Map(options.map((option) => [String(option.id), option])),
+    [options],
+  );
   const selected = value.flatMap((v) => {
     const option = byId.get(String(v));
     return option ? [itemOf(option)] : [];
