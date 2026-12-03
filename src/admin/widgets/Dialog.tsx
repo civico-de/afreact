@@ -22,6 +22,7 @@ export function useReturnFocus() {
 export function Dialog({
   title,
   wide = false,
+  busy = false,
   className,
   buttons,
   onClose,
@@ -29,6 +30,7 @@ export function Dialog({
 }: {
   title: string;
   wide?: boolean;
+  busy?: boolean;
   className?: string;
   /** The buttons beside Cancel. */
   buttons: ReactNode;
@@ -43,13 +45,21 @@ export function Dialog({
   });
   const classes = ["afreact-dialog", wide && "afreact-dialog-wide", className].filter(Boolean);
   return (
-    <dialog ref={dialog} className={classes.join(" ")} aria-labelledby={titleId} onClose={onClose}>
+    <dialog
+      ref={dialog}
+      className={classes.join(" ")}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
+      onClose={onClose}
+    >
       <h2 id={titleId} className="afreact-dialog-title">
         {title}
       </h2>
       <div className="afreact-dialog-body">{children}</div>
       <div className="afreact-dialog-buttons">
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
+        <button type="button" className="btn btn-secondary" disabled={busy} onClick={onClose}>
           {ts("Cancel")}
         </button>
         {buttons}

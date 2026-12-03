@@ -67,6 +67,7 @@ export function NewRow({ settings, edit, hidden }: NewRowProps) {
     if (!invalid) finish(true);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (creating?.busy) return;
     // An open autocomplete list takes Escape; an input that handled Enter keeps it (pick, chip).
     if (event.key === "Escape" && !listOpen(event.target)) {
       event.preventDefault();

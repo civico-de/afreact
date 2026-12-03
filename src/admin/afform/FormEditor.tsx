@@ -451,7 +451,8 @@ function Editor({
         if (!saved.name) throw new Error("Afform.save returned no name.");
         const name = saved.name;
         dispatch({ type: "savedFrom", sent, merge: (state) => ({ ...state, name }) });
-        if (!sent.name) window.history.replaceState(window.history.state, "", `#/edit/${name}`);
+        if (!sent.name && target.isConnected)
+          window.history.replaceState(window.history.state, "", `#/edit/${name}`);
         if (menuChanged(before, sent)) refreshMenubar();
       })
       .catch((failure: unknown) => {

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, useState, type CSSProperties } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from "react";
 import { api4, errorMessage } from "../../../api/civi";
 import { NgElement } from "../../widgets/NgElement";
 import { Dialog } from "../../widgets/Dialog";
@@ -522,6 +522,13 @@ export function SaveBlockDialog({
   const [update, setUpdate] = useState(!!original);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const closed = useRef(false);
+  useEffect(
+    () => () => {
+      closed.current = true;
+    },
+    [],
+  );
   const choose = (next: boolean) => {
     setUpdate(next);
     // Core's watcher: a copy is named as one until its title is changed.
@@ -539,14 +546,21 @@ export function SaveBlockDialog({
     setSaving(true);
     setError(null);
     const record = { ...initial, title, name: update && original ? original.name : null };
-    saveAfform<BlockMeta>(record).then(onSaved, (failure: unknown) => {
-      setError(errorMessage(failure));
-      setSaving(false);
-    });
+    saveAfform<BlockMeta>(record).then(
+      (saved) => {
+        if (!closed.current) onSaved(saved);
+      },
+      (failure: unknown) => {
+        if (closed.current) return;
+        setError(errorMessage(failure));
+        setSaving(false);
+      },
+    );
   };
   return (
     <Dialog
       title={ts("Save block")}
+      busy={saving}
       onClose={onClose}
       buttons={
         <button

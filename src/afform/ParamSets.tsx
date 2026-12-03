@@ -33,12 +33,13 @@ function Details({ details }: { details: [string, ReactNode][] }) {
 interface ModalProps {
   className: string;
   title: string;
+  busy?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
 /** One of core's `<dialog class="crm-dialog">`, shown modal while it is rendered. */
-function Modal({ className, title, onClose, children }: ModalProps) {
+function Modal({ className, title, busy = false, onClose, children }: ModalProps) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -49,6 +50,9 @@ function Modal({ className, title, onClose, children }: ModalProps) {
       ref={dialog}
       className={`crm-dialog ${className}`}
       aria-labelledby={titleId}
+      onCancel={(event) => {
+        if (busy) event.preventDefault();
+      }}
       onClose={onClose}
     >
       <h2 id={titleId}>{title}</h2>
@@ -110,9 +114,9 @@ function NameInput({ value, onChange }: { value: string; onChange: (value: strin
   );
 }
 
-function CloseButton({ onClose }: { onClose: () => void }) {
+function CloseButton({ onClose, disabled = false }: { onClose: () => void; disabled?: boolean }) {
   return (
-    <button type="button" className="btn btn-warning" onClick={onClose}>
+    <button type="button" className="btn btn-warning" disabled={disabled} onClick={onClose}>
       <Icon name="fa-times" /> {ts("Close")}
     </button>
   );
@@ -145,7 +149,12 @@ function SaveDialog({ fieldset, current, refresh, onClose }: SaveDialogProps) {
       onClose();
     });
   return (
-    <Modal className="af-search-param-set-new" title={ts("Save new search")} onClose={onClose}>
+    <Modal
+      className="af-search-param-set-new"
+      title={ts("Save new search")}
+      busy={write.pending}
+      onClose={onClose}
+    >
       {write.pending && <Saving />}
       <div hidden={write.pending}>
         <NameInput value={label} onChange={setLabel} />
@@ -202,6 +211,7 @@ function UpdateDialog({ fieldset, set, current, refresh, onClose }: UpdateDialog
     <Modal
       className="af-search-param-set-update"
       title={ts("Updating %1", { 1: set.label })}
+      busy={write.pending}
       onClose={onClose}
     >
       {write.pending && <Saving />}
@@ -242,7 +252,12 @@ function ManageDialog({ fieldset, sets, refresh, onClose }: ManageDialogProps) {
   const client = useQueryClient();
   const write = useWrite();
   return (
-    <Modal className="af-search-param-sets-manage" title={ts("Saved searches")} onClose={onClose}>
+    <Modal
+      className="af-search-param-sets-manage"
+      title={ts("Saved searches")}
+      busy={write.pending}
+      onClose={onClose}
+    >
       {sets.length ? (
         <ul>
           {sets.map((set) => (
@@ -257,6 +272,7 @@ function ManageDialog({ fieldset, sets, refresh, onClose }: ManageDialogProps) {
                     <button
                       type="button"
                       className="btn btn-primary btn-xs"
+                      disabled={write.pending}
                       onClick={() => {
                         onClose();
                         fieldset.select(set.id);
@@ -294,7 +310,7 @@ function ManageDialog({ fieldset, sets, refresh, onClose }: ManageDialogProps) {
       )}
       <Failure error={write.error} />
       <div className="crm-buttons crm-flex-justify-end">
-        <CloseButton onClose={onClose} />
+        <CloseButton onClose={onClose} disabled={write.pending} />
       </div>
     </Modal>
   );

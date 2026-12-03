@@ -350,7 +350,7 @@ export function useInlineEdit({
       if (page && !open && !creating) setNewRow({ page, busy: false });
     },
     cancelCreating: () => {
-      setNewRow(null);
+      if (!creating?.busy) setNewRow(null);
     },
     saveNew,
     isEditing: (target) => (full ? sameRow(open?.rowKey, target.rowKey) : same(open, target)),

@@ -318,6 +318,7 @@ function ListingTab({ tab }: { tab: SearchTab }) {
       },
       (error: unknown) => {
         formsLoad.current = null;
+        setForms((current) => current ?? {});
         crmAlert(errorMessage(error), ts("Error"), "error");
         return {};
       },
@@ -744,6 +745,11 @@ function InlineText({
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const editing = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const isEditing = draft !== null;
+  useEffect(() => {
+    if (isEditing) inputRef.current?.focus();
+  }, [isEditing]);
   // deviation:inline-edit-returns-focus
   const close = () => {
     editing.current = true;
@@ -783,9 +789,7 @@ function InlineText({
         aria-label={title}
         value={draft}
         required={required}
-        ref={(input) => {
-          input?.focus();
-        }}
+        ref={inputRef}
         onChange={(event) => {
           setDraft(event.target.value);
         }}
