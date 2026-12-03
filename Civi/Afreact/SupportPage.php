@@ -5,6 +5,7 @@ declare(strict_types = 1);
 namespace Civi\Afreact;
 
 use Civi\AfformAdmin\AfformAdminMeta;
+use Civi\Api4\Afform;
 use Civi\Api4\AfformBehavior;
 use Civi\Api4\OptionValue;
 use CRM_Afreact_ExtensionUtil as E;
@@ -22,6 +23,11 @@ final class SupportPage {
     if (in_array('afform', Builders::available(), TRUE)) {
       Assets::load('afform');
     }
+    $names = array_values(array_filter(
+      Afform::get()->addSelect('name')->addWhere('type', '!=', 'block')->execute()->column('name'),
+      'is_string',
+    ));
+    Assets::layouts('bundle', $names);
     $afform = self::afform();
     return Chrome::page(sprintf(
       '<div id="bootstrap-theme" class="afreact-support-page"><afreact-support listed="%s" settings="%s"></afreact-support><afreact-builders-report report="%s" afform="%s"></afreact-builders-report></div>',

@@ -1,9 +1,15 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { api4, errorMessage } from "../api/civi";
 import { debugAllowed } from "../debug/debug";
 import { DebugSwitch } from "../debug/DebugSwitch";
-import { loadDefinition } from "../afform/source";
+import { loadDefinition, type LayoutSource } from "../afform/source";
 import { layoutProblems, noteKind, rowConditionCautions, taskDisplays } from "../afform/support";
 import type { NoteKind } from "../afform/support";
 import type { LayoutNode } from "../afform/types";
@@ -27,13 +33,24 @@ function loadForms(): Promise<SupportRow[]> {
   });
 }
 
+/** Prefer the page's compiled Angular module bundle when SupportPage provided it, avoiding N API calls. */
+function layoutSourceFor(name: string): LayoutSource {
+  const bundle = window.CRM.vars?.afreact?.bundle;
+  return bundle?.url && bundle.forms[name] ? "bundle" : "api";
+}
+
 /** The tasks the form's displays offer or link to that the renderer cannot run. */
-async function taskProblems(layout: LayoutNode[]): Promise<string[]> {
+async function taskProblems(layout: LayoutNode[], client: QueryClient): Promise<string[]> {
   const notes = await Promise.all(
     taskDisplays(layout).map(async ({ search, display, referenced }) => {
-      const list = await api4("SearchDisplay", "getSearchTasks", {
-        savedSearch: search,
-        display,
+      const list = await client.fetchQuery({
+        queryKey: ["afreact-support-tasks", search, display],
+        queryFn: () =>
+          api4("SearchDisplay", "getSearchTasks", {
+            savedSearch: search,
+            display,
+          }),
+        staleTime: Infinity,
       });
       return unsupportedTaskNotes(parseTaskList(list).tasks, referenced);
     }),
@@ -99,10 +116,10 @@ export function AfreactSupport({ listed, settings }: AfreactSupportProps) {
     queries: rows.map((row) => ({
       queryKey: ["afreact-support", row.name],
       queryFn: async () => {
-        const { layout } = await loadDefinition(row.name, "api", client);
+        const { layout } = await loadDefinition(row.name, layoutSourceFor(row.name), client);
         const problems = [
           ...layoutProblems(layout, checkedOptions(row)),
-          ...(await taskProblems(layout)),
+          ...(await taskProblems(layout, client)),
         ];
         return { problems, cautions: rowConditionCautions(layout) };
       },
