@@ -488,7 +488,7 @@ function useTaskGroups(ctx: Editing["ctx"], joins: string[], multi: boolean) {
     const prefix = entity.join ? `${entity.join}:` : "";
     const tasks = (results[index]?.data ?? []).flatMap((task) => {
       if (task.name !== "download") return [{ ...task, name: prefix + task.name }];
-      download ??= task;
+      if (!download) download = task;
       return [];
     });
     if (tasks.length) groups.push({ label: entity.label, tasks });

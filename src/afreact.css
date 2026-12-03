@@ -10,7 +10,7 @@
 .crm-container .crm-form-date-wrapper > input.crm-form-date { width: auto; }
 /* Row and toolbar menus are popovers in the top layer; the script places them under their button. */
 .crm-container .dropdown-menu.afreact-menu:popover-open,
-#bootstrap-theme .dropdown-menu.afreact-menu:popover-open { position: fixed; bottom: auto; overflow-y: auto; }
+#bootstrap-theme .dropdown-menu.afreact-menu:popover-open { position: fixed; margin: 0; bottom: auto; overflow-y: auto; }
 .afreact-support-table { width: 100%; }
 .afreact-support-table th code, .afreact-support-table td { overflow-wrap: anywhere; }
 .afreact-support-kind { margin: 0; font-weight: 600; }
@@ -97,7 +97,9 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
   .afreact-builder #bootstrap-theme.crm-search .form-inline > .pull-right { flex-wrap: wrap; margin-inline-start: 0; }
 }
 .afreact-builder .crm-search .crm-search-admin-main-tabs > ul > li { display: flex; align-items: center; gap: 0.25rem; }
+.afreact-builder #bootstrap-theme.crm-search .crm-search-admin-main-tabs > ul > li.active { background: var(--crm-tab-active-bg-color, color-mix(in srgb, var(--crm-focus-color, Highlight) 14%, transparent)); border-inline-start: 3px solid var(--crm-focus-color, Highlight); border-radius: 3px; }
 .afreact-builder .crm-search .crm-search-admin-main-tabs > ul > li > button.btn-link { flex: 1 1 auto; min-width: 0; height: auto; min-height: 28px; line-height: 1.3; padding-block: 0.35rem; white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.afreact-builder #bootstrap-theme.crm-search .crm-search-admin-main-tabs > ul > li.active > button.btn-link { font-weight: 700; color: var(--crm-tab-active-color, inherit); }
 .afreact-builder .crm-search .crm-search-admin-main-tabs > ul > li > .crm-search-display-control { flex: none; position: static; }
 .afreact-builder .crm-search .crm-search-admin-edit-columns > fieldset { display: block; position: relative; }
 .afreact-builder .crm-search .crm-search-admin-edit-columns > fieldset > .pull-right { float: right; display: inline-flex; gap: 0.25rem; margin-inline-start: 0.5rem; }
@@ -114,7 +116,7 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 .crm-search-display-table th.crm-sortable-col,
 #bootstrap-theme .crm-search-display-table th.crm-sortable-col { position: relative; }
 .afreact-builder .crm-search th:has(> .afreact-preview-column-tools) { white-space: nowrap; vertical-align: top; }
-.afreact-preview-column-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; width: fit-content; gap: 0.0625rem; padding: 0.0625rem; margin-top: 0.25rem; margin-inline-start: 0; border-radius: 4px; background: color-mix(in srgb, currentColor 7%, transparent); opacity: 0.45; transition: opacity 120ms ease; }
+.afreact-preview-column-tools { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; width: fit-content; gap: 0.0625rem; padding: 0.0625rem; margin-top: 0.25rem; margin-inline-start: 0; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 4px; background: color-mix(in srgb, currentColor 11%, transparent); opacity: 0.85; transition: opacity 120ms ease; }
 th:is(:hover, :focus-within) .afreact-preview-column-tools,
 .afreact-preview-column-tools:focus-within { opacity: 1; }
 .afreact-preview-column-tools > button.crm-hover-button,
@@ -171,6 +173,7 @@ crm-search-display-editable > form > .alert,
 /* The add menu sits beside the tablist, styled as core's tab contents. */
 #afGuiEditor .afreact-palette-heading > ul.afreact-palette-add { flex: none; width: auto; border-bottom: 0; }
 #afGuiEditor .afreact-palette-add > li > .dropdown > .btn { height: 33px; padding: 5px 8px; font-size: 12px; color: var(--crm-tab-color); text-decoration: none; }
+#afGuiEditor .afreact-palette-add > li > .dropdown > .btn > .crm-i { color: inherit; }
 /* The link colour has too little contrast on the heading grey; the tab labels beside it do not.
    deviation:view-page-link-contrast */
 #afGuiEditor .panel-heading .afreact-view-page { color: var(--crm-tab-color); }
@@ -266,6 +269,9 @@ html body.af-gui-dragging { overflow-x: visible; overflow-y: visible; }
 body.af-gui-dragging { cursor: grabbing; }
 /* The grip's keyboard control covers core's grip, raised above the label while focused;
    a bar holding focus shows as on hover. */
+#afGuiEditor .af-gui-bar { color: var(--crm-text-color, inherit); }
+#afGuiEditor .af-gui-bar .btn-link,
+#afGuiEditor .af-gui-bar .crm-i { color: inherit; }
 #afGuiEditor .af-gui-bar:has(> .afreact-drag-handle) { position: relative; }
 #afGuiEditor .af-gui-bar .btn-group.pull-right { display: inline-flex; align-items: center; gap: 0.25rem; }
 #afGuiEditor .af-gui-bar .btn-group.pull-right > .btn-group { margin-left: 0; }
