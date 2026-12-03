@@ -100,20 +100,42 @@ final class Assets {
   }
 
   /**
-   * Preload links for the chunks the bundle imports statically, so the browser fetches them with
-   * the page's head rather than once the module script at the end of the body has run.
+   * Preload links for the chunks the bundle imports statically (including transitive dependencies),
+   * cached across requests so the browser fetches the entire static chunk graph in one parallel
+   * burst from `<head>` without a 2nd-hop waterfall.
    */
   private static function preloads(string $entryFile = 'dist/afreact.js'): string {
-    $entry = file_get_contents(E::path($entryFile));
-    if ($entry === FALSE) {
-      throw new \CRM_Core_Exception("{$entryFile} is missing; run bun run build.");
-    }
-    preg_match_all('~\bfrom\s*"\./(chunks/[^"]+)"~', $entry, $imports);
-    $links = '';
-    foreach (array_unique($imports[1]) as $chunk) {
-      $links .= '<link rel="modulepreload" href="' . htmlspecialchars(E::url("dist/{$chunk}")) . '">' . "\n";
-    }
-    return $links;
+    return Afforms::cached('preloads_' . $entryFile, static function () use ($entryFile): string {
+      $queue = [$entryFile];
+      $visited = [$entryFile => TRUE];
+      $chunks = [];
+      while ($queue !== []) {
+        $file = array_shift($queue);
+        $source = file_get_contents(E::path($file));
+        if ($source === FALSE) {
+          if ($file === $entryFile) {
+            throw new \CRM_Core_Exception("{$entryFile} is missing; run bun run build.");
+          }
+          continue;
+        }
+        $dir = dirname($file);
+        preg_match_all('~\bfrom\s*"\./([^"]+\.js)"~', $source, $imports);
+        foreach ($imports[1] as $relative) {
+          $target = $dir === '.' ? $relative : "{$dir}/{$relative}";
+          if (isset($visited[$target])) {
+            continue;
+          }
+          $visited[$target] = TRUE;
+          $chunks[] = $target;
+          $queue[] = $target;
+        }
+      }
+      $links = '';
+      foreach ($chunks as $chunk) {
+        $links .= '<link rel="modulepreload" href="' . htmlspecialchars(E::url($chunk)) . '">' . "\n";
+      }
+      return $links;
+    });
   }
 
   /**

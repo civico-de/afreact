@@ -38,9 +38,12 @@ final class Strings {
       return;
     }
     \Civi::$statics[$key] = TRUE;
-    $translations = self::translate(
-      self::texts(),
-      array_values(array_unique([E::LONG_NAME, ...($domain !== NULL ? [$domain] : []), ...self::CORE_DOMAINS, NULL])),
+    $translations = Afforms::cached(
+      'strings_catalog_' . ($domain ?? 'default'),
+      static fn (): array => self::translate(
+        self::texts(),
+        array_values(array_unique([E::LONG_NAME, ...($domain !== NULL ? [$domain] : []), ...self::CORE_DOMAINS, NULL])),
+      ),
     );
     if ($translations !== []) {
       \Civi::resources()->addSetting(['strings' => $translations]);
