@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { api4, errorMessage } from "../api/civi";
+import { api4, api4Batch, errorMessage, type ApiResult } from "../api/civi";
 import { debugAllowed } from "../debug/debug";
 import { DebugSwitch } from "../debug/DebugSwitch";
 import { loadDefinition, type LayoutSource } from "../afform/source";
@@ -39,17 +39,82 @@ function layoutSourceFor(name: string): LayoutSource {
   return bundle?.url && bundle.forms[name] ? "bundle" : "api";
 }
 
+interface PendingTaskCall {
+  search: string;
+  display: string;
+  resolve: (rows: ApiResult<unknown>) => void;
+  reject: (error: unknown) => void;
+}
+
+const TASK_BATCH_SIZE = 25;
+let pendingTasks: PendingTaskCall[] = [];
+let taskFlushScheduled = false;
+
+function flushTaskBatch() {
+  taskFlushScheduled = false;
+  const queued = pendingTasks;
+  pendingTasks = [];
+  for (let start = 0; start < queued.length; start += TASK_BATCH_SIZE) {
+    const chunk = queued.slice(start, start + TASK_BATCH_SIZE);
+    if (chunk.length === 1) {
+      const [only] = chunk;
+      if (only) {
+        api4("SearchDisplay", "getSearchTasks", {
+          savedSearch: only.search,
+          display: only.display,
+        }).then(only.resolve, only.reject);
+      }
+      continue;
+    }
+    const calls: Record<string, [string, string, object]> = {};
+    for (const [index, item] of chunk.entries()) {
+      calls[`t${String(index)}`] = [
+        "SearchDisplay",
+        "getSearchTasks",
+        { savedSearch: item.search, display: item.display },
+      ];
+    }
+    api4Batch(calls).then(
+      (results) => {
+        for (const [index, item] of chunk.entries()) {
+          const rows = results[`t${String(index)}`];
+          if (rows) item.resolve(rows);
+          else item.reject(new Error(`Missing getSearchTasks result for ${item.search}.${item.display}`));
+        }
+      },
+      () => {
+        // If one display in the batch errored, isolate it by retrying each call individually.
+        for (const item of chunk) {
+          api4("SearchDisplay", "getSearchTasks", {
+            savedSearch: item.search,
+            display: item.display,
+          }).then(item.resolve, item.reject);
+        }
+      },
+    );
+  }
+}
+
+function fetchSearchTasks(search: string, display: string): Promise<ApiResult<unknown>> {
+  if (!window.CRM.vars?.afreact?.bundle?.url) {
+    return api4("SearchDisplay", "getSearchTasks", { savedSearch: search, display });
+  }
+  return new Promise((resolve, reject) => {
+    pendingTasks.push({ search, display, resolve, reject });
+    if (!taskFlushScheduled) {
+      taskFlushScheduled = true;
+      queueMicrotask(flushTaskBatch);
+    }
+  });
+}
+
 /** The tasks the form's displays offer or link to that the renderer cannot run. */
 async function taskProblems(layout: LayoutNode[], client: QueryClient): Promise<string[]> {
   const notes = await Promise.all(
     taskDisplays(layout).map(async ({ search, display, referenced }) => {
       const list = await client.fetchQuery({
         queryKey: ["afreact-support-tasks", search, display],
-        queryFn: () =>
-          api4("SearchDisplay", "getSearchTasks", {
-            savedSearch: search,
-            display,
-          }),
+        queryFn: () => fetchSearchTasks(search, display),
         staleTime: Infinity,
       });
       return unsupportedTaskNotes(parseTaskList(list).tasks, referenced);

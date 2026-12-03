@@ -117,6 +117,19 @@ export async function api4<R>(
   return asRows<R>(await window.CRM.api4(entity, action, params), `${entity}.${action}`);
 }
 
+/** Batched APIv4 calls in a single HTTP request through CRM.api4(calls). */
+export async function api4Batch(
+  calls: Record<string, [string, string, object?]>,
+): Promise<Record<string, ApiResult<unknown>>> {
+  const result: unknown = await Reflect.apply(window.CRM.api4, window.CRM, [calls]);
+  if (!isRecord(result)) throw new Error("Batch APIv4 answered without a map of results.");
+  const out: Record<string, ApiResult<unknown>> = {};
+  for (const [key, value] of Object.entries(result)) {
+    out[key] = asRows(value, key);
+  }
+  return out;
+}
+
 type Operator =
   | "="
   | "!="
