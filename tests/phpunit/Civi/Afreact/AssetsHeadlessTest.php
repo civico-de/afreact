@@ -88,22 +88,38 @@ class AssetsHeadlessTest extends TestCase implements HeadlessInterface {
     }
   }
 
-  public function testLoadPreloadsTheChunksTheBundleImports(): void {
+  public function testLoadPreloadsTheChunksTheBundleImportsTransitively(): void {
     Assets::load();
     $markup = '';
     foreach (\CRM_Core_Region::instance('html-header')->getAll() as $snippet) {
       $markup .= $snippet['markup'] ?? '';
     }
-    preg_match_all('~<link rel="modulepreload" href="([^"]+)">~', $markup, $links);
-    $chunks = array_map(static fn (string $url): string => basename($url), $links[1]);
-    $entry = (string) file_get_contents(E::path('dist/afreact.js'));
-    $this->assertStringContainsString('from"./chunks/' . $chunks[0] . '"', $entry);
-    $this->assertCount(substr_count($entry, 'from"./chunks/'), $chunks);
+    preg_match_all('~<link rel="modulepreload" href="[^"]*/(dist/[^"]+)">~', $markup, $links);
+    $preloaded = $links[1];
+    $this->assertNotSame([], $preloaded);
+    $this->assertSame(array_unique($preloaded), $preloaded);
+    // Exactly the static import graph below the entry: its imports, theirs, and nothing else.
+    $this->assertSame([], array_diff(self::imports('dist/afreact.js'), $preloaded));
+    $reached = self::imports('dist/afreact.js');
+    foreach ($preloaded as $chunk) {
+      $this->assertSame([], array_diff(self::imports($chunk), $preloaded), $chunk);
+      $reached = [...$reached, ...self::imports($chunk)];
+    }
+    $this->assertSame([], array_diff($preloaded, $reached));
     // Lazy chunks stay lazy.
     $this->assertNotContains('Combobox', array_map(
-      static fn (string $c): string => explode('-', $c)[0],
-      $chunks,
+      static fn (string $chunk): string => explode('-', basename($chunk))[0],
+      $preloaded,
     ));
+  }
+
+  /**
+   * @return list<string>
+   *   The files `$file` imports statically, relative to the extension.
+   */
+  private static function imports(string $file): array {
+    preg_match_all('~\bfrom\s*"\./([^"]+\.js)"~', (string) file_get_contents(E::path($file)), $imports);
+    return array_map(static fn (string $relative): string => dirname($file) . '/' . $relative, $imports[1]);
   }
 
   public function testLoadLeavesTheBundlesTextsToStrings(): void {
