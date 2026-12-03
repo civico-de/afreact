@@ -26,7 +26,8 @@
 .afreact-debug-panel dd { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
 .afreact-debug-panel dd ul { margin: 0; padding-inline-start: 1.25rem; }
 /* select2 sizes its search input by script and shows focus only on an open list. */
-.afreact-combobox .select2-choices .select2-search-field { flex: 1 1 8em; }
+.afreact-combobox.crm-auto-width { min-width: 9rem; }
+.afreact-combobox .select2-choices .select2-search-field { flex: 1 1 8em; min-width: 6em; max-width: 100%; }
 .afreact-combobox .select2-choices .select2-search-field input.select2-input { width: 100%; }
 .afreact-combobox:focus-within .select2-choices { outline: 2px solid var(--crm-focus-color, Highlight); outline-offset: 1px; }
 .afreact-combobox .select2-search-choice-close:focus-visible { outline: 2px solid var(--crm-focus-color, Highlight); }
@@ -76,8 +77,10 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 .afreact-column-picker { display: inline-block; position: relative; }
 .afreact-column-picker > summary { list-style: none; font-weight: normal; }
 .afreact-column-picker > summary::-webkit-details-marker { display: none; }
+.afreact-column-picker > summary::marker { content: ""; display: none; }
 .afreact-column-picker > summary::before,
-#bootstrap-theme .afreact-column-picker > summary::before { content: none; display: none; }
+.crm-container details.afreact-column-picker > summary::before,
+#bootstrap-theme details.afreact-column-picker > summary::before { content: none; display: none; }
 .afreact-column-picker > .afreact-column-picker-list,
 .afreact-builder .crm-search .afreact-column-picker > .afreact-column-picker-list { position: absolute; top: 100%; left: 0; z-index: 10; min-width: 16rem; max-height: 20rem; overflow: auto; margin: 0.25rem 0 0; padding: 0.5rem; background: var(--crm-container-bg-color, Canvas); color: var(--crm-text-color, CanvasText); border: 1px solid var(--crm-c-gray-300, GrayText); border-radius: 4px; box-shadow: 0 4px 12px rgb(0 0 0 / 25%); }
 /* SearchKit builder layout: prevent long display names overflowing sidebar, keep column buttons horizontal, and give form-inline rows breathing room. */
@@ -94,7 +97,7 @@ crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { fle
 .afreact-builder .crm-search .crm-search-admin-main-tabs > ul > li > .crm-search-display-control { flex: none; position: static; }
 .afreact-builder .crm-search .crm-search-admin-edit-columns > fieldset { display: block; position: relative; }
 .afreact-builder .crm-search .crm-search-admin-edit-columns > fieldset > .pull-right { float: right; display: inline-flex; gap: 0.25rem; margin-inline-start: 0.5rem; }
-.afreact-builder .crm-search .form-inline, .afreact-builder .crm-search .crm-search-admin-flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.afreact-builder .crm-search .form-inline, .afreact-builder .crm-search .crm-search-admin-flex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .afreact-builder .crm-search .form-inline > .pull-right { margin-inline-start: auto; display: flex; align-items: center; gap: 0.375rem; }
 .afreact-builder .crm-search input[type="number"].twelve { min-width: 10em; }
 .afreact-builder .crm-search .afreact-display-label { flex: 1 1 20rem; min-width: 14rem; }
@@ -258,6 +261,9 @@ body.af-gui-dragging { cursor: grabbing; }
 #afGuiEditor .af-gui-bar:has(> .afreact-drag-handle) { position: relative; }
 #afGuiEditor .af-gui-bar .btn-group.pull-right { display: inline-flex; align-items: center; gap: 0.25rem; }
 #afGuiEditor .af-gui-bar .btn-group.pull-right > .btn-group { margin-left: 0; }
+#afGuiEditor .af-gui-field-select-in-dropdown { display: flex; align-items: center; gap: 0.375rem; padding: 3px 12px; }
+#afGuiEditor .af-gui-field-select-in-dropdown > label { margin: 0; white-space: nowrap; }
+#afGuiEditor .af-gui-field-select-in-dropdown > select.form-control { width: auto; min-width: 10.5rem; white-space: nowrap; }
 #afGuiEditor .af-gui-button > .btn.disabled { pointer-events: auto; }
 #afGuiEditor .afreact-drag-handle { position: absolute; inset-block: 0; left: 0; width: 14px; cursor: move; }
 #afGuiEditor .afreact-drag-handle:focus-visible { z-index: 1; outline: 2px solid var(--crm-focus-color); outline-offset: -2px; }

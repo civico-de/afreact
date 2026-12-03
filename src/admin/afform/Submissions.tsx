@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api4, errorMessage } from "../../api/civi";
 import { AfreactSearch } from "../../search/AfreactSearch";
@@ -7,7 +8,7 @@ const SEARCH = "AfAdmin_Submission_List";
 
 /** CRM_AfformAdmin_Page_Submissions: a form's submissions in the default display core builds for it. */
 export function Submissions({ name }: { name: string | null }) {
-  const filters = { afformName: name };
+  const filters = useMemo(() => ({ afformName: name }), [name]);
   const display = useQuery({
     queryKey: ["SearchDisplay", "getDefault", SEARCH, name],
     queryFn: async () => {

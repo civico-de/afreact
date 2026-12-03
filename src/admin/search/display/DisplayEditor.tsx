@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from "react";
-import { api4 } from "../../../api/civi";
+import { api4, isRecord } from "../../../api/civi";
 import { AfreactSearch } from "../../../search/AfreactSearch";
 import { isDisplaySettings } from "../../../search/types";
 import { memoryStore } from "../../../url/hash";
@@ -465,13 +465,13 @@ function PreviewDisplay({
       </p>
     );
   if (type === "chart-kit") {
-    const chartType = draft.settings.chartType;
-    const cols = Array.isArray(draft.settings.columns) ? draft.settings.columns : [];
+    const chartType = display.settings?.chartType;
+    const cols = Array.isArray(display.settings?.columns) ? display.settings.columns : [];
     const incomplete =
       typeof chartType !== "string" ||
       !chartType ||
       !cols.length ||
-      cols.some((col) => !col.key);
+      cols.some((col) => !isRecord(col) || typeof col.key !== "string" || !col.key);
     if (incomplete)
       return (
         <p className="messages status no-popup" role="status">

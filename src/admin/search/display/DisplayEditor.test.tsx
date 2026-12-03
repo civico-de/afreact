@@ -469,3 +469,27 @@ describe("actions on several entities (6.22)", () => {
     expect(screen.queryByRole("group", { name: "Entities" })).not.toBeInTheDocument();
   });
 });
+
+it("previews a configured chart-kit display instead of treating its columns as missing", async () => {
+  renderWithQuery(
+    <Harness
+      initial={{
+        id: 1,
+        name: "C",
+        label: "Chart",
+        type: "chart-kit",
+        settings: {
+          chartType: "pie",
+          columns: [
+            { axis: "w", key: "display_name" },
+            { axis: "y", key: "id" },
+          ],
+        },
+      }}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Preview" }));
+  expect(
+    screen.queryByText("Choose a chart type and its fields to preview."),
+  ).not.toBeInTheDocument();
+});
