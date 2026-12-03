@@ -264,8 +264,9 @@ html body.af-gui-dragging { overflow-x: visible; overflow-y: visible; }
 #afGuiEditor .afreact-drag-place { outline: none; }
 #afGuiEditor .afreact-drag-place > * { visibility: hidden; }
 #afGuiEditor #afGuiEditor-canvas .af-gui-layout > .afreact-dragged-away { display: none; }
-/* A copy of the dragged element follows the pointer, at most a few rows high. */
-.afreact-drag-copy { max-height: 10rem; overflow: hidden; background: var(--crm-container-bg-color); border: 2px solid var(--crm-focus-color); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 30%); cursor: grabbing; }
+/* A copy of the dragged element follows the pointer, compact and bounded to the viewport. */
+.afreact-drag-copy { max-width: min(24rem, calc(100vw - 2rem)); max-height: 10rem; overflow: hidden; padding: 0.25rem 0.5rem; background: var(--crm-container-bg-color); border: 2px solid var(--crm-focus-color); border-radius: 4px; box-shadow: 0 2px 8px rgb(0 0 0 / 30%); cursor: grabbing; }
+.afreact-drag-copy .af-gui-bar { display: none; }
 body.af-gui-dragging { cursor: grabbing; }
 /* The grip's keyboard control covers core's grip, raised above the label while focused;
    a bar holding focus shows as on hover. */

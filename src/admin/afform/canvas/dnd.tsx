@@ -220,7 +220,7 @@ function DragCopy() {
     const copy = activeNode.cloneNode(true);
     if (!(copy instanceof HTMLElement)) return;
     for (const each of [copy, ...copy.querySelectorAll("[id]")]) each.removeAttribute("id");
-    copy.classList.remove("afreact-dragging", "afreact-drag-place");
+    copy.classList.remove("afreact-dragging", "afreact-drag-place", "afreact-dragged-away");
     box.current.style.width = `${activeNode.offsetWidth}px`;
     box.current.replaceChildren(copy);
     // The gap where the element lands takes its size.
