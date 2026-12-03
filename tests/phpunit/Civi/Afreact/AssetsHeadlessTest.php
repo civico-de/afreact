@@ -99,13 +99,16 @@ class AssetsHeadlessTest extends TestCase implements HeadlessInterface {
     $this->assertNotSame([], $preloaded);
     $this->assertSame(array_unique($preloaded), $preloaded);
     // Exactly the static import graph below the entry: its imports, theirs, and nothing else.
-    $this->assertSame([], array_diff(self::imports('dist/afreact.js'), $preloaded));
-    $reached = self::imports('dist/afreact.js');
-    foreach ($preloaded as $chunk) {
-      $this->assertSame([], array_diff(self::imports($chunk), $preloaded), $chunk);
-      $reached = [...$reached, ...self::imports($chunk)];
+    $reached = [];
+    $queue = self::imports('dist/afreact.js');
+    while ($queue !== []) {
+      $chunk = array_shift($queue);
+      if (!in_array($chunk, $reached, TRUE)) {
+        $reached[] = $chunk;
+        $queue = [...$queue, ...self::imports($chunk)];
+      }
     }
-    $this->assertSame([], array_diff($preloaded, $reached));
+    $this->assertEqualsCanonicalizing($reached, $preloaded);
     // Lazy chunks stay lazy.
     $this->assertNotContains('Combobox', array_map(
       static fn (string $chunk): string => explode('-', basename($chunk))[0],
