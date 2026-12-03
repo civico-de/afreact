@@ -269,9 +269,14 @@ html body.af-gui-dragging { overflow-x: visible; overflow-y: visible; }
 body.af-gui-dragging { cursor: grabbing; }
 /* The grip's keyboard control covers core's grip, raised above the label while focused;
    a bar holding focus shows as on hover. */
-#afGuiEditor .af-gui-bar { color: var(--crm-text-color, inherit); }
-#afGuiEditor .af-gui-bar .btn-link,
-#afGuiEditor .af-gui-bar .crm-i { color: inherit; }
+#bootstrap-theme #afGuiEditor .af-gui-bar { color: var(--crm-text-color, inherit); }
+#bootstrap-theme #afGuiEditor .af-gui-bar > .form-inline > span,
+#bootstrap-theme #afGuiEditor .af-gui-bar .btn,
+#bootstrap-theme #afGuiEditor .af-gui-bar .btn .crm-i { color: var(--crm-text-color, inherit); }
+#bootstrap-theme #afGuiEditor .af-entity-selected > .af-gui-bar,
+#bootstrap-theme #afGuiEditor .af-entity-selected > .af-gui-bar > .form-inline > span,
+#bootstrap-theme #afGuiEditor .af-entity-selected > .af-gui-bar .btn,
+#bootstrap-theme #afGuiEditor .af-entity-selected > .af-gui-bar .btn .crm-i { color: var(--crm-primary-text-color, #fff); }
 #afGuiEditor .af-gui-bar:has(> .afreact-drag-handle) { position: relative; }
 #afGuiEditor .af-gui-bar .btn-group.pull-right { display: inline-flex; align-items: center; gap: 0.25rem; }
 #afGuiEditor .af-gui-bar .btn-group.pull-right > .btn-group { margin-left: 0; }
