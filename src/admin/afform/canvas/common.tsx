@@ -309,6 +309,7 @@ const BORDER_STYLES = (): [string, string][] => [
 
 /** afGuiMenuItemBorder: the border's width, style and colour, kept in the style attribute. */
 export function BorderMenuItem({ ops }: { ops: NodeOps }) {
+  const id = useId();
   const parts = (getStyles(ops.node).border ?? "").split(" ").map((part) => part.trim());
   const border = parts.length > 2 ? parts : ["1px", "", "#000000"];
   const set = (index: number, value: string) => {
@@ -319,7 +320,9 @@ export function BorderMenuItem({ ops }: { ops: NodeOps }) {
   const style = border[1] ?? "";
   return (
     <MenuControls>
+      <label htmlFor={id}>{ts("Border:")}</label>{" "}
       <select
+        id={id}
         className="form-control"
         aria-label={ts("Border style")}
         value={style}
