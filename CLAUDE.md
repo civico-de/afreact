@@ -4,8 +4,10 @@
 
 The full browser suite takes over 20 minutes. Per change run `tsc`, vitest,
 lint and only the Playwright specs the change touches (`docs/testing.md` maps
-specs to behaviour). The full suite and a full `ck ci` with coverage run only
-before a larger milestone, in the background.
+specs to behaviour); always include the Admin UI checks (`a11y.spec.ts` and
+`design.spec.ts` cover SearchKit and FormBuilder alongside forms in light and
+dark mode across all Riverlea streams). The full suite and a full `ck ci` with
+coverage run only before a larger milestone, in the background.
 
 ## Core bugs are not replicated
 

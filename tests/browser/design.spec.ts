@@ -5,10 +5,24 @@
  * axe finding. Each test runs in every Riverlea stream, whose sizes and colours differ.
  */
 import { expect, type Locator } from "@playwright/test";
-import { axeFindings, STREAMS, streamTest as test } from "./harness";
+import { api, API_PAGE, AUTH, axeFindings, STREAMS, streamTest as test } from "./harness";
 
 const FORM = "/civicrm/afreact/render?name=afformAfreactDemoMembership&renderer=react";
 const LOAD = { timeout: 30_000 };
+
+let sampleSearchId = 0;
+test.beforeAll(async ({ browser }) => {
+  const context = await browser.newContext({ storageState: AUTH });
+  const page = await context.newPage();
+  await page.goto(API_PAGE);
+  const [search] = await api<{ id: number }>(page, "SavedSearch", "get", {
+    select: ["id"],
+    where: [["name", "=", "Administer_Location_Types"]],
+  });
+  await context.close();
+  if (!search) throw new Error("SavedSearch Administer_Location_Types not found.");
+  sampleSearchId = search.id;
+});
 
 const box = async (locator: Locator) => {
   const found = await locator.boundingBox();
@@ -576,4 +590,81 @@ for (const stream of STREAMS)
       expect(new Set(narrow.map(({ x }) => Math.round(x))).size).toBe(1);
       for (const field of narrow) expect(field.right).toBeLessThanOrEqual(375);
     });
+
+    for (const colorScheme of ["light", "dark"] as const) {
+      test(`SearchKit admin UI highlights its active tabs without overflow or axe findings (${colorScheme})`, async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/civicrm/admin/afreact/search#/list");
+        const activeListTab = page
+          .locator(".afreact-builder #bootstrap-theme .nav-tabs > li.active > button")
+          .first();
+        await expect(activeListTab).toBeVisible(LOAD);
+        await expect(activeListTab).toHaveCSS("border-bottom-width", "2px");
+        expect(
+          await activeListTab.evaluate((btn) => Number(getComputedStyle(btn).fontWeight)),
+        ).toBeGreaterThanOrEqual(700);
+        expect(await axeFindings(page, ".afreact-builder #bootstrap-theme .nav-tabs")).toEqual([]);
+
+        await page.goto(`/civicrm/admin/afreact/search#/edit/${String(sampleSearchId)}`);
+        const label = page.locator("#crm-saved-search-label");
+        await expect(label).not.toHaveValue("", LOAD);
+        const activeTab = page.locator(".crm-search-admin-main-tabs > ul > li.active").first();
+        const inactiveTab = page
+          .locator(".crm-search-admin-main-tabs > ul > li:not(.active)")
+          .first();
+        await expect(activeTab).toBeVisible();
+        await expect(activeTab).toHaveCSS("border-inline-start-width", "3px");
+        const activeStyle = await activeTab.evaluate((li) => ({
+          bg: getComputedStyle(li).backgroundColor,
+          weight: Number(getComputedStyle(li.querySelector("button")!).fontWeight),
+        }));
+        const inactiveBg = await inactiveTab.evaluate((li) => getComputedStyle(li).backgroundColor);
+        expect(activeStyle.bg).not.toBe(inactiveBg);
+        expect(activeStyle.weight).toBeGreaterThanOrEqual(700);
+        const overflow = await page
+          .locator(".afreact-builder #bootstrap-theme.crm-search")
+          .evaluate((root) => root.scrollWidth - root.clientWidth);
+        expect(overflow).toBeLessThanOrEqual(0);
+        expect(await axeFindings(page, ".crm-search-admin-main-tabs > ul > li.active")).toEqual([]);
+      });
+
+      test(`FormBuilder admin UI canvas bar, container gear menu and dialog tabs keep contrast (${colorScheme})`, async ({
+        page,
+      }) => {
+        test.setTimeout(120_000);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.emulateMedia({ colorScheme });
+        await page.goto("/civicrm/admin/afreact/afform#/edit/afformQuickAddIndividual");
+        const canvas = page.locator("#afGuiEditor-canvas-body");
+        await expect(canvas.locator(".af-gui-field").first()).toBeVisible(LOAD);
+        const bar = canvas.locator(".af-gui-bar").first();
+        await expect(bar).toBeVisible();
+        expect(await axeFindings(page, "#afGuiEditor-canvas-body .af-gui-bar")).toEqual([]);
+
+        const container = canvas.locator("af-gui-container").first();
+        await container.getByRole("button", { name: "Configure" }).first().click();
+        const borderSelect = page.getByRole("combobox", { name: "Border style" });
+        await expect(borderSelect).toBeVisible();
+        await expect(page.locator("label", { hasText: "Border:" })).toBeVisible();
+        await page.keyboard.press("Escape");
+
+        const field = canvas.locator(".af-gui-field").first();
+        await field.getByRole("button", { name: "Configure" }).first().click();
+        await field.getByRole("button", { name: "Add Conditional Rules" }).click();
+        const dialog = page.getByRole("dialog", { name: "Conditional Rules" });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole("tab", { selected: true })).toBeVisible();
+        const [applyBox, frameBox] = await Promise.all([
+          box(dialog.getByRole("button", { name: "Apply Changes" })),
+          box(dialog),
+        ]);
+        expect(applyBox.x).toBeGreaterThanOrEqual(frameBox.x);
+        expect(applyBox.right).toBeLessThanOrEqual(frameBox.right);
+        expect(await axeFindings(page, ".afreact-dialog .nav-tabs")).toEqual([]);
+      });
+    }
   });

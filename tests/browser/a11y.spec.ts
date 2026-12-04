@@ -7,9 +7,31 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import { test } from "./coverage";
 import { isReady } from "../../src/compare/metrics";
-import { axeFindings, coreBuilders, ownFindings, setReactForms } from "./harness";
+import {
+  api,
+  API_PAGE,
+  AUTH,
+  axeFindings,
+  coreBuilders,
+  ownFindings,
+  setReactForms,
+} from "./harness";
 
 coreBuilders();
+
+let sampleSearchId = 0;
+test.beforeAll(async ({ browser }) => {
+  const context = await browser.newContext({ storageState: AUTH });
+  const page = await context.newPage();
+  await page.goto(API_PAGE);
+  const [search] = await api<{ id: number }>(page, "SavedSearch", "get", {
+    select: ["id"],
+    where: [["name", "=", "Administer_Location_Types"]],
+  });
+  await context.close();
+  if (!search) throw new Error("SavedSearch Administer_Location_Types not found.");
+  sampleSearchId = search.id;
+});
 
 const render = (name: string) => (renderer: string) =>
   `/civicrm/afreact/render?name=${name}&renderer=${renderer}`;
@@ -28,10 +50,11 @@ const groups = (renderer: string) => `${render("afsearchManageGroups")(renderer)
 const tableReady = `!!document.querySelector(".afreact-render tbody tr[data-entity-id]") && !document.querySelector(".afreact-render .crm-search-loading-placeholder")`;
 // The canvas shows the form's fields.
 const editorReady = `!!document.querySelector("#afGuiEditor-canvas-body .af-gui-field")`;
+const searchEditorReady = `!!document.querySelector("#crm-saved-search-label") && document.querySelector("#crm-saved-search-label").value !== ""`;
 interface Pair {
   name: string;
-  react: string;
-  angular: string;
+  react: string | (() => string);
+  angular: string | (() => string);
   scope: string;
   /** A page expression that holds once the content is there. */
   ready: string;
@@ -159,6 +182,40 @@ const PAIRS: Pair[] = [
     ready: `!!document.querySelector(".afreact-render af-field input") && !!document.querySelector(".afreact-render tbody td") && !document.querySelector(".afreact-render .crm-search-loading-placeholder")`,
   },
   {
+    name: "SearchKit listing",
+    react: "/civicrm/admin/afreact/search#/list",
+    angular: "/civicrm/admin/search#/list",
+    scope: "#bootstrap-theme",
+    ready: `!!document.querySelector("#bootstrap-theme table tbody tr td")`,
+  },
+  {
+    name: "SearchKit editor",
+    react: () => `/civicrm/admin/afreact/search#/edit/${String(sampleSearchId)}`,
+    angular: () => `/civicrm/admin/search#/edit/${String(sampleSearchId)}`,
+    scope: "#bootstrap-theme",
+    ready: searchEditorReady,
+  },
+  {
+    name: "SearchKit display editor",
+    react: () => `/civicrm/admin/afreact/search#/edit/${String(sampleSearchId)}`,
+    angular: () => `/civicrm/admin/search#/edit/${String(sampleSearchId)}`,
+    scope: "#bootstrap-theme",
+    ready: searchEditorReady,
+    open: {
+      target:
+        ".crm-search-admin-main-tabs > ul > li[ng-repeat^='display in'] > a[role='tab'], .crm-search-admin-main-tabs > ul > li > button[id$='-tab-display_0']",
+      ready: `!!document.querySelector("#bootstrap-theme .crm-search-admin-display-header")`,
+      click: true,
+    },
+  },
+  {
+    name: "FormBuilder listing",
+    react: "/civicrm/admin/afreact/afform",
+    angular: "/civicrm/admin/afform",
+    scope: "afreact-builder, #bootstrap-theme",
+    ready: `[...document.querySelectorAll(":is(afreact-builder, #bootstrap-theme) table tbody tr td")].some((td) => td.getClientRects().length > 0 && !td.closest(".crm-search-loading-placeholder"))`,
+  },
+  {
     name: "FormBuilder editor",
     react: "/civicrm/admin/afreact/afform#/edit/afformQuickAddIndividual",
     angular: "/civicrm/admin/afform#/edit/afformQuickAddIndividual",
@@ -206,9 +263,9 @@ async function findings(
   await page.waitForFunction(pair.ready);
   await page.waitForLoadState("networkidle");
   if (pair.open) {
-    if (pair.open.click) await page.locator(pair.open.target).click();
+    if (pair.open.click) await page.locator(pair.open.target).first().click();
     else {
-      await page.locator(pair.open.target).focus();
+      await page.locator(pair.open.target).first().focus();
       await page.keyboard.press("Enter");
     }
     await page.waitForFunction(pair.open.ready);
@@ -232,8 +289,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       // axe over the draggable tree takes about 20 s; a loaded runner needs room for a few times that.
       test.setTimeout(120_000);
       await page.emulateMedia({ colorScheme });
-      const react = await findings(page, pair.react, pair);
-      const angular = await findings(page, pair.angular, pair);
+      const reactUrl = typeof pair.react === "function" ? pair.react() : pair.react;
+      const angularUrl = typeof pair.angular === "function" ? pair.angular() : pair.angular;
+      const react = await findings(page, reactUrl, pair);
+      const angular = await findings(page, angularUrl, pair);
       await attach(testInfo, react, angular);
       expect(ownFindings(react, angular), "React findings the Angular page does not share").toEqual(
         [],
