@@ -313,7 +313,8 @@ function Placement() {
         </div>
       )}
       <Navigation />
-      {((!!afform.server_route && !!afform.navigation) || hasPlacementEntities(editor.meta, afform)) && (
+      {((!!afform.server_route && !!afform.navigation) ||
+        hasPlacementEntities(editor.meta, afform)) && (
         <div className="form-group">
           <div className="form-inline">
             <span className="afreact-palette-label">{title("icon")}</span>{" "}

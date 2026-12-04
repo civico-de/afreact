@@ -607,6 +607,7 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
   }
 
   async function save() {
+    if (initializing) return;
     setAttempts((count) => count + 1);
     const problems = validate(meta, search, groupExists);
     setErrors(problems.map((p) => p.message));
@@ -665,6 +666,10 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
     );
   }
 
+  // A newly added display's defaults come from DisplayEditor on mount; hold Save until it adopts them.
+  const initializing = search.displays.some(
+    (d) => !d.id && !d.trashed && hasDisplayEditor(d.type) && d.settings === undefined,
+  );
   const status = saving ? "saving" : dirty ? "unsaved" : "saved";
   const displayPath = window.CRM.url("civicrm/search");
   const afformPath = window.CRM.url("civicrm/admin/afform");
@@ -711,7 +716,7 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
               <button
                 type="button"
                 className={`btn ${status === "unsaved" ? "btn-primary" : status === "saving" ? "btn-warning" : "btn-success"}`}
-                disabled={status !== "unsaved"}
+                disabled={status !== "unsaved" || initializing}
                 onClick={() => {
                   void save();
                 }}

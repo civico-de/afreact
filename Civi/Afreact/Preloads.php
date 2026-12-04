@@ -30,7 +30,8 @@ final class Preloads {
    * burst from `<head>` without a 2nd-hop waterfall.
    */
   private static function links(string $entryFile): string {
-    $mtime = @filemtime(E::path($entryFile));
+    $path = E::path($entryFile);
+    $mtime = is_file($path) ? filemtime($path) : FALSE;
     if ($mtime === FALSE) {
       throw new \CRM_Core_Exception("{$entryFile} is missing; run bun run build.");
     }

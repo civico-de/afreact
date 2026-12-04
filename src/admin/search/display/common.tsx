@@ -484,17 +484,16 @@ function useTaskGroups(ctx: Editing["ctx"], joins: string[], multi: boolean) {
   const results = useQueries({ queries: entities.map((e) => searchTasksQuery(e.entity)) });
   const pending = results.some((result) => result.isPending);
   if (!multi) return { pending, groups: [{ label: "", tasks: results[0]?.data ?? [] }] };
-  let download: TaskInfo | null = null;
+  const download =
+    results.flatMap((result) => result.data ?? []).find((task) => task.name === "download") ?? null;
   const groups: TaskGroup[] = [];
-  entities.forEach((entity, index) => {
+  for (const [index, entity] of entities.entries()) {
     const prefix = entity.join ? `${entity.join}:` : "";
-    const tasks = (results[index]?.data ?? []).flatMap((task) => {
-      if (task.name !== "download") return [{ ...task, name: prefix + task.name }];
-      if (!download) download = task;
-      return [];
-    });
+    const tasks = (results[index]?.data ?? [])
+      .filter((task) => task.name !== "download")
+      .map((task) => ({ ...task, name: prefix + task.name }));
     if (tasks.length) groups.push({ label: entity.label, tasks });
-  });
+  }
   if (download || !entities.length) {
     const task: TaskInfo = download ?? { name: "download", title: ts("Download Spreadsheet") };
     const only = groups.length === 1 ? groups[0] : undefined;

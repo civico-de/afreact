@@ -44,11 +44,14 @@ export const setDebug = (browser: Browser, value: unknown) =>
  */
 export function coreBuilders() {
   let kept: unknown;
+  let keptProduction: unknown;
   test.beforeAll(async ({ browser }) => {
+    keptProduction = await setSetting(browser, "afreact_production", false);
     kept = await setSetting(browser, "afreact_builders", []);
   });
   test.afterAll(async ({ browser }) => {
     await setSetting(browser, "afreact_builders", kept);
+    await setSetting(browser, "afreact_production", keptProduction);
   });
 }
 

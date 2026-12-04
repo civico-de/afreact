@@ -294,6 +294,40 @@ describe("text trimmed as ngModel trims it", () => {
       ]),
     );
   });
+
+  it("holds Save until a newly added display adopts its default settings", async () => {
+    window.location.hash = "#/edit/5";
+    const calls = mockApi({
+      "SavedSearch.get": () => [{ ...stored, displays: [] }],
+      "SearchDisplay.getSearchTasks": () => [],
+      "Group.delete": () => [],
+      "SavedSearch.save": (params) => [
+        {
+          ...recordParam(listParam(params.records)[0]),
+          displays: listParam(
+            recordParam(listParam(recordParam(params.chain).displays)[2]).records,
+          ).map((d, i) => ({ ...recordParam(d), id: 20 + i, name: `Display_${String(i)}` })),
+        },
+      ],
+    });
+    renderWithQuery(<SearchEditor mode="edit" id={5} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Add..." }));
+    await user.click(screen.getByRole("menuitem", { name: "Table", hidden: true }));
+    const save = screen.getByRole("button", { name: "Save" });
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+    fireEvent.click(save);
+    expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
+    const saved = calls.find((c) => c.call === "SavedSearch.save");
+    const displays = listParam(
+      recordParam(listParam(recordParam(saved?.params.chain).displays)[2]).records,
+    );
+    const display = recordParam(displays[0]);
+    expect(display.type).toBe("table");
+    expect(recordParam(display.settings)).toMatchObject({ columnMode: "auto" });
+  });
 });
 
 // deviation:display-tab-follows-save

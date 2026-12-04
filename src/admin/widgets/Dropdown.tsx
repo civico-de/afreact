@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useFollowButton } from "../../search/Menu";
 
 const DropdownDismissContext = createContext<(() => void) | null>(null);
