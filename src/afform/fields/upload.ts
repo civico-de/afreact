@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import { errorMessage } from "../../api/civi";
+import { errorMessage, isApiError, isRecord } from "../../api/civi";
 
 /** A stored file as prefill and Afform.submitFile return it (AbstractProcessor::getFileInfo). */
 export interface FileInfo {
@@ -71,12 +71,25 @@ async function uploadFile(formName: string, token: string | null, upload: Pendin
     body,
   });
   const result: unknown = await response.json().catch(() => undefined);
-  if (!response.ok) throw new Error(errorMessage(result));
-  const values =
-    typeof result === "object" && result !== null && "values" in result ? result.values : null;
-  const stored: unknown = Array.isArray(values) ? values[0] : undefined;
-  // The contact image is written as image_URL and returns no file.
-  return isFileInfo(stored) && stored.id ? stored : null;
+  if (!response.ok || isApiError(result)) throw new Error(errorMessage(result));
+  if (
+    !isRecord(result) ||
+    !Array.isArray(result.values) ||
+    result.is_blocking_error === true ||
+    Number(result.is_error ?? 0) !== 0
+  )
+    throw new Error(ts("The server did not confirm the file upload."));
+  // A contact image is written as image_URL and returns an empty list.
+  if (!result.values.length && token !== null && params.fieldName === "image_URL") return null;
+  const stored: unknown = result.values[0];
+  if (
+    !isFileInfo(stored) ||
+    stored.id === null ||
+    !Number.isSafeInteger(stored.id) ||
+    stored.id < 1
+  )
+    throw new Error(ts("The server did not return the uploaded file."));
+  return stored;
 }
 
 /**

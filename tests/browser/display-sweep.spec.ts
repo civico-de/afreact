@@ -10,24 +10,25 @@ import { api, coreBuilders } from "./harness";
 
 coreBuilders();
 
-const pages = { angular: "/civicrm/admin/search", react: "/civicrm/admin/afreact/search" };
+const pages = {
+  angular: "/civicrm/admin/search",
+  react: "/civicrm/admin/afreact/search",
+};
 const SUFFIX = " (sweep)";
 const UNKNOWN_NOTICE = "This display has settings the React builder cannot edit";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Core's builder sends one batch, React each call on its own; both hold SavedSearch.save. */
+/** The search write inside either core's batch or the React editor's transaction. */
 function savedParams(route: Route): unknown {
   const body = new URLSearchParams(route.request().postData() ?? "");
-  const calls = body.get("calls");
-  if (calls !== null) {
-    const batch: unknown = JSON.parse(calls);
-    return isRecord(batch) && Array.isArray(batch.saved) ? batch.saved[2] : undefined;
-  }
-  return route.request().url().includes("/SavedSearch/save")
-    ? JSON.parse(body.get("params") ?? "null")
-    : undefined;
+  const raw = body.get("calls") ?? body.get("params");
+  if (raw === null) return undefined;
+  const payload: unknown = JSON.parse(raw);
+  if (!isRecord(payload)) return undefined;
+  const calls = route.request().url().includes("/Afreact/saveSearch") ? payload.chain : payload;
+  return isRecord(calls) && Array.isArray(calls.saved) ? calls.saved[2] : undefined;
 }
 
 /** Any request that would write a search, in whatever shape it comes. */

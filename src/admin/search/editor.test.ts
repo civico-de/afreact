@@ -204,6 +204,7 @@ describe("saving", () => {
       saved({ displays: [{ id: 3, label: "T", type: "table", trashed: true }] }),
       false,
     );
+    expect(Object.keys(calls)).toEqual(["saved", "deleteGroup", "deleteDisplays"]);
     expect(calls.deleteGroup).toEqual([
       "Group",
       "delete",

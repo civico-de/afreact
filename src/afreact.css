@@ -75,6 +75,9 @@
 crm-search-display-tree-branch:has(> ul > li.afreact-tree-slot:only-child) { flex-basis: auto; align-self: flex-end; }
 /* Builder pages. Cell buttons take the text colour: the theme's link colour fails contrast on striped rows. */
 .afreact-builder #bootstrap-theme .afreact-inline-edit, .afreact-builder #bootstrap-theme .afreact-sort { color: inherit; padding: 0; text-align: start; white-space: normal; font-weight: inherit; }
+/* The table owns its horizontal scroll at narrow widths. deviation:builder-narrow-reflow */
+.afreact-builder #bootstrap-theme.crm-search-listing { min-width: 0; }
+.afreact-builder #bootstrap-theme.crm-search-listing .table-responsive { display: block; overflow-x: auto; }
 .afreact-builder .afreact-search-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.5rem; }
 .afreact-builder #bootstrap-theme .nav-tabs > li > button,
 .afreact-dialog .nav-tabs > li > button { border-radius: 0; color: inherit; text-decoration: none; }
@@ -244,9 +247,14 @@ crm-search-display-editable > form > .alert,
   #afGuiEditor.afreact-editor > #afGuiEditor-palette > .panel { display: flex; flex-direction: column; max-height: calc(100vh - var(--afreact-top)); margin-bottom: 0; }
   #afGuiEditor.afreact-editor > #afGuiEditor-palette > .panel > .panel-body { flex: 1 1 auto; height: auto; min-height: 0; overflow-y: auto; }
 }
+#afGuiEditor.afreact-editor af-gui-container > .af-gui-bar .form-inline { min-width: 0; flex-wrap: wrap; }
+#afGuiEditor.afreact-editor af-gui-container > .af-gui-bar .form-inline > select { max-width: 100%; }
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas { height: auto; }
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas > .panel { overflow: visible; }
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas > .panel > .panel-heading { position: sticky; top: var(--afreact-top); z-index: 3; }
+@media (max-width: 48rem) {
+  #afGuiEditor.afreact-editor #afGuiEditor-canvas > .panel > .panel-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; height: auto; }
+}
 #afGuiEditor.afreact-editor > #afGuiEditor-canvas > .panel > .panel-body { height: auto; overflow: visible; }
 #afGuiEditor.afreact-editor .af-gui-container-type-fieldset { scroll-margin-top: calc(var(--afreact-top) + 50px); }
 /* Core hides the page's scrollbars while dragging; here the page scrolls the canvas. */

@@ -106,6 +106,39 @@ describe("editableRow.create", () => {
     expect(addButton()).toBeInTheDocument();
   });
 
+  it("keeps the selected records when a new row joins the page", async () => {
+    const entityInfo = {
+      name: "OptionValue",
+      title: "Option",
+      title_plural: "Options",
+      primary_key: ["id"],
+    };
+    setup({
+      settings: { actions: true },
+      handlers: {
+        "SearchDisplay.getSearchTasks": () => Object.assign([], { editable: { entityInfo } }),
+      },
+    });
+    await screen.findByText("One");
+    const header = screen.getByRole("checkbox", { name: "Select all" });
+    await userEvent.click(header);
+    expect(header).toBeChecked();
+    await userEvent.click(addButton());
+    await userEvent.type(within(newRow()).getByRole("textbox", { name: "Label" }), "Two{Enter}");
+    await screen.findByText("Two");
+    expect(header).toHaveAttribute("aria-checked", "mixed");
+    const added = within(rows()[1]!).getByRole("checkbox");
+    expect(added).not.toBeChecked();
+    expect(within(rows()[0]!).getByRole("checkbox")).toBeChecked();
+    expect(screen.getByText("1 selected of 2 results", { selector: "label" })).toBeVisible();
+    expect(
+      screen.getByText("1 selected of 2 results", { selector: "[role=status]" }),
+    ).toBeInTheDocument();
+    await userEvent.click(added);
+    expect(added).toBeChecked();
+    expect(header).toBeChecked();
+  });
+
   // deviation:new-row-checked-save
   it("saves with Enter, cancels with Escape and holds an empty required value", async () => {
     const { edits } = setup();

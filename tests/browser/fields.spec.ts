@@ -5,7 +5,16 @@
  */
 import { expect, type Page, type Request } from "@playwright/test";
 import { test } from "./coverage";
-import { api, API_PAGE, AUTH, isRecord, saveForm, type Renderer } from "./harness";
+import {
+  api,
+  API_PAGE,
+  AUTH,
+  isRecord,
+  quietApi,
+  saveForm,
+  setReactForms,
+  type Renderer,
+} from "./harness";
 
 const RUN = Date.now().toString(36);
 const render = (form: string, renderer: Renderer) =>
@@ -56,6 +65,56 @@ async function saved(page: Page, lastName: string): Promise<Saved> {
   contacts.push(record.id, ...(record.employer_id ? [record.employer_id] : []));
   return record;
 }
+
+test("opens a React form twice in an Angular page's CiviCRM dialog", async ({ page }) => {
+  const name = "afformQuickAddOrganization";
+  const [setting] = await quietApi<{ value: string[] }>(page, "Setting", "get", {
+    select: ["afreact_forms"],
+  });
+  if (!Array.isArray(setting?.value)) throw new Error("Cannot read the forms selected for React.");
+  const [production] = await quietApi<{ value: boolean }>(page, "Setting", "get", {
+    select: ["afreact_production"],
+  });
+  const enable = !production?.value && !setting.value.includes(name);
+  try {
+    if (enable) await setReactForms(page, [...setting.value, name]);
+    await page.goto(render("afformAfreactDemoFields", "angular"));
+    await field(page, "last_name").locator("input").waitFor();
+    expect(await page.evaluate(() => !!customElements.get("afreact-form"))).toBe(false);
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await field(page, "employer_id").locator(".select2-choice").click();
+      const [prefill] = await Promise.all([
+        page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname.endsWith("/ajax/api4/Afform/prefill") &&
+            response.request().postData()?.includes(name) === true,
+        ),
+        page
+          .locator(".select2-drop-active")
+          .getByRole("link", { name: "New Organization" })
+          .click(),
+      ]);
+      expect(prefill.ok()).toBe(true);
+      await prefill.finished();
+      const dialog = page.locator(".ui-dialog").filter({ has: page.locator("afreact-form") });
+      const input = dialog.locator('af-field[name="organization_name"] input');
+      await expect(input).toBeEditable();
+      await input.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+    expect(
+      await page.evaluate(
+        () =>
+          performance
+            .getEntriesByType("resource")
+            .filter((entry) => new URL(entry.name).pathname.endsWith("/dist/afreact.js")).length,
+      ),
+    ).toBe(1);
+  } finally {
+    if (enable) await setReactForms(page, setting.value);
+  }
+});
 
 for (const renderer of ["react", "angular"] as const) {
   test.describe(renderer, () => {

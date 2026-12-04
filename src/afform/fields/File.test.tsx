@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, type Mock } from "vitest";
 import { jquerySelection } from "../../test/jquery";
@@ -127,8 +127,31 @@ describe("File fields", () => {
     expect(screen.queryByLabelText("Image")).not.toBeInTheDocument();
   });
 
+  it("accepts an empty contact image upload result on final submission and requires a file in a draft", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(respond(200, { values: [] }))
+      .mockResolvedValueOnce(respond(200, { values: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const photo = { ...imageField, name: "image_URL", defn: { ...image, name: "image_URL" } };
+    renderForm(form([photo, draftButton]), () => [{ token: "tok", message: "Thanks" }], [], {
+      "Afform.submitDraft": () => [{}],
+    });
+    await userEvent.upload(await screen.findByLabelText("Image"), png());
+    await userEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The server did not return the uploaded file",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByText("Thanks");
+    expect(sent(fetchMock, 0).params).not.toHaveProperty("token");
+    expect(sent(fetchMock, 1).params).toMatchObject({ token: "tok", fieldName: "image_URL" });
+  });
+
   it("sends the join and the record's position for a file in a join block", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, { values: [] })));
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, { values: [stored] })),
+    );
     vi.stubGlobal("fetch", fetchMock);
     renderForm(
       form([
@@ -202,8 +225,40 @@ describe("File fields", () => {
     expect(screen.getByLabelText("Image")).toBeEnabled();
   });
 
+  it.each([
+    ["HTML", () => new Response("<html>Login</html>")],
+    ["a missing result", () => respond(200, {})],
+    ["an API error", () => respond(200, { error_message: "File rejected", values: [] })],
+    ["a blocking API error", () => respond(200, { is_blocking_error: true, values: [stored] })],
+    ["a failed result", () => respond(200, { is_error: 1, values: [] })],
+    ["no file", () => respond(200, { values: [] })],
+    ["a malformed file ID", () => respond(200, { values: [{ id: {} }] })],
+    ["an invalid file", () => respond(200, { values: [{}] })],
+  ])("keeps the upload available for retry when the server returns %s", async (_, response) => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(response())
+      .mockResolvedValueOnce(respond(200, { values: [stored] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const calls = renderForm(form([imageField]), () => [
+      { token: "tok", message: "<p>Thanks</p>" },
+    ]);
+    await userEvent.upload(await screen.findByLabelText("Image"), png());
+    const submit = screen.getByRole("button", { name: "Submit" });
+    await userEvent.click(submit);
+    expect(await screen.findByRole("alert")).toHaveTextContent("ada.png could not be uploaded");
+    expect(screen.queryByText("Thanks")).not.toBeInTheDocument();
+    expect(screen.queryByText("Saved")).not.toBeInTheDocument();
+    await userEvent.click(submit);
+    await screen.findByText("Thanks");
+    expect(calls.filter(({ call }) => call === "Afform.submit")).toHaveLength(1);
+    expect(sent(fetchMock, 1).file).toBe("ada.png");
+  });
+
   it("sends the record the field belongs to when the upload starts, after a removed item", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, { values: [] })));
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, { values: [stored] })),
+    );
     vi.stubGlobal("fetch", fetchMock);
     renderForm([
       {
@@ -234,7 +289,9 @@ describe("File fields", () => {
 
   // deviation:repeat-remove-undo
   it("brings a removed item's chosen file back with Undo and uploads it", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, { values: [] })));
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, { values: [stored] })),
+    );
     vi.stubGlobal("fetch", fetchMock);
     renderForm([
       {
@@ -266,7 +323,9 @@ describe("File fields", () => {
   });
 
   it("drops a restored file with its Remove file button", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, { values: [] })));
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, { values: [stored] })),
+    );
     vi.stubGlobal("fetch", fetchMock);
     renderForm([
       {
@@ -331,7 +390,9 @@ describe("File fields", () => {
   });
 
   it("brings each join block's file back to its own block with Undo", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, { values: [] })));
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, { values: [stored] })),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const scan = { ...imageField, defn: { ...image, label: "Scan" } };
     renderForm([
@@ -375,7 +436,9 @@ describe("File fields", () => {
   });
 
   it("brings a repeated join's file back with Undo after an earlier item was removed", async () => {
-    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(respond(200, { values: [] })));
+    const fetchMock = vi.fn<typeof fetch>(() =>
+      Promise.resolve(respond(200, { values: [stored] })),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const scan = { ...imageField, defn: { ...image, label: "Scan" } };
     renderForm(
@@ -632,18 +695,26 @@ describe("File fields", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("fails loudly when the submit returns no token for a chosen file", async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    vi.stubGlobal("fetch", fetchMock);
-    renderForm(form([imageField]), () => [{}]);
-    await userEvent.upload(await screen.findByLabelText("Image"), png());
-    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+  it.each([{}, { token: "" }])(
+    "locks a saved form when the upload token is missing",
+    async (response) => {
+      const fetchMock = vi.fn<typeof fetch>();
+      vi.stubGlobal("fetch", fetchMock);
+      const calls = renderForm(form([imageField, draftButton]), () => [response]);
+      await userEvent.upload(await screen.findByLabelText("Image"), png());
+      await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Afform.submit returned no token for the files.",
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The form was saved, but the server did not authorize the uploads.",
+      );
+      const submit = screen.getByRole("button", { name: "Submit" });
+      expect(submit).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();
+      fireEvent.submit(screen.getByRole("form"));
+      expect(calls.filter(({ call }) => call === "Afform.submit")).toHaveLength(1);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
 
   it("requires a file when the field does, also once a chosen file is removed again", async () => {
     const fetchMock = vi.fn<typeof fetch>();

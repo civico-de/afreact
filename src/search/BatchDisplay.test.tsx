@@ -248,6 +248,34 @@ describe("batch rows", () => {
     ]);
   });
 
+  it("flushes a newer edit when the batch closes during a save", async () => {
+    let finish = () => {};
+    const first = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let count = 0;
+    const calls = show([row(1)], {
+      "Import_7.save": async (params) => {
+        if (count++ === 0) await first;
+        return listParam(params.records);
+      },
+    });
+    const field = await input("Source, Row 1");
+    await userEvent.type(field, "A");
+    await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(leaving()).toBe(true);
+    await userEvent.type(field, "B");
+    calls.unmount();
+    expect(saves(calls)).toHaveLength(1);
+    finish();
+    await waitFor(() => {
+      expect(saves(calls).map(({ params }) => params.records)).toEqual([
+        [{ ...row(1).data, source: "A", net_amount: 0 }],
+        [{ ...row(1).data, source: "AB", net_amount: 0 }],
+      ]);
+    });
+  });
+
   it("leaves the page without asking once the changes are saved", async () => {
     show([row(1)]);
     await userEvent.type(await input("Source, Row 1"), "x");
@@ -307,6 +335,27 @@ describe("batch rows", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remove Row 1" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Locked");
     expect(screen.getAllByRole("textbox", { name: /^Source/ })).toHaveLength(2);
+  });
+
+  it("reports a refused delete and saves the surviving edited row after closing", async () => {
+    let rejectDelete = (_error: Error) => {};
+    const calls = show([row(1)], {
+      "Import_7.delete": () =>
+        new Promise((_resolve, reject) => {
+          rejectDelete = reject;
+        }),
+    });
+    await userEvent.type(await input("Source, Row 1"), "A");
+    await userEvent.click(screen.getByRole("button", { name: "Remove Row 1" }));
+    calls.unmount();
+    expect(saves(calls)).toHaveLength(0);
+    rejectDelete(apiError("Locked"));
+    await waitFor(() => {
+      expect(saves(calls).at(-1)?.params.records).toEqual([
+        { ...row(1).data, source: "A", net_amount: 0 },
+      ]);
+    });
+    expect(window.CRM.alert).toHaveBeenCalledWith("Locked", "Error", "error");
   });
 
   // deviation:batch-display-only-import-column

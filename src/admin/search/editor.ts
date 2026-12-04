@@ -6,6 +6,7 @@ import { invalidDefaults } from "./display/model";
 import { setsOf } from "./entitySets";
 
 export interface SmartGroup {
+  trashed?: boolean;
   id?: number;
   title: string;
   description: string;
@@ -13,6 +14,13 @@ export interface SmartGroup {
   /** APIv4 may answer with numbers or numeric strings. */
   group_type: (string | number)[];
   [key: string]: unknown;
+}
+
+/** Marks stored groups for deletion, restores them, or drops a group that was never saved. */
+export function toggleGroup(groups: SmartGroup[]): SmartGroup[] {
+  const first = groups[0];
+  if (!first?.id && !first?.trashed) return [];
+  return groups.map(({ trashed, ...group }) => (trashed ? group : { ...group, trashed: true }));
 }
 
 /** An unsaved display's identity in the editor; JSON and structuredClone leave it out. */
@@ -272,10 +280,11 @@ export function savePayload(
   const { groups, displays, tag_id: tags, ...record } = structuredClone(search);
   const calls: Record<string, unknown[]> = {};
   const chain: Record<string, unknown[]> = {};
+  const deletions: Record<string, unknown[]> = {};
   if (groupExists)
     chain.groups = ["Group", "save", { defaults: { saved_search_id: "$id" }, records: groups }];
   else if (record.id)
-    calls.deleteGroup = ["Group", "delete", { where: [["saved_search_id", "=", record.id]] }];
+    deletions.deleteGroup = ["Group", "delete", { where: [["saved_search_id", "=", record.id]] }];
   const kept = displays.filter((display) => !display.trashed);
   if (kept.length) preSave?.(kept, calls);
   if (kept.length)
@@ -289,7 +298,7 @@ export function savePayload(
       },
     ];
   else if (record.id)
-    calls.deleteDisplays = [
+    deletions.deleteDisplays = [
       "SearchDisplay",
       "delete",
       { where: [["saved_search_id", "=", record.id]] },
@@ -310,7 +319,7 @@ export function savePayload(
     ];
   else if (record.id) chain.tag_id = ["EntityTag", "delete", { where: tagWhere }];
   calls.saved = ["SavedSearch", "save", { records: [record], chain }, 0];
-  return calls;
+  return { ...calls, ...deletions };
 }
 
 const clauseUsesField = (clause: unknown, field: string): boolean =>

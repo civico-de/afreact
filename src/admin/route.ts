@@ -52,43 +52,69 @@ export const LeaveGuardContext = createContext<(guard: LeaveGuard | null) => voi
  */
 export function useGuardedHashPath(): {
   path: string;
+  screen: number;
   setGuard: (guard: LeaveGuard | null) => void;
 } {
   const guard = useRef<LeaveGuard | null>(null);
-  const [path, setPath] = useState(() => splitHash(window.location.hash).path);
+  const [route, setRoute] = useState(() => ({
+    path: splitHash(window.location.hash).path,
+    screen: 0,
+  }));
   // The entries this page visited, to tell Back, Forward and a new entry apart; other scripts
   // on core's pages overwrite history.state, so it cannot carry the position.
   const visited = useRef({ urls: [window.location.href], at: 0 });
   const restoring = useRef(false);
   useEffect(() => {
+    const pending: HashChangeEvent[] = [];
     const onChange = (event: HashChangeEvent) => {
       if (restoring.current) {
         restoring.current = false;
         return;
       }
-      const { urls, at } = visited.current;
-      const step = event.newURL === urls[at - 1] ? -1 : event.newURL === urls[at + 1] ? 1 : 0;
+      if (
+        !pending.length &&
+        event.newURL !== window.location.href &&
+        event.newURL === visited.current.urls[visited.current.at]
+      )
+        return;
+      pending.push(event);
+      if (event.newURL !== window.location.href) return;
+      const events = pending.splice(0);
+      const start = events[0]!;
+      const { at: origin } = visited.current;
+      let { at, urls } = visited.current;
+      // replaceState can give the current editor a new address without opening a screen.
+      urls[at] = start.oldURL;
+      for (const { newURL } of events) {
+        if (newURL === urls[at - 1]) at--;
+        else if (newURL === urls[at + 1]) at++;
+        else {
+          urls = [...urls.slice(0, at + 1), newURL];
+          at++;
+        }
+      }
+      const previous = splitHash(new URL(start.oldURL).hash).path;
       const next = splitHash(window.location.hash).path;
-      if (next !== path && guard.current && !guard.current()) {
-        restoring.current = true;
-        window.history.go(step === -1 ? 1 : -1);
+      if (next !== previous && guard.current && !guard.current()) {
+        if (origin === at) window.history.replaceState(window.history.state, "", start.oldURL);
+        else {
+          restoring.current = true;
+          window.history.go(origin - at);
+        }
         return;
       }
-      visited.current =
-        step === 0
-          ? { urls: [...urls.slice(0, at + 1), event.newURL], at: at + 1 }
-          : { urls, at: at + step };
-      if (next !== path) setPath(next);
+      visited.current = { urls, at };
+      if (next !== previous) setRoute((current) => ({ path: next, screen: current.screen + 1 }));
     };
     window.addEventListener("hashchange", onChange);
     return () => {
       window.removeEventListener("hashchange", onChange);
     };
-  }, [path]);
+  }, []);
   const [setGuard] = useState(() => (next: LeaveGuard | null) => {
     guard.current = next;
   });
-  return { path, setGuard };
+  return { ...route, setGuard };
 }
 
 /** Unsaved changes: leaving the page or the screen asks first. */

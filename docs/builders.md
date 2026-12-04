@@ -9,9 +9,14 @@ builders are in [comparison-builders.md](comparison-builders.md).
 
 ## Server contracts
 
-The React builders call what core's Angular builders call, with the same
-parameters, and need no new server API. The one departure: FormBuilder saves
-and converts layouts as `shallow`, not `deep` (see "Round trip").
+The React builders use core's actions and permissions. SearchKit submits its
+save and the display plugins' calls through `Afreact.saveSearch` in one
+database transaction. The search saves before the editor deletes its last
+display or a removed smart group. MariaDB commits table and view changes
+made by DB entity displays implicitly. Afform's display-deletion hook also
+reverts embedded form files, which a database rollback cannot restore.
+
+FormBuilder saves and converts layouts as `shallow` (see "Round trip").
 
 | Builder | Reads | Writes |
 |---|---|---|

@@ -120,7 +120,7 @@ describe("undo of a removed repeat item", () => {
     ).toEqual([1, 1]);
   });
 
-  it("ends with a save and with the prefill landing", async () => {
+  it("waits for prefill before allowing repeat edits and clears undo after saving", async () => {
     let land: (records: unknown) => void = () => undefined;
     renderPeople(
       [first],
@@ -130,15 +130,15 @@ describe("undo of a removed repeat item", () => {
         }),
     );
     await screen.findByRole("form");
-    await userEvent.click(screen.getByRole("button", { name: "Add person" }));
-    await userEvent.click(removePerson(people()[1]!));
-    expect(undo()).toHaveFocus();
+    const add = screen.getByRole("button", { name: "Add person" });
+    expect(add).toBeDisabled();
+    await userEvent.click(add);
+    expect(people()).toHaveLength(1);
+    expect(undo()).not.toBeInTheDocument();
     land([]);
-    await waitFor(() => {
-      expect(undo()).not.toBeInTheDocument();
-    });
+    await waitFor(() => expect(add).toBeEnabled());
 
-    await userEvent.click(screen.getByRole("button", { name: "Add person" }));
+    await userEvent.click(add);
     await userEvent.click(removePerson(people()[1]!));
     expect(undo()).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));

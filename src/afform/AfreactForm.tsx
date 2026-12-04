@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { api4, errorMessage, isApiError, isRecord } from "../api/civi";
+import { api4, errorMessage, isApiError } from "../api/civi";
 import { DebugFacts, debugMode, DebugSection } from "../debug/debug";
 import { crmAlert } from "../html";
 import { RouteOptionsContext } from "../search/displayFilters";
@@ -139,14 +139,6 @@ async function prefillForm(
     return { initial, closed: errorMessage(error), prefilled: true };
   }
 }
-
-/** JSON with every object's keys sorted, so the same data reads the same however it was built. */
-const keyOrderFree = (value: unknown) =>
-  JSON.stringify(value, (_key, item: unknown) =>
-    isRecord(item)
-      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b)))
-      : item,
-  );
 
 /** The form before its prefill: route values and defaults in place, nothing loaded yet. */
 function unfilled(form: FormDefinition, params: Record<string, string>): Prefilled {
@@ -528,8 +520,12 @@ function LoadedForm(props: LoadedFormProps) {
         ));
       submissionResponse.current = response;
       const token = response[0]?.token;
-      if (uploads.size && typeof token !== "string")
-        throw new Error("Afform.submit returned no token for the files.");
+      if (uploads.size && (typeof token !== "string" || !token.trim()))
+        throw new Error(
+          ts(
+            "The form was saved, but the server did not authorize the uploads. Contact the site administrator to attach the files.",
+          ),
+        );
       // afForm uploads the chosen files once the records exist, then finishes the submit.
       const failed = await uploadAll(name, token ?? null, uploads, setUploading);
       return { values, response, failed, retry: new Set(uploads.keys()) };
@@ -559,8 +555,13 @@ function LoadedForm(props: LoadedFormProps) {
     },
     onError: (error, { values, saved }) => {
       // Only a response Afform.submit received is used up; an upload retry sends none.
-      if (!saved) setSubmitFailures((count) => count + 1);
-      announceFailure(error);
+      if (submissionResponse.current) {
+        setFailure(null);
+        setClosed(errorMessage(error));
+      } else {
+        if (!saved) setSubmitFailures((count) => count + 1);
+        announceFailure(error);
+      }
       const element = afFormElement();
       if (element)
         window.CRM.$(element).trigger("crmFormError", {
@@ -638,7 +639,7 @@ function LoadedForm(props: LoadedFormProps) {
     host.current?.querySelectorAll<HTMLElement>("[data-afreact-reset]")[focusButton]?.focus();
   }, [focusButton]);
   // deviation:prefill-without-overlay
-  // The form shows before its prefill; the loaded records land over what it holds by then.
+  // Form controls wait until the server identifies the records they edit.
   const prefill = useMutation({
     mutationFn: () => api4<PrefillItem>("Afform", "prefill", { name, args, fillMode: "form" }),
     onSuccess: (records) => {
@@ -646,10 +647,7 @@ function LoadedForm(props: LoadedFormProps) {
       const filled = prefilledData(form, latest.current, records, currentRoute);
       setData(filled);
       setEdits((count) => count + 1);
-      // What was typed meanwhile and kept is a change no draft holds yet.
-      const pristine = prefilledData(form, initial, records, currentRoute);
-      const kept = keyOrderFree(filled) !== keyOrderFree(pristine);
-      setDraftSaved(JSON.stringify([kept ? pristine : filled, 0]));
+      setDraftSaved(JSON.stringify([filled, 0]));
       setPrefilled(true);
     },
     onError: (error) => {
@@ -725,7 +723,7 @@ function LoadedForm(props: LoadedFormProps) {
     },
     edits,
     // deviation:closed-form-locked
-    disabled: busy || closed !== null || reset.isPending || !!retry,
+    disabled: !prefilled || busy || closed !== null || reset.isPending || !!retry,
     submitDisabled,
     joinOffsets: offsets,
     routeParams: route,
@@ -880,7 +878,7 @@ function LoadedForm(props: LoadedFormProps) {
   const saveLine =
     draftStatus === "saving"
       ? ts("Saving Draft")
-      : save.isSuccess
+      : save.isSuccess && !retry
         ? ts("Saved")
         : draftStatus === "saved"
           ? ts("Draft Saved")

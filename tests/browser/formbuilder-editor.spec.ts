@@ -143,6 +143,53 @@ test.describe("FormBuilder editor", () => {
   });
 
   // deviation:markup-entities-load-meta
+  test("keeps typing during markup conversion and saves the latest revision on retry", async ({
+    page,
+  }) => {
+    await saveProbe(page, LAYOUT);
+    await page.goto(`/civicrm/admin/afreact/afform#/edit/${PROBE}`);
+    await page.getByRole("tab", { name: "Markup", exact: true }).click();
+    const editing = page.getByRole("checkbox", { name: "Edit raw markup" });
+    await editing.check();
+    const input = page.locator(".monaco-editor textarea");
+    await input.focus();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.press("End");
+    await page.keyboard.insertText("<div>First revision</div>");
+
+    const convert = "**/civicrm/ajax/api4/Afform/convert";
+    let resume!: () => void;
+    const held = new Promise<void>((resolve) => {
+      resume = resolve;
+    });
+    await page.route(
+      convert,
+      async (route) => {
+        await held;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    const converting = page.waitForRequest(convert);
+    await save.click();
+    await converting;
+    try {
+      await input.focus();
+      await page.keyboard.insertText("<div>Second revision</div>");
+    } finally {
+      resume();
+    }
+    await expect(
+      page.getByText("The markup changed during conversion. Apply the current changes again."),
+    ).toBeVisible();
+    await expect(editing).toBeChecked();
+    await save.click();
+    await expect(page.getByRole("button", { name: "Saved", exact: true })).toBeVisible();
+    const [record] = await stored(page);
+    expect(JSON.stringify(record?.layout)).toContain("Second revision");
+  });
+
   test("loads the fields of an entity the markup adds", async ({ page }) => {
     await saveProbe(page, LAYOUT);
     await page.goto(`/civicrm/admin/afreact/afform#/edit/${PROBE}`);

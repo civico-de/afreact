@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace Civi\Api4;
 
 /**
- * Read-only actions that hand core definitions to the React renderer.
+ * Actions for the React renderer and its editors.
  *
  * @package Civi\Api4
  */
@@ -32,6 +32,11 @@ class Afreact extends Generic\AbstractEntity {
    */
   public static function getTaskSettings(bool $checkPermissions = TRUE): Action\Afreact\GetTaskSettings {
     return (new Action\Afreact\GetTaskSettings(static::getEntityName(), __FUNCTION__))
+      ->setCheckPermissions($checkPermissions);
+  }
+
+  public static function saveSearch(bool $checkPermissions = TRUE): Action\Afreact\SaveSearch {
+    return (new Action\Afreact\SaveSearch(static::getEntityName(), __FUNCTION__))
       ->setCheckPermissions($checkPermissions);
   }
 

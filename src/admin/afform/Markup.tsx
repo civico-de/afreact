@@ -54,28 +54,64 @@ export function useMarkup(afform: AfformDefinition, apply: (layout: ShallowNode[
       });
   };
 
+  const applying = useRef<{ html: string; result: Promise<ShallowNode[] | null> } | null>(null);
+  const draftHtml = useRef<string | null>(null);
+
+  function endEdit(discard = false) {
+    draftHtml.current = null;
+    applying.current = null;
+    setState((current) => ({
+      ...current,
+      html: discard ? current.baseline : current.html,
+      editing: false,
+    }));
+  }
+
   /** applyMarkupToLayout(): the layout the HTML became, or null where it could not. */
-  const applyHtml = (): Promise<ShallowNode[] | null> =>
+  const applyHtml = (): Promise<ShallowNode[] | null> => {
+    const html = state.html;
+    if (applying.current?.html === html) return applying.current.result;
+    const currentDraft = () => {
+      if (applying.current?.result !== result || draftHtml.current === null) return false;
+      if (draftHtml.current === html) return true;
+      crmAlert(
+        ts("The markup changed during conversion. Apply the current changes again."),
+        ts("Markup"),
+        "info",
+      );
+      return false;
+    };
     // deviation:markup-keeps-ts-calls
-    convert(state.html, "html", "shallow").then(
-      (layout) => {
-        if (!validLayout(afform.type, layout)) {
-          crmAlert(
-            ts("The markup could not be applied because it produced an invalid layout structure."),
-            ts("Invalid markup"),
-            "error",
-          );
+    const result: Promise<ShallowNode[] | null> = convert(html, "html", "shallow")
+      .then(
+        (layout) => {
+          if (!currentDraft()) return null;
+          if (!validLayout(afform.type, layout)) {
+            crmAlert(
+              ts(
+                "The markup could not be applied because it produced an invalid layout structure.",
+              ),
+              ts("Invalid markup"),
+              "error",
+            );
+            return null;
+          }
+          apply(layout);
+          endEdit();
+          return layout;
+        },
+        (failure: unknown) => {
+          if (currentDraft())
+            crmAlert(errorMessage(failure), ts("Could not apply markup"), "error");
           return null;
-        }
-        apply(layout);
-        setState((current) => ({ ...current, editing: false }));
-        return layout;
-      },
-      (failure: unknown) => {
-        crmAlert(errorMessage(failure), ts("Could not apply markup"), "error");
-        return null;
-      },
-    );
+        },
+      )
+      .finally(() => {
+        if (applying.current?.result === result) applying.current = null;
+      });
+    applying.current = { html, result };
+    return result;
+  };
 
   /** resolvePendingMarkupEdits(): asks to apply or discard, then `next` runs unless cancelled. */
   const resolvePending = (next: () => void) => {
@@ -86,7 +122,7 @@ export function useMarkup(afform: AfformDefinition, apply: (layout: ShallowNode[
 
   const showLayout = () => {
     if (!unapplied) {
-      setState((current) => ({ ...current, editing: false }));
+      endEdit();
       setTab("layout");
     } else
       resolvePending(() => {
@@ -100,9 +136,10 @@ export function useMarkup(afform: AfformDefinition, apply: (layout: ShallowNode[
   };
 
   const toggleEdit = () => {
-    if (!state.editing)
+    if (!state.editing) {
+      draftHtml.current = state.html;
       setState((current) => ({ ...current, baseline: current.html, editing: true }));
-    else if (!unapplied) setState((current) => ({ ...current, editing: false }));
+    } else if (!unapplied) endEdit();
     else resolvePending(() => undefined);
   };
 
@@ -118,7 +155,7 @@ export function useMarkup(afform: AfformDefinition, apply: (layout: ShallowNode[
             type="button"
             className="btn btn-secondary"
             onClick={() => {
-              setState((current) => ({ ...current, html: current.baseline, editing: false }));
+              endEdit(true);
               setAsking(null);
               asking(true);
             }}
@@ -187,6 +224,7 @@ export function useMarkup(afform: AfformDefinition, apply: (layout: ShallowNode[
             editable={state.editing}
             label={ts("Markup")}
             onChange={(html) => {
+              if (state.editing) draftHtml.current = html;
               setState((current) => ({ ...current, html }));
             }}
           />

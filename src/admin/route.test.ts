@@ -41,6 +41,33 @@ describe("useGuardedHashPath", () => {
     expect(result.current.path).toBe("/edit/3");
   });
 
+  it("asks once for a screen change followed immediately by a query change", async () => {
+    window.history.replaceState(null, "", "#/list");
+    const { result } = renderHook(() => useGuardedHashPath());
+    const guard = vi.fn(() => false);
+    act(() => {
+      result.current.setGuard(guard);
+    });
+    navigate("/edit/1");
+    navigate("/edit/1?tab=settings");
+    await tick();
+    await tick();
+    expect(guard).toHaveBeenCalledTimes(1);
+    expect(window.location.hash).toBe("#/list");
+    expect(result.current.path).toBe("/list");
+  });
+
+  it("opens a fresh screen when returning to the route an editor replaced", async () => {
+    window.history.replaceState(null, "", "#/create/Contact");
+    const { result } = renderHook(() => useGuardedHashPath());
+    const key = result.current.screen;
+    window.history.replaceState(null, "", "#/create/EntitySet");
+    navigate("/create/Contact");
+    await tick();
+    expect(result.current.path).toBe("/create/Contact");
+    expect(result.current.screen).not.toBe(key);
+  });
+
   it("keeps the screen and its address when the guard refuses", async () => {
     window.location.hash = "#/edit/3";
     const { result } = renderHook(() => useGuardedHashPath());

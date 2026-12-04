@@ -352,6 +352,53 @@ describe("AfreactSearch bulk actions", () => {
     });
   });
 
+  it("drops absent selected ids when a complete refreshed result has the same count", async () => {
+    let keys = [1, 2];
+    serve({
+      handlers: {
+        "SearchDisplay.run": (params) =>
+          params.return === "row_count"
+            ? Object.assign([], { count: keys.length })
+            : keys.map((id) => row(id)),
+      },
+    });
+    renderWithQuery(<AfreactSearch search="S" display="D" settings={settings} />);
+    await screen.findByText("Name 1");
+    await userEvent.click(selectAll());
+    keys = [2, 3];
+    screen.getByText("Name 1").dispatchEvent(new Event("crmPopupFormSuccess", { bubbles: true }));
+    await screen.findByText("Name 3");
+    expect(selectAll()).toHaveAttribute("aria-checked", "mixed");
+    expect(checkbox("Name 2")).toBeChecked();
+    expect(checkbox("Name 3")).not.toBeChecked();
+    expect(status()).toHaveTextContent("1 selected of 2 results");
+  });
+
+  it("keeps the original ids when the count grows on another page", async () => {
+    let total = 3;
+    serve({
+      handlers: {
+        "SearchDisplay.run": (params) => {
+          if (params.return === "id") return [1, 2, 3];
+          if (params.return === "row_count") return Object.assign([], { count: total });
+          return [row(1), row(2)];
+        },
+      },
+    });
+    renderWithQuery(
+      <AfreactSearch search="S" display="D" settings={{ ...settings, limit: 2, pager: {} }} />,
+    );
+    await screen.findByText("Name 1");
+    await userEvent.click(selectAll());
+    await waitFor(() => expect(selectAll()).toBeChecked());
+    total = 4;
+    screen.getByText("Name 1").dispatchEvent(new Event("crmPopupFormSuccess", { bubbles: true }));
+    await waitFor(() => expect(selectAll()).toHaveAttribute("aria-checked", "mixed"));
+    expect(status()).toHaveTextContent("3 selected of 4 results");
+    expect(checkbox("Name 1")).toBeChecked();
+    expect(checkbox("Name 2")).toBeChecked();
+  });
+
   it("keeps the selection new filters cleared when the old filters come back", async () => {
     serve({});
     const view = (filters: Record<string, unknown>) => (
@@ -1925,6 +1972,25 @@ describe("AfreactSearch bulk actions", () => {
       expect(within(dialog).getByRole("button", { name: "Create Mailing" })).toBeDisabled();
       await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    it("blocks creation when the template type lookup fails", async () => {
+      const calls = serve({
+        tasks: [enable, mailing],
+        handlers: {
+          "Mailing.getFields": () => Promise.reject(apiError("Type lookup failed")),
+          "Contact.get": () => Object.assign([], { count: 1 }),
+        },
+      });
+      renderWithQuery(<AfreactSearch search="S" display="D" settings={settings} />);
+      const dialog = await openMailingDialog("Name 1");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent("Type lookup failed");
+      await userEvent.type(
+        within(dialog).getByRole("textbox", { name: /Mailing Name/ }),
+        "News{Enter}",
+      );
+      expect(within(dialog).getByRole("button", { name: "Create Mailing" })).toBeDisabled();
+      expect(named(calls, "Group.create")).toHaveLength(0);
     });
 
     it("holds Escape while the group is being created", async () => {

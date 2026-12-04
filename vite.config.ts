@@ -14,17 +14,25 @@ const KIT = [
 ];
 const ENTRIES = ["afreact.js", "afreact-admin.js", ...KIT.map((name) => `kit/${name}.js`)];
 
-/** A chunk importing an entry would load it a second time, without ?r=, and define the elements twice. */
-const entryImportedByNoChunk: Plugin = {
-  name: "afreact-entry-imported-by-no-chunk",
+/** Validates entry references and the static import graph of the emitted chunks. */
+const chunkImports: Plugin = {
+  name: "afreact-chunk-imports",
   generateBundle(_options, bundle) {
-    for (const chunk of Object.values(bundle)) {
-      if (
-        chunk.type === "chunk" &&
-        [...chunk.imports, ...chunk.dynamicImports].some((name) => ENTRIES.includes(name))
-      )
-        this.error(`${chunk.fileName} imports an entry; move what it shares into a chunk group`);
-    }
+    // Core's es-module-shims can insert cycle bindings inside Vite's import.meta.url expressions.
+    const visited = new Set<string>();
+    const visit = (name: string, path: string[]) => {
+      const cycle = path.indexOf(name);
+      if (cycle >= 0)
+        this.error(`Static chunk cycle: ${[...path.slice(cycle), name].join(" -> ")}`);
+      const chunk = bundle[name];
+      if (visited.has(name) || chunk?.type !== "chunk") return;
+      visited.add(name);
+      // References to entries omit CiviCRM's ?r= and would define the elements twice.
+      if ([...chunk.imports, ...chunk.dynamicImports].some((dep) => ENTRIES.includes(dep)))
+        this.error(`${name} imports an entry; move what it shares into a chunk group`);
+      for (const dep of chunk.imports) visit(dep, [...path, name]);
+    };
+    for (const name of Object.keys(bundle)) visit(name, []);
   },
 };
 
@@ -143,7 +151,7 @@ export default defineConfig({
   // React Compiler (the oxc port) memoizes components and hooks at build time.
   plugins: [
     react({ compiler: { logDiagnostics: true } }),
-    entryImportedByNoChunk,
+    chunkImports,
     oneCopy,
     kitDeclarations,
     tsStrings(),
@@ -191,7 +199,8 @@ export default defineConfig({
             // Shared by afreact.js and lazy admin chunks so no chunk ever imports an entry.
             {
               name: "search-runtime",
-              test: /\/src\/search\/AfreactSearch\.tsx$/,
+              // A cell can render a nested display, so its rendering chain shares the chunk.
+              test: /\/src\/search\/(AfreactSearch|Body|Cell|Items|Table)\.tsx$/,
               priority: 1,
               includeDependenciesRecursively: false,
             },

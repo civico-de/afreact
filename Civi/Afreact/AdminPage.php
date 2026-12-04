@@ -4,8 +4,6 @@ declare(strict_types = 1);
 
 namespace Civi\Afreact;
 
-use CRM_Afreact_ExtensionUtil as E;
-
 /**
  * The React builder pages: afreact's own routes, and core's routes of a builder taken over.
  */
@@ -79,8 +77,8 @@ final class AdminPage {
       'changedPartials' => $isAdminBuilder ? BuilderReport::partials($builder) : [],
     ]);
     // Strings::add() supplies the bundle's texts, so core's own extraction stays off.
+    Assets::loadEntry('dist/afreact-admin.js');
     \Civi::resources()
-      ->addModuleFile(E::LONG_NAME, 'dist/afreact-admin.js', ['translate' => FALSE])
       ->addMarkup(Preloads::markup('dist/afreact-admin.js'), [
         'name' => 'afreact-admin-preloads',
         'region' => 'html-header',

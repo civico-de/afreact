@@ -16,7 +16,7 @@ import { Menu } from "../../search/Menu";
 import type { RunDebug } from "../../search/types";
 import { splitHash } from "../../url/hash";
 import { isDirty, useHistory } from "../history";
-import { LeaveGuardContext, navigate, useLeaveGuard } from "../route";
+import { navigate, useLeaveGuard } from "../route";
 import { CoreVersion } from "../version";
 import {
   addDisplay,
@@ -31,6 +31,7 @@ import {
   removeDisplay,
   savePayload,
   toggleEntitySet,
+  toggleGroup,
   validate,
   withSearchSelect,
   type EditorDisplay,
@@ -90,8 +91,8 @@ const isApiParams = (value: unknown): value is ApiParams =>
   value.select.every((col) => typeof col === "string");
 
 /** The create route's `params`, `label`, `is_template` and `tab`, as core binds them to the URL. */
-function createOptions() {
-  const query = splitHash(window.location.hash).params;
+function createOptions(hash = window.location.hash) {
+  const query = splitHash(hash).params;
   const raw = query.get("params");
   let params: ApiParams | undefined;
   if (raw) {
@@ -112,10 +113,11 @@ async function loadSearch(
   meta: SearchAdminMetadata | undefined,
   route: EditorRoute,
   version: string,
+  hash: string,
 ): Promise<EditorSearch> {
   if (route.mode === "create") {
     if (!meta) throw new Error(ts("The SearchKit metadata is not loaded."));
-    return newSearch(meta, route.entity, createOptions());
+    return newSearch(meta, route.entity, createOptions(hash));
   }
   const [raw] = await api4<Record<string, unknown>>(
     "SavedSearch",
@@ -124,7 +126,7 @@ async function loadSearch(
   );
   if (!raw) throw new Error(ts("Saved search %1 not found.", { 1: route.id }));
   const search = normalize(raw);
-  return route.mode === "clone" ? cloneSearch(search, createOptions().isTemplate) : search;
+  return route.mode === "clone" ? cloneSearch(search, createOptions(hash).isTemplate) : search;
 }
 
 /** crmSearchAdmin's routes: `#/create/<entity>`, `#/edit/<id>` and `#/clone/<id>`. */
@@ -132,11 +134,12 @@ export function SearchEditor(route: EditorRoute) {
   const pageLoaded = usePageLoaded();
   const meta = useSearchMetadata();
   const version = useContext(CoreVersion);
+  const [initialHash] = useState(() => (route.mode === "edit" ? "" : window.location.hash));
   const loaded = useQuery({
-    queryKey: ["SavedSearch", "editor", route],
+    queryKey: ["SavedSearch", "editor", route, initialHash],
     queryFn: () => {
       if (version === null) throw new Error("SearchEditor needs the builder's core version");
-      return loadSearch(meta.data, route, version);
+      return loadSearch(meta.data, route, version, initialHash);
     },
     enabled: route.mode !== "create" || !!meta.data,
     gcTime: 0,
@@ -225,20 +228,13 @@ function useDynamicFields(meta: SearchAdminMetadata, entityName: string, params:
 
 /** Sends save()'s calls in core's order and reads back what the server assigned. */
 async function persist(search: EditorSearch, groupExists: boolean, target: EventTarget) {
-  let saved: Record<string, unknown> | undefined;
-  const results: Record<string, unknown> = {};
-  const calls = savePayload(search, groupExists, (displays, apiCalls) => {
+  const chain = savePayload(search, groupExists, (displays, apiCalls) => {
     preSaveDisplay(target, displays, apiCalls);
   });
-  for (const [key, call] of Object.entries(calls)) {
-    const [entity, action, params, index] = call;
-    if (typeof entity !== "string" || typeof action !== "string" || !isRecord(params))
-      throw new Error(ts("Malformed save call %1.", { 1: key }));
-    const rows = await api4<Record<string, unknown>>(entity, action, params);
-    results[key] = index === 0 ? rows[0] : rows;
-    if (key === "saved") saved = rows[0];
-  }
-  if (!saved || typeof saved.id !== "number") throw new Error(ts("The search was not saved."));
+  const [results] = await api4<Record<string, unknown>>("Afreact", "saveSearch", { chain });
+  const saved = results?.saved;
+  if (!results || !isRecord(saved) || typeof saved.id !== "number")
+    throw new Error(ts("The search was not saved."));
   const groups = Array.isArray(saved.groups) ? saved.groups : [];
   const displays = (Array.isArray(saved.displays) ? saved.displays : []).filter(
     (d): d is EditorDisplay =>
@@ -302,13 +298,17 @@ export function mergeSaved(
     id: result.id,
     name: result.name ?? state.name,
     groups:
-      !sentGroup && Object.is(state.groups, sent.groups)
+      !sentGroup && (state.groups[0]?.trashed || Object.is(state.groups, sent.groups))
         ? []
-        : state.groups.map((g, i) =>
-            i === 0 && sentGroup && result.groupId && (Object.is(g, sentFirst) || !g.id)
+        : state.groups.map((g, i) => {
+            if (!sentGroup && g.id && sent.groups.some((removed) => removed.id === g.id)) {
+              const { id: _id, name: _name, ...restored } = g;
+              return restored;
+            }
+            return i === 0 && sentGroup && result.groupId && (Object.is(g, sentFirst) || !g.id)
               ? { ...g, id: result.groupId }
-              : g,
-          ),
+              : g;
+          }),
     // A display edited since keeps its edits and takes the id and name its sent version got.
     displays: state.displays
       .map((d) => {
@@ -347,15 +347,14 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
   const id = useId();
   const classic = useContext(ClassicContext);
   const [changedBuilder] = useState(classicOnlyChanges);
-  const setGuard = useContext(LeaveGuardContext);
   const settings = searchAdminSettings();
   const afformEnabled = "org.civicrm.afform" in settings.modules;
   const afformAdmin =
     window.CRM.checkPerm("manage own afform") && "org.civicrm.afform_admin" in settings.modules;
   const [history, dispatch] = useHistory(initial);
   const search = history.present;
-  const [groupExists, setGroupExists] = useState(initial.groups.length > 0);
-  const [savedGroup, setSavedGroup] = useState(groupExists);
+  const group = search.groups[0];
+  const groupExists = !!group && !group.trashed;
   const [saving, setSaving] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const latestSearch = useRef(search);
@@ -369,8 +368,8 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
   const [exporting, setExporting] = useState(false);
   const [goto, setGoto] = useState<number | null>(null);
   // A new search or a clone has no record yet, so it can be saved untouched.
-  const dirty = isDirty(history) || groupExists !== savedGroup || !search.id;
-  const changed = isDirty(history) || groupExists !== savedGroup;
+  const changed = isDirty(history);
+  const dirty = changed || !search.id;
   useLeaveGuard(changed);
 
   const isEntitySet = search.api_entity === "EntitySet";
@@ -397,11 +396,15 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
   // Core binds a new search's parameters and label to the address, so it can be copied.
   useEffect(() => {
     if (!create || search.id) return;
-    const { path, params } = splitHash(window.location.hash);
+    const { params } = splitHash(window.location.hash);
     params.set("params", JSON.stringify(search.api_params));
     params.set("label", search.label);
-    window.history.replaceState(window.history.state, "", `#${path}?${params.toString()}`);
-  }, [create, search.id, search.api_params, search.label]);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `#/create/${search.api_entity}?${params.toString()}`,
+    );
+  }, [create, search.id, search.api_entity, search.api_params, search.label]);
 
   // A new search moves to its edit route once the unsaved-changes guard is gone; edits made
   // while it saved keep the screen, and only the address names the saved search, for reloads.
@@ -411,7 +414,7 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
     else window.history.replaceState(window.history.state, "", `#/edit/${String(goto)}`);
   }, [goto, changed]);
 
-  const createRoute = (entity: string, params?: ApiParams, tab?: string) => {
+  const createRoute = (entity: string) => {
     // Only the create route's own keys carry over; the preview's sort and page belong to the old entity.
     const current = splitHash(window.location.hash).params;
     const query = new URLSearchParams();
@@ -419,9 +422,6 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
       const value = current.get(key);
       if (value !== null) query.set(key, value);
     }
-    if (params) query.set("params", JSON.stringify(params));
-    if (tab) query.set("tab", tab);
-    setGuard(null);
     navigate(`/create/${entity}?${query.toString()}`);
   };
 
@@ -512,17 +512,10 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
             change((state) => ({ ...state, ...next }));
           }}
           onToggleEntitySet={() => {
-            const toggled = toggleEntitySet(search);
-            if (create && !search.id) createRoute(toggled.api_entity, toggled.api_params, tab);
-            else
-              change((state) => {
-                const next = toggleEntitySet(state);
-                return {
-                  ...state,
-                  api_entity: next.api_entity,
-                  api_params: next.api_params,
-                };
-              });
+            change((state) => {
+              const { api_entity, api_params } = toggleEntitySet(state);
+              return { ...state, api_entity, api_params };
+            });
           }}
         />
       ),
@@ -655,7 +648,6 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
         const shown = latestSearch.current.displays;
         dispatch({ type: "savedFrom", sent, merge });
         setTab((current) => tabAfterSave(current, shown, deletedBy(sent), tabs[0]?.key ?? "for"));
-        setSavedGroup(sentGroup);
         setSaving(false);
         if (!sent.id) setGoto(result.id);
       },
@@ -680,7 +672,6 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
   const addable = meta.displayTypes.filter(
     (t) => t.id !== "entity" || window.CRM.checkPerm("all CiviCRM permissions and ACLs"),
   );
-  const group = search.groups[0];
   const panelId = `${id}-panel`;
   const heading =
     (search.is_template ? ts("Search Template") : ts("Saved Search")) +
@@ -902,9 +893,10 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                       }
                       title={groupExists ? ts("Delete") : ts("Undelete")}
                       onClick={() => {
-                        const exists = !groupExists;
-                        setGroupExists(exists);
-                        if (!exists && !group.id) change((state) => ({ ...state, groups: [] }));
+                        change((state) => ({
+                          ...state,
+                          groups: toggleGroup(state.groups),
+                        }));
                         if (tab === "group") selectTab(tabs[0]?.key ?? "for");
                       }}
                     >
@@ -1037,7 +1029,6 @@ function Editor({ meta: baseMeta, initial, create }: EditorProps) {
                     event.preventDefault();
                     if (link.task === "group") {
                       change((state) => ({ ...state, groups: [newGroup()] }));
-                      setGroupExists(true);
                       setTab("group");
                     } else if (link.task?.startsWith("display:")) {
                       const type = link.task.slice(8);

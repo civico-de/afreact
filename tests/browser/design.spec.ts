@@ -49,6 +49,44 @@ for (const stream of STREAMS)
   test.describe(stream, () => {
     test.use({ stream });
 
+    // deviation:builder-narrow-reflow
+    test("keeps the SearchKit listing and FormBuilder canvas tools inside a narrow viewport", async ({
+      page,
+    }) => {
+      await page.goto("/civicrm/admin/afreact/search#/list");
+      await page.locator("#afreact-search-tab-packaged").click();
+      const table = page.locator(".crm-search-admin-search-listing");
+      await expect(table.locator("tbody")).toHaveAttribute("aria-busy", "false", LOAD);
+      for (const width of [320, 375, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+          .toBe(width);
+        await expect(table.locator("th").first()).toBeVisible();
+      }
+
+      await page.goto("/civicrm/admin/afreact/afform#/edit/afformQuickAddIndividual");
+      await expect(page.locator("#afGuiEditor-canvas-body .af-gui-field").first()).toBeVisible(
+        LOAD,
+      );
+      for (const width of [320, 375, 768]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+          .toBe(width);
+        const tools = page.locator("#afGuiEditor-canvas button:visible");
+        expect(await tools.count()).toBeGreaterThan(0);
+        expect(
+          await tools.evaluateAll((buttons) =>
+            buttons.every((button) => {
+              const bounds = button.getBoundingClientRect();
+              return bounds.left >= 0 && bounds.right <= innerWidth;
+            }),
+          ),
+        ).toBe(true);
+      }
+    });
+
     // deviation:form-design-layer
     test("the React form keeps its blocks apart and a repeat item's controls at its fields", async ({
       page,

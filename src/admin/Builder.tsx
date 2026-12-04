@@ -31,7 +31,7 @@ interface BuilderProps {
 
 /** A React builder page: the screen for the hash; the debug panel links the same screen in core's builder. */
 export function Builder({ route, classic, screens }: BuilderProps) {
-  const { path: hashPath, setGuard } = useGuardedHashPath();
+  const { path: hashPath, screen: screenKey, setGuard } = useGuardedHashPath();
   // Core's routers read `#create/…` as `#/create/…`.
   const path =
     hashPath === ""
@@ -65,7 +65,9 @@ export function Builder({ route, classic, screens }: BuilderProps) {
             <LeaveGuardContext value={setGuard}>
               {/* A new route is a new screen, so no state carries over between them. */}
               <Suspense fallback={<p role="status">{ts("Loading…")}</p>}>
-                <Fragment key={path}>{routed[match.name]?.render(match.params) ?? null}</Fragment>
+                <Fragment key={screenKey}>
+                  {routed[match.name]?.render(match.params) ?? null}
+                </Fragment>
               </Suspense>
             </LeaveGuardContext>
           </ClassicContext>

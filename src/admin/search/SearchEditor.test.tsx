@@ -4,15 +4,35 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { listParam, mockApi, recordParam, renderWithQuery } from "../../test/render";
 import { metadata } from "../../test/searchMetadata";
 import { splitHash } from "../../url/hash";
+import { Builder } from "../Builder";
 import { newDisplay, removeDisplay, type EditorSearch } from "./editor";
 import { mergeSaved, SearchEditor, structuralRisk, tabAfterSave } from "./SearchEditor";
+
+const writeParams = (params: Record<string, unknown>) => {
+  const saved = listParam(recordParam(params.chain).saved);
+  expect(saved.slice(0, 2)).toEqual(["SavedSearch", "save"]);
+  return recordParam(saved[2]);
+};
+
+const savedParams = (calls: ReturnType<typeof mockApi>) =>
+  writeParams(calls.find((c) => c.call === "Afreact.saveSearch")!.params);
+
+const saveResponse =
+  (save: (params: Record<string, unknown>) => unknown[]) => (params: Record<string, unknown>) => [
+    { saved: save(writeParams(params))[0] },
+  ];
 
 const stored = {
   id: 5,
   name: "Members",
   label: "Members",
   api_entity: "Contact",
-  api_params: { version: 4, select: ["id", "display_name"], where: [], orderBy: {} },
+  api_params: {
+    version: 4,
+    select: ["id", "display_name"],
+    where: [],
+    orderBy: {},
+  },
   form_values: [],
   is_template: false,
   tag_id: null,
@@ -31,7 +51,14 @@ const stored = {
 beforeEach(() => {
   const store = new Map<string, unknown>([["searchMeta2en_US", { ...metadata, cacheKey: "k" }]]);
   window.CRM.vars = {
-    afreactAdmin: { searchAdmin: { defaultPagerSize: 50, modules: {}, cacheKey: "k", tags: [] } },
+    afreactAdmin: {
+      searchAdmin: {
+        defaultPagerSize: 50,
+        modules: {},
+        cacheKey: "k",
+        tags: [],
+      },
+    },
   };
   window.CRM.config = { cid: 2, lcMessages: "en_US" };
   window.CRM.cache = {
@@ -50,24 +77,36 @@ describe("SearchEditor", () => {
     window.location.hash = "#/edit/5";
     const calls = mockApi({
       "SavedSearch.get": () => [stored],
-      "Group.delete": () => [],
-      "SavedSearch.save": (params) => [
-        { ...recordParam(listParam(params.records)[0]), displays: stored.displays },
-      ],
+      "Afreact.saveSearch": saveResponse((params) => [
+        {
+          ...recordParam(listParam(params.records)[0]),
+          displays: stored.displays,
+        },
+      ]),
     });
     renderWithQuery(<SearchEditor mode="edit" id={5} />);
-    const label = await screen.findByRole("textbox", { name: "Saved Search label" });
+    const label = await screen.findByRole("textbox", {
+      name: "Saved Search label",
+    });
     expect(screen.getByRole("button", { name: "Saved" })).toBeDisabled();
     fireEvent.change(label, { target: { value: "All members" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-    const save = calls.find((c) => c.call === "SavedSearch.save");
-    expect(recordParam(listParam(save?.params.records)[0])).toMatchObject({
+    const save = savedParams(calls);
+    expect(recordParam(listParam(save.records)[0])).toMatchObject({
       id: 5,
       label: "All members",
     });
-    expect(recordParam(save?.params.chain).displays).toBeDefined();
-    expect(calls.some((c) => c.call === "Group.delete")).toBe(true);
+    expect(recordParam(save.chain).displays).toBeDefined();
+    const writes = calls.filter(
+      (c) => c.call === "Afreact.saveSearch" || c.call.endsWith(".delete"),
+    );
+    expect(writes.map((c) => c.call)).toEqual(["Afreact.saveSearch"]);
+    expect(recordParam(writes[0]?.params.chain).deleteGroup).toEqual([
+      "Group",
+      "delete",
+      { where: [["saved_search_id", "=", 5]] },
+    ]);
   });
 
   it("stops at a missing label and names it", async () => {
@@ -83,7 +122,9 @@ describe("SearchEditor", () => {
 
   it("binds a new search to the address and opens its edit route once saved", async () => {
     window.location.hash = "#/create/Contact?label=Fresh";
-    mockApi({ "SavedSearch.save": () => [{ id: 12, name: "Fresh", displays: [] }] });
+    mockApi({
+      "Afreact.saveSearch": () => [{ saved: { id: 12, name: "Fresh", displays: [] } }],
+    });
     renderWithQuery(<SearchEditor mode="create" entity="Contact" />);
     expect(await screen.findByRole("textbox", { name: "Saved Search label" })).toHaveValue("Fresh");
     await waitFor(() => {
@@ -96,17 +137,94 @@ describe("SearchEditor", () => {
   });
 });
 
+it("keeps a new search's settings when switching to combined searches and back", async () => {
+  window.history.replaceState(null, "", "#/create/Contact?label=Fixture");
+  mockApi({});
+  renderWithQuery(
+    <Builder
+      route="civicrm/admin/search"
+      classic="/classic"
+      screens={{
+        "civicrm/admin/search": {
+          create: {
+            pattern: "/create/:entity",
+            render: ({ entity }) => <SearchEditor mode="create" entity={entity!} />,
+          },
+        },
+      }}
+    />,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Configure Settings" }));
+  const description = screen.getByRole("textbox", { name: "Description" });
+  const timeout = screen.getByRole("spinbutton", { name: /Query Timeout/ });
+  fireEvent.change(description, { target: { value: "Keep me" } });
+  fireEvent.change(timeout, { target: { value: "45" } });
+  const combine = screen.getByRole("checkbox", { name: /Combine Searches/ });
+  fireEvent.click(combine);
+  expect(combine).toBeChecked();
+  expect(splitHash(window.location.hash).path).toBe("/create/EntitySet");
+  fireEvent.click(combine);
+  expect(splitHash(window.location.hash).path).toBe("/create/Contact");
+  expect(description).toHaveValue("Keep me");
+  expect(timeout).toHaveValue(45);
+  fireEvent.click(combine);
+  const allow = vi.spyOn(window, "confirm").mockReturnValue(true);
+  try {
+    window.location.hash = "#/create/Contact?label=Different";
+    await waitFor(() => {
+      expect(screen.getByRole("textbox", { name: "Saved Search label" })).toHaveValue("Different");
+    });
+    expect(allow).toHaveBeenCalledOnce();
+  } finally {
+    allow.mockRestore();
+  }
+});
+
+it("keeps a group restored during its deletion and saves it with a fresh ID", async () => {
+  window.location.hash = "#/edit/5";
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let saves = 0;
+  const calls = mockApi({
+    "SavedSearch.get": () => [
+      { ...stored, groups: [{ id: 3, title: "Keep group", group_type: [] }] },
+    ],
+    "Afreact.saveSearch": async () => {
+      if (++saves === 1) await pending;
+      return [{ saved: { ...stored, groups: saves === 1 ? [] : [{ id: 4 }] } }];
+    },
+  });
+  renderWithQuery(<SearchEditor mode="edit" id={5} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete smart group" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => {
+    expect(saves).toBe(1);
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Undelete smart group" }));
+  release();
+  const nextSave = await screen.findByRole("button", { name: "Save" });
+  fireEvent.click(nextSave);
+  expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
+  const latest = calls.filter((c) => c.call === "Afreact.saveSearch").at(-1)!;
+  const groupCall = listParam(recordParam(writeParams(latest.params).chain).groups);
+  const group = recordParam(listParam(recordParam(groupCall[2]).records)[0]);
+  expect(group.title).toBe("Keep group");
+  expect(group).not.toHaveProperty("id");
+});
+
 it("counts a new smart group as saved once the save went through", async () => {
   window.location.hash = "#/edit/5";
   const calls = mockApi({
     "SavedSearch.get": () => [stored],
-    "SavedSearch.save": (params) => [
+    "Afreact.saveSearch": saveResponse((params) => [
       {
         ...recordParam(listParam(params.records)[0]),
         groups: [{ id: 3 }],
         displays: stored.displays,
       },
-    ],
+    ]),
   });
   renderWithQuery(<SearchEditor mode="edit" id={5} />);
   const user = userEvent.setup();
@@ -117,8 +235,8 @@ it("counts a new smart group as saved once the save went through", async () => {
   });
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-  const save = calls.find((c) => c.call === "SavedSearch.save");
-  const groups = listParam(recordParam(save?.params.chain).groups);
+  const save = savedParams(calls);
+  const groups = listParam(recordParam(save.chain).groups);
   expect(recordParam(groups[2]).records).toEqual([expect.objectContaining({ title: "G" })]);
 });
 
@@ -134,23 +252,30 @@ it("keeps a contact ID leading a smart group's columns when the join that held i
           select: ["Contact_Email_contact_id_01.contact_id", "display_name", "id"],
           join: [["Email AS Contact_Email_contact_id_01", "LEFT"]],
         },
-        groups: [{ id: 3, title: "G", description: "", visibility: "User and User Admin Only" }],
+        groups: [
+          {
+            id: 3,
+            title: "G",
+            description: "",
+            visibility: "User and User Admin Only",
+          },
+        ],
       },
     ],
-    "SavedSearch.save": (params) => [
+    "Afreact.saveSearch": saveResponse((params) => [
       {
         ...recordParam(listParam(params.records)[0]),
         groups: [{ id: 3 }],
         displays: stored.displays,
       },
-    ],
+    ]),
   });
   renderWithQuery(<SearchEditor mode="edit" id={5} />);
   fireEvent.click(await screen.findByRole("button", { name: /^Remove join/ }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-  const save = calls.find((c) => c.call === "SavedSearch.save");
-  expect(recordParam(listParam(save?.params.records)[0]).api_params).toMatchObject({
+  const save = savedParams(calls);
+  expect(recordParam(listParam(save.records)[0]).api_params).toMatchObject({
     select: ["id", "display_name"],
     join: [],
   });
@@ -167,23 +292,30 @@ it("leaves a smart group's first column in place when a join it is not on goes",
           select: ["id AS cid", "Contact_Email_contact_id_01.email"],
           join: [["Email AS Contact_Email_contact_id_01", "LEFT"]],
         },
-        groups: [{ id: 3, title: "G", description: "", visibility: "User and User Admin Only" }],
+        groups: [
+          {
+            id: 3,
+            title: "G",
+            description: "",
+            visibility: "User and User Admin Only",
+          },
+        ],
       },
     ],
-    "SavedSearch.save": (params) => [
+    "Afreact.saveSearch": saveResponse((params) => [
       {
         ...recordParam(listParam(params.records)[0]),
         groups: [{ id: 3 }],
         displays: stored.displays,
       },
-    ],
+    ]),
   });
   renderWithQuery(<SearchEditor mode="edit" id={5} />);
   fireEvent.click(await screen.findByRole("button", { name: /^Remove join/ }));
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-  const save = calls.find((c) => c.call === "SavedSearch.save");
-  expect(recordParam(listParam(save?.params.records)[0]).api_params).toMatchObject({
+  const save = savedParams(calls);
+  expect(recordParam(listParam(save.records)[0]).api_params).toMatchObject({
     select: ["id AS cid"],
   });
 });
@@ -193,19 +325,25 @@ describe("text trimmed as ngModel trims it", () => {
     window.location.hash = "#/edit/5";
     const calls = mockApi({
       "SavedSearch.get": () => [stored],
-      "Group.delete": () => [],
-      "SavedSearch.save": (params) => [
-        { ...recordParam(listParam(params.records)[0]), displays: stored.displays },
-      ],
+      "Afreact.saveSearch": saveResponse((params) => [
+        {
+          ...recordParam(listParam(params.records)[0]),
+          displays: stored.displays,
+        },
+      ]),
     });
     renderWithQuery(<SearchEditor mode="edit" id={5} />);
-    const label = await screen.findByRole("textbox", { name: "Saved Search label" });
+    const label = await screen.findByRole("textbox", {
+      name: "Saved Search label",
+    });
     fireEvent.change(label, { target: { value: "  All members  " } });
     expect(label).toHaveValue("  All members  ");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-    const save = calls.find((c) => c.call === "SavedSearch.save");
-    expect(recordParam(listParam(save?.params.records)[0])).toMatchObject({ label: "All members" });
+    const save = savedParams(calls);
+    expect(recordParam(listParam(save.records)[0])).toMatchObject({
+      label: "All members",
+    });
   });
 
   it("stops at a label made of spaces as at a missing one", async () => {
@@ -217,20 +355,20 @@ describe("text trimmed as ngModel trims it", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Search Label is a required field.");
-    expect(calls.some((c) => c.call === "SavedSearch.save")).toBe(false);
+    expect(calls.some((c) => c.call === "Afreact.saveSearch")).toBe(false);
   });
 
   it("trims a smart group's title and description", async () => {
     window.location.hash = "#/edit/5";
     const calls = mockApi({
       "SavedSearch.get": () => [stored],
-      "SavedSearch.save": (params) => [
+      "Afreact.saveSearch": saveResponse((params) => [
         {
           ...recordParam(listParam(params.records)[0]),
           groups: [{ id: 3 }],
           displays: stored.displays,
         },
-      ],
+      ]),
     });
     renderWithQuery(<SearchEditor mode="edit" id={5} />);
     const user = userEvent.setup();
@@ -240,8 +378,8 @@ describe("text trimmed as ngModel trims it", () => {
     await user.type(screen.getByRole("textbox", { name: "Description" }), " About ");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-    const save = calls.find((c) => c.call === "SavedSearch.save");
-    const groups = listParam(recordParam(save?.params.chain).groups);
+    const save = savedParams(calls);
+    const groups = listParam(recordParam(save.chain).groups);
     expect(recordParam(groups[2]).records).toEqual([
       expect.objectContaining({ title: "G", description: "About" }),
     ]);
@@ -265,12 +403,14 @@ describe("text trimmed as ngModel trims it", () => {
     window.location.hash = "#/edit/5";
     const calls = mockApi({
       "SavedSearch.get": () => [
-        { ...stored, displays: [{ id: 9, name: "Odd", label: "Odd", type: "odd", settings: {} }] },
+        {
+          ...stored,
+          displays: [{ id: 9, name: "Odd", label: "Odd", type: "odd", settings: {} }],
+        },
       ],
-      "Group.delete": () => [],
-      "SavedSearch.save": (params) => [
+      "Afreact.saveSearch": saveResponse((params) => [
         { ...recordParam(listParam(params.records)[0]), displays: [] },
-      ],
+      ]),
     });
     renderWithQuery(<SearchEditor mode="edit" id={5} />);
     const user = userEvent.setup();
@@ -285,8 +425,8 @@ describe("text trimmed as ngModel trims it", () => {
     await user.type(label, "Wide ");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-    const save = calls.find((c) => c.call === "SavedSearch.save");
-    expect(listParam(recordParam(save?.params.chain).displays)).toEqual(
+    const save = savedParams(calls);
+    expect(listParam(recordParam(save.chain).displays)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           records: [expect.objectContaining({ label: "Wide" })],
@@ -300,15 +440,18 @@ describe("text trimmed as ngModel trims it", () => {
     const calls = mockApi({
       "SavedSearch.get": () => [{ ...stored, displays: [] }],
       "SearchDisplay.getSearchTasks": () => [],
-      "Group.delete": () => [],
-      "SavedSearch.save": (params) => [
+      "Afreact.saveSearch": saveResponse((params) => [
         {
           ...recordParam(listParam(params.records)[0]),
           displays: listParam(
             recordParam(listParam(recordParam(params.chain).displays)[2]).records,
-          ).map((d, i) => ({ ...recordParam(d), id: 20 + i, name: `Display_${String(i)}` })),
+          ).map((d, i) => ({
+            ...recordParam(d),
+            id: 20 + i,
+            name: `Display_${String(i)}`,
+          })),
         },
-      ],
+      ]),
     });
     renderWithQuery(<SearchEditor mode="edit" id={5} />);
     const user = userEvent.setup();
@@ -320,9 +463,9 @@ describe("text trimmed as ngModel trims it", () => {
     });
     fireEvent.click(save);
     expect(await screen.findByRole("button", { name: "Saved" })).toBeDisabled();
-    const saved = calls.find((c) => c.call === "SavedSearch.save");
+    const saved = savedParams(calls);
     const displays = listParam(
-      recordParam(listParam(recordParam(saved?.params.chain).displays)[2]).records,
+      recordParam(listParam(recordParam(saved.chain).displays)[2]).records,
     );
     const display = recordParam(displays[0]);
     expect(display.type).toBe("table");
@@ -343,10 +486,12 @@ it("stays on the open display when a save removes a deleted display before it", 
   mockApi({
     "SavedSearch.get": () => [{ ...stored, displays: [odd(9, "First"), odd(10, "Second")] }],
     "Afform.get": () => [],
-    "Group.delete": () => [],
-    "SavedSearch.save": (params) => [
-      { ...recordParam(listParam(params.records)[0]), displays: [odd(10, "Second")] },
-    ],
+    "Afreact.saveSearch": saveResponse((params) => [
+      {
+        ...recordParam(listParam(params.records)[0]),
+        displays: [odd(10, "Second")],
+      },
+    ]),
   });
   renderWithQuery(<SearchEditor mode="edit" id={5} />);
   const user = userEvent.setup();
@@ -455,7 +600,10 @@ describe("mergeSaved", () => {
       ],
     };
     const removed = removeDisplay(sent.displays, 0);
-    const later = { ...sent, displays: removed.map((d) => ({ ...d, label: "T2 edited" })) };
+    const later = {
+      ...sent,
+      displays: removed.map((d) => ({ ...d, label: "T2 edited" })),
+    };
     const merged = mergeSaved(later, sent, false, {
       id: 5,
       displays: [
@@ -470,7 +618,10 @@ describe("mergeSaved", () => {
 });
 
 describe("tabAfterSave", () => {
-  const [a, b, c, d] = ["A", "B", "C", "D"].map((label) => ({ label, type: "table" }));
+  const [a, b, c, d] = ["A", "B", "C", "D"].map((label) => ({
+    label,
+    type: "table",
+  }));
   const trashedA = { ...a!, trashed: true };
   const trashedC = { ...c!, trashed: true };
   const deleted = new Set([trashedA, trashedC]);

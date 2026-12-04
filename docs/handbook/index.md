@@ -20,7 +20,7 @@ Mostly nothing: forms and tables use the same page structure and the same theme.
 
 - **Screen readers and keyboards work.** Fields are named and grouped, tabs and lists work with the arrow keys, rows can be reordered from the keyboard, and screen reader users hear when a search has finished and how many results it found.
 - **Mistakes are explained where they happen.** A form that cannot be sent lists every field that needs attention and says under each field what is wrong.
-- **Less is lost by accident.** Removing a repeated block can be undone, and values typed while a form is still loading are kept.
+- **Less is lost by accident.** Removing a repeated block can be undone. When a form loads existing records, its fields open for editing as soon as the records arrive.
 - **Tables stay visible.** While the next page loads, the current rows stay on screen instead of turning into grey placeholders.
 - **The editors are easier to use.** The FormBuilder palette shows what a field does before it is added, drag and drop works with the keyboard, and removing an entity asks first when other parts of the form still use it.
 

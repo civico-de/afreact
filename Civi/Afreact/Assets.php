@@ -33,14 +33,47 @@ final class Assets {
   public const SOURCES = ['api', 'page', 'bundle'];
 
   /**
+   * Loads an entry on a full page or in a CRM.loadForm() snippet.
+   */
+  public static function loadEntry(string $file): void {
+    $resources = \Civi::resources();
+    if (!\CRM_Core_Resources::isAjaxMode()) {
+      $resources->addModuleFile(E::LONG_NAME, $file, ['translate' => FALSE]);
+      return;
+    }
+    // crmSnippet inserts HTML with jQuery. Its script loader executes classic scripts only.
+    $url = json_encode($resources->getUrl(E::LONG_NAME, $file, TRUE), JSON_THROW_ON_ERROR | JSON_HEX_TAG);
+    $code = "import({$url});";
+    if (\Civi::service('esm.loader') === \Civi::service('esm.loader.shim-slow')) {
+      $shim = json_encode(
+        \Civi::paths()->getUrl('[civicrm.bower]/es-module-shims/dist/es-module-shims.js'),
+        JSON_THROW_ON_ERROR | JSON_HEX_TAG,
+      );
+      // The forced shim observes module-shim elements, including those added after page load.
+      $code = <<<JS
+        (() => {
+          const entry = document.createElement('script');
+          entry.type = 'module-shim';
+          entry.src = {$url};
+          document.head.append(entry);
+          if (!window.importShim && !Array.from(document.scripts).some(script => script.src === new URL({$shim}, document.baseURI).href)) {
+            CRM.loadScript({$shim}, false);
+          }
+        })();
+        JS;
+    }
+    $resources->addScript($code, ['name' => "afreact-import-{$file}"]);
+  }
+
+  /**
    * Adds the bundle and lets plugins add theirs once per request and builder, for `$builder` on a
    * builder page and '' elsewhere.
    */
   public static function load(string $builder = ''): void {
     // Fixed file names: CiviCRM's resource cache code busts browser caches after flushes and upgrades.
     // Strings::add() supplies the bundle's texts, so core's own extraction stays off.
+    self::loadEntry('dist/afreact.js');
     \Civi::resources()
-      ->addModuleFile(E::LONG_NAME, 'dist/afreact.js', ['translate' => FALSE])
       ->addMarkup(Preloads::markup('dist/afreact.js'), [
         'name' => 'afreact-preloads',
         'region' => 'html-header',

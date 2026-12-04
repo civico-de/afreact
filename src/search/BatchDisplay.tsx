@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useQueryState } from "nuqs";
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
+import { crmAlert } from "../html";
 import { Unsupported } from "../afform/Unsupported";
 import { api4, errorMessage } from "../api/civi";
 import {
@@ -224,7 +225,8 @@ function BatchEditor({
   const [rows, setRows] = useState<BatchRow[] | null>(null);
   if (loaded.data && rows === null) setRows(loaded.data.rows);
   const editable = loaded.data?.editable ?? {};
-  const [unsaved, setUnsaved] = useState<ReadonlySet<number>>(new Set());
+  const changes = useRef(new Map<number, BatchRow>());
+  const [unsaved, setUnsaved] = useState(0);
   const [saving, setSaving] = useState(false);
   const pending = useRef<Promise<boolean> | null>(null);
   const [adding, setAdding] = useState(false);
@@ -264,50 +266,57 @@ function BatchEditor({
   const missingRows = missingValues(all, columns, editable);
   const valid = missingRows.length === 0;
 
-  const markUnsaved = (ids: number[]) => {
-    setUnsaved((before) => new Set([...before, ...ids]));
+  const markUnsaved = (changed: BatchRow[]) => {
+    for (const row of changed) changes.current.set(row._id, row);
+    setUnsaved(changes.current.size);
   };
 
   const deleting = useRef<number | null>(null);
+  const closed = useRef(false);
 
   const saveRows = (): Promise<boolean> => {
     if (pending.current) return pending.current;
-    const ids = [...unsaved].filter((rowId) => rowId !== deleting.current);
-    if (!ids.length) return Promise.resolve(true);
-    const idSet = new Set(ids);
-    const records = all.filter((row) => idSet.has(row._id));
-    // Changes made while the save runs count as unsaved again.
-    setUnsaved((before) => new Set([...before].filter((rowId) => !idSet.has(rowId))));
-    if (!records.length) return Promise.resolve(true);
+    if (!changes.current.size) return Promise.resolve(true);
     setSaving(true);
-    const saved = api4(apiName, "save", { records }).then(
-      () => {
+    const flush = async () => {
+      try {
+        while (changes.current.size) {
+          const records = [...changes.current.values()].filter(
+            (row) => row._id !== deleting.current,
+          );
+          if (!records.length) break;
+          await api4(apiName, "save", { records });
+          // Only the exact version the server accepted leaves the queue.
+          for (const row of records) {
+            if (changes.current.get(row._id) === row) changes.current.delete(row._id);
+          }
+          setUnsaved(changes.current.size);
+        }
         setFailure(null);
         return true;
-      },
-      (error: unknown) => {
+      } catch (error) {
         // deviation:batch-save-failure-keeps-rows
-        const alive = new Set(latest.current.map((row) => row._id));
-        markUnsaved(ids.filter((rowId) => alive.has(rowId)));
+        if (closed.current) crmAlert(errorMessage(error), ts("Not Saved"), "error");
         setFailure(error);
         setImporting(false);
         return false;
-      },
-    );
-    pending.current = saved;
-    void saved.finally(() => {
+      }
+    };
+    pending.current = flush().finally(() => {
       pending.current = null;
       setSaving(false);
     });
-    return saved;
+    return pending.current;
   };
 
   const autosave = useEffectEvent(() => {
     void saveRows();
   });
   useEffect(() => {
+    closed.current = false;
     const timer = setInterval(autosave, AUTOSAVE_MS);
     return () => {
+      closed.current = true;
       clearInterval(timer);
       autosave();
     };
@@ -315,7 +324,7 @@ function BatchEditor({
 
   // deviation:batch-unsaved-on-leave
   // Leaving the page drops what the next autosave would have sent.
-  const dirty = unsaved.size > 0;
+  const dirty = unsaved > 0;
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (dirty) event.preventDefault();
@@ -327,14 +336,12 @@ function BatchEditor({
   }, [dirty]);
 
   const change = (rowId: number, name: string, value: unknown) => {
-    setRows((before) =>
-      (before ?? []).map((row) =>
-        row._id === rowId
-          ? (withFormulas([{ ...row, [name]: value }], columns, editable)[0] ?? row)
-          : row,
-      ),
-    );
-    markUnsaved([rowId]);
+    const previous = changes.current.get(rowId) ?? all.find((row) => row._id === rowId);
+    if (!previous) return;
+    const [changed] = withFormulas([{ ...previous, [name]: value }], columns, editable);
+    if (!changed) return;
+    markUnsaved([changed]);
+    setRows((before) => (before ?? []).map((row) => (row._id === rowId ? changed : row)));
   };
 
   const appendRows = async (count: number) => {
@@ -363,7 +370,8 @@ function BatchEditor({
     const list = latest.current;
     const index = list.findIndex((row) => row._id === rowId);
     setRows((before) => (before ?? []).filter((row) => row._id !== rowId));
-    setUnsaved((before) => new Set([...before].filter((other) => other !== rowId)));
+    changes.current.delete(rowId);
+    setUnsaved(changes.current.size);
     // A removed row may empty the last page: core goes back a page.
     if (limit)
       setPage((before) => Math.min(before, Math.max(1, Math.ceil((list.length - 1) / limit))));
@@ -377,10 +385,14 @@ function BatchEditor({
     setRemoving(rowId);
     setFailure(null);
     return deleteRow(rowId)
-      .catch(setFailure)
+      .catch((error: unknown) => {
+        if (closed.current) crmAlert(errorMessage(error), ts("Error"), "error");
+        setFailure(error);
+      })
       .finally(() => {
         deleting.current = null;
         setRemoving(null);
+        if (closed.current) void saveRows();
       });
   };
 
@@ -390,10 +402,13 @@ function BatchEditor({
     const name = columnName(column);
     const [top, ...rest] = all;
     if (!name || !top) return;
-    setRows(
-      withFormulas([top, ...rest.map((row) => ({ ...row, [name]: top[name] }))], columns, editable),
+    const filled = withFormulas(
+      [top, ...rest.map((row) => ({ ...row, [name]: top[name] }))],
+      columns,
+      editable,
     );
-    markUnsaved(rest.map((row) => row._id));
+    setRows(filled);
+    markUnsaved(filled.slice(1));
   };
 
   const startQueue = async () => {
@@ -411,7 +426,7 @@ function BatchEditor({
   const queued = useRef(false);
   const continueImport = useEffectEvent(() => {
     if (queued.current) return;
-    if (unsaved.size) {
+    if (unsaved) {
       void saveRows();
       return;
     }
@@ -650,11 +665,11 @@ function BatchEditor({
           <button
             type="button"
             className="btn btn-primary"
-            disabled={!unsaved.size || saving || importing}
+            disabled={!unsaved || saving || importing}
             onClick={() => void saveRows()}
           >
-            <Icon name={saving ? "fa-spin fa-spinner" : unsaved.size ? "fa-save" : "fa-check"} />{" "}
-            {unsaved.size || saving ? ts("Save Changes") : ts("Changes Saved")}
+            <Icon name={saving ? "fa-spin fa-spinner" : unsaved ? "fa-save" : "fa-check"} />{" "}
+            {unsaved || saving ? ts("Save Changes") : ts("Changes Saved")}
           </button>{" "}
           <button
             type="button"

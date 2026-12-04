@@ -5,6 +5,7 @@ import {
   useEffect,
   useEffectEvent,
   useId,
+  useMemo,
   useRef,
   useState,
   type MouseEvent,
@@ -198,8 +199,13 @@ export function useTasks(options: TasksOptions) {
   });
 
   // New filters clear the selection, as onChangeFilters(); going back to the old ones keeps it clear.
-  // `dropped` counts the rows edits took out of this selection, for the announcement.
-  const [chosen, setChosen] = useState<{ key: string; selection: Selection; dropped?: number }>({
+  // Changes to the result which affect this selection get announced after rendering.
+  const [chosen, setChosen] = useState<{
+    key: string;
+    selection: Selection;
+    total?: number | null;
+    revision?: number;
+  }>({
     key: filtersKey,
     selection: NO_SELECTION,
   });
@@ -221,19 +227,40 @@ export function useTasks(options: TasksOptions) {
     rowCount === null ? ts("%1 selected", { 1: selected }) : resultCount(rowCount, selected);
   const select = (next: Selection) => {
     pendingAll.current = null;
-    setChosen({ key: filtersKey, selection: next });
+    setChosen({ key: filtersKey, selection: next, total: rowCount });
     setMessage(countText(next.keys.length));
     if (next.keys.length) setRequested(true);
   };
-  // A row an edit deselected is announced once the selection without it shows.
+  // Announce the count after the display has applied the selection change.
   const announce = useEffectEvent(() => {
     setMessage(countText(selection.keys.length));
   });
   useEffect(() => {
-    if (chosen.dropped) announce();
-  }, [chosen.dropped]);
+    if (chosen.revision) announce();
+  }, [chosen.revision]);
   // Rows of a grouped search have no key and nothing a task could act on. deviation:keyless-rows
-  const pageKeys = page?.rows.flatMap((row) => (row.key === undefined ? [] : [row.key])) ?? [];
+  const pageKeys = useMemo(
+    () => page?.rows.flatMap((row) => (row.key === undefined ? [] : [row.key])) ?? [],
+    [page],
+  );
+  const visible = useMemo(() => new Set(pageKeys), [pageKeys]);
+  const selectedKeys = useMemo(() => new Set(selection.keys), [selection.keys]);
+  // The whole first page identifies removed records; a partial page cannot rule out other ids.
+  const complete = page && pageNumber === 1 && rowCount === page.rows.length;
+  const kept = complete ? selection.keys.filter((key) => visible.has(key)) : selection.keys;
+  const dropped = kept.length !== selection.keys.length;
+  const countChanged =
+    typeof chosen.total === "number" && rowCount !== null && chosen.total !== rowCount;
+  if (
+    dropped ||
+    (selection.all && (countChanged || pageKeys.some((key) => !selectedKeys.has(key))))
+  ) {
+    setChosen({
+      key: filtersKey,
+      selection: { keys: kept, all: false },
+      revision: (chosen.revision ?? 0) + 1,
+    });
+  }
   const ready = !loading && !!page?.rows.length;
 
   const selectAllPages = async () => {
@@ -663,7 +690,7 @@ export function useTasks(options: TasksOptions) {
                 keys: current.selection.keys.filter((other) => other !== key),
                 all: false,
               },
-              dropped: (current.dropped ?? 0) + 1,
+              revision: (current.revision ?? 0) + 1,
             }
           : current,
       );

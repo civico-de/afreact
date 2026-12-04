@@ -188,7 +188,7 @@ describe("submitting", () => {
 
 describe("the prefill", () => {
   // deviation:prefill-without-overlay
-  it("lands over a form that shows at once and is busy until then", async () => {
+  it("shows the fields immediately and enables editing once their records are loaded", async () => {
     let release: (() => void) | undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
@@ -200,15 +200,16 @@ describe("the prefill", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
     // deviation:form-status-below
     expect(form?.lastElementChild).toBe(screen.getByRole("status"));
-    expect(input).toBeEnabled();
+    expect(input).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();
     await userEvent.type(input, "B");
+    expect(input).toHaveValue("");
     release?.();
     await waitFor(() => {
       expect(form).toHaveAttribute("aria-busy", "false");
     });
-    // The loaded record wins over what was typed meanwhile, as afForm's merge does.
+    expect(input).toBeEnabled();
     expect(input).toHaveValue("Ada");
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();
@@ -216,22 +217,24 @@ describe("the prefill", () => {
   });
 
   // deviation:prefill-without-overlay
-  it("counts what was typed meanwhile as a change a draft can save", async () => {
+  it("saves edits made after prefill against the loaded record", async () => {
     let release: (() => void) | undefined;
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
     const bare = [{ name: "Individual1", values: [{ fields: { id: 5 } }] }];
-    renderForm({ "Afform.prefill": () => held.then(() => bare) });
-    await userEvent.type(await firstName(), "Bea");
+    const calls = renderForm({ "Afform.prefill": () => held.then(() => bare) });
+    const input = await firstName();
+    expect(input).toBeDisabled();
     release?.();
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Save Draft" })).toBeEnabled();
-    });
-    expect(await firstName()).toHaveValue("Bea");
+    await waitFor(() => expect(input).toBeEnabled());
+    await userEvent.type(input, "Bea");
+    expect(screen.getByRole("button", { name: "Save Draft" })).toBeEnabled();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(called(calls, "Afform.submit")[0]?.params.values).toEqual(values("Bea"));
   });
 
-  it("holds the draft and reset buttons while it is out, also after typing", async () => {
+  it("holds the draft and reset buttons while records are loading", async () => {
     const calls = renderForm({ "Afform.prefill": () => new Promise<never>(() => {}) });
     await userEvent.type(await firstName(), "B");
     expect(screen.getByRole("button", { name: "Save Draft" })).toBeDisabled();

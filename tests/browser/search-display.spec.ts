@@ -579,7 +579,10 @@ test.describe("SearchKit table display editor", () => {
     await label.fill(`${LABEL} [note]`);
     let writes = 0;
     page.on("request", (request) => {
-      if (/\/api4\/(SavedSearch|SearchDisplay)\/(save|create|update|delete)\b/.test(request.url()))
+      if (
+        request.url().endsWith("/Afreact/saveSearch") ||
+        /\/api4\/(SavedSearch|SearchDisplay)\/(save|create|update|delete)\b/.test(request.url())
+      )
         writes++;
     });
     const asked: string[] = [];
