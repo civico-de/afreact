@@ -35,9 +35,9 @@
 #bootstrap-theme .afreact-form:not(.crm-public, .crm-public *) fieldset.af-container > legend.af-title { padding-inline: var(--crm-l-small, 0.5rem); }
 .afreact-form:not(.crm-public, .crm-public *) fieldset.af-container [af-repeat-item] { background: var(--crm-page-bg-color, #fff); border: var(--crm-border, 1px solid #ddd); border-radius: var(--crm-form-block-border-radius, 4px); padding: var(--crm-form-block-padding, 0.75rem); margin-inline-start: calc(-1 * var(--crm-form-block-padding, 0.75rem) - 1px); }
 .afreact-form:not(.crm-public, .crm-public *) fieldset.af-container [af-repeat-item] [af-repeat-item] { margin-inline-start: 0; }
-/* Fields side by side take one input width each, two for a range, so rows share their columns. */
+/* Side-by-side fields take one slot, or two for a range. Controls fill the slot so a percentage width applies only once. */
 .afreact-form:not(.crm-public, .crm-public *) :is(.af-layout-inline, .af-layout-cols):has(> af-field) { display: flex; flex-wrap: wrap; column-gap: var(--afreact-slot-gap); row-gap: var(--crm-l-reg, 1rem); align-items: flex-start; }
-.afreact-form:not(.crm-public, .crm-public *) :is(.af-layout-inline, .af-layout-cols) > af-field { flex: 0 0 var(--afreact-input-width); max-width: 100%; margin: 0; }
+.afreact-form:not(.crm-public, .crm-public *) :is(.af-layout-inline, .af-layout-cols) > af-field { --afreact-slot-fill: 100%; flex: 0 0 var(--afreact-input-width); max-width: 100%; margin: 0; }
 .afreact-form:not(.crm-public, .crm-public *) :is(.af-layout-inline, .af-layout-cols) > af-field:has(.afreact-range) { flex-basis: var(--afreact-range-width); }
 .afreact-form:not(.crm-public, .crm-public *) :is(.af-layout-inline, .af-layout-cols) > af-field:has(textarea) { flex-basis: 100%; }
 /* The fields a blocked submit listed take the theme's error ink while still invalid (but for the
@@ -55,13 +55,14 @@
 .afreact-form:not(.crm-public, .crm-public *) { --afreact-slot-gap: calc(2 * var(--crm-flex-gap, 0.5rem)); }
 /* One width for single-line inputs and selects, so stacked fields line up, and two plus the gap for a range;
    it resolves at the field, and the second selectors outrank #bootstrap-theme. deviation:form-inputs-one-width */
-@property --afreact-input-width { syntax: "<length>"; inherits: true; initial-value: 240px; }
+@property --afreact-input-width { syntax: "<length-percentage>"; inherits: true; initial-value: 240px; }
 .afreact-form:not(.crm-public, .crm-public *) af-field { --afreact-input-width: var(--crm-input-width, 15em); --afreact-range-width: calc(2 * var(--afreact-input-width) + var(--afreact-slot-gap)); }
-.afreact-form:not(.crm-public, .crm-public *) af-field :is(input.form-control:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), .afreact-select):not(.afreact-range *),
-#bootstrap-theme .afreact-form:not(.crm-public, .crm-public *) af-field :is(input.form-control:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), .afreact-select):not(.afreact-range *) { width: var(--afreact-input-width); max-width: 100%; }
+.afreact-form:not(.crm-public, .crm-public *) af-field :is(input.form-control:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), .afreact-select, .crm-form-date-wrapper):not(.afreact-range *),
+#bootstrap-theme .afreact-form:not(.crm-public, .crm-public *) af-field :is(input.form-control:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), .afreact-select, .crm-form-date-wrapper):not(.afreact-range *) { width: var(--afreact-slot-fill, var(--afreact-input-width)); max-width: 100%; }
+.afreact-form .crm-form-date-wrapper > input { --afreact-slot-fill: 100%; }
 /* Each bound takes one slot and the dash sits centred in the gap between them. deviation:range-dash-centred */
 .afreact-form:not(.crm-public, .crm-public *) af-field .afreact-range,
-#bootstrap-theme .afreact-form:not(.crm-public, .crm-public *) af-field .afreact-range { display: flex; align-items: center; column-gap: 0; width: var(--afreact-range-width); max-width: 100%; }
+#bootstrap-theme .afreact-form:not(.crm-public, .crm-public *) af-field .afreact-range { display: flex; align-items: center; column-gap: 0; width: var(--afreact-slot-fill, var(--afreact-range-width)); max-width: 100%; }
 .afreact-form:not(.crm-public, .crm-public *) af-field .afreact-range > :not(.af-field-range-sep),
 #bootstrap-theme .afreact-form:not(.crm-public, .crm-public *) af-field .afreact-range > :not(.af-field-range-sep) { flex: 1 1 0; width: auto; min-width: 0; }
 .afreact-form:not(.crm-public, .crm-public *) af-field .afreact-range > .af-field-range-sep,
@@ -75,8 +76,8 @@
 .afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) { display: flex; flex-wrap: wrap; align-items: flex-end; column-gap: var(--afreact-slot-gap); }
 .afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) > :not(af-field) { flex: 0 0 100%; }
 .afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) > .af-field-type-hidden { display: none; }
-.afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) > af-field { width: var(--afreact-input-width); max-width: 100%; }
-.afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) > af-field:has(.afreact-range) { width: auto; }
+.afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) > af-field { --afreact-slot-fill: 100%; width: var(--afreact-input-width); max-width: 100%; }
+.afreact-form:not(.crm-public, .crm-public *) :is(div, fieldset, details):has(> af-field + af-field):has(> .crm-search-display) > af-field:has(.afreact-range) { width: var(--afreact-range-width); }
 
 /* The fieldset around a checkout template only disables its controls, without a frame of its own. */
 .afreact-checkout-island { border: 0; margin: 0; padding: 0; min-width: 0; }

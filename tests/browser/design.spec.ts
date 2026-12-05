@@ -65,6 +65,18 @@ for (const stream of STREAMS)
         await expect(table.locator("th").first()).toBeVisible();
       }
 
+      await page.goto("/civicrm/admin/afreact/afform");
+      await page.getByRole("radio", { name: "Packaged" }).check();
+      const listing = page.locator("afreact-builder .crm-search-display-table:visible").first();
+      await expect(listing.locator("tbody tr td a").first()).toBeVisible(LOAD);
+      await page.setViewportSize({ width: 375, height: 800 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+      const actions = listing.getByRole("columnheader", { name: "Actions", exact: true });
+      await expect(actions.locator(".sr-only")).toHaveText("Actions");
+      expect(await listing.evaluate((el) => el.scrollWidth)).toBeGreaterThan(
+        await listing.evaluate((el) => el.clientWidth),
+      );
+
       await page.goto("/civicrm/admin/afreact/afform#/edit/afformQuickAddIndividual");
       await expect(page.locator("#afGuiEditor-canvas-body .af-gui-field").first()).toBeVisible(
         LOAD,
@@ -605,6 +617,23 @@ for (const stream of STREAMS)
         Math.abs(range.width - (2 * filter.width + (gap.x - filter.right))),
       ).toBeLessThanOrEqual(1);
       expect(Math.round(filter.width)).toBe(widths[0]);
+
+      const gender = form.locator('af-field[name="gender_id"]');
+      await gender.evaluate((field) => {
+        field.style.setProperty("--crm-input-width", "100%");
+      });
+      const slot = await box(gender.locator(".crm-af-field"));
+      expect(slot.width).toBeGreaterThan((await box(form.locator('af-field[name="first_name"] input'))).width);
+      expect(Math.round((await box(gender.locator("select"))).width)).toBe(Math.round(slot.width));
+
+      await search.locator("af-field").evaluateAll((fields) => {
+        for (const field of fields) field.style.setProperty("--crm-input-width", "25%");
+      });
+      const surname = search.locator('af-field[name="last_name"]');
+      const quarter = await box(surname.locator("input"));
+      expect(Math.round(quarter.width)).toBe(Math.round((await box(surname)).width));
+      const rangeBox = await box(search.locator(".afreact-range"));
+      expect(Math.abs(rangeBox.width - (2 * quarter.width + gap.x - filter.right))).toBeLessThanOrEqual(1);
     });
 
     // deviation:filter-fields-row
