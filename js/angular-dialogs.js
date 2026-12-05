@@ -41,13 +41,15 @@
             const open = service.open;
             const active = new Map();
             service.open = function (id, path, model, options) {
-              const allowed = CRM.afreactDialogs.templates;
-              if (!Object.hasOwn(allowed, id) || allowed[id] !== path) {
-                return open.call(service, id, path, model, options);
-              }
               if (active.has(id)) {
                 const existing = active.get(id);
-                return existing.model === model ? existing.done : $q.reject();
+                return existing.path === path && existing.model === model
+                  ? existing.done
+                  : $q.reject();
+              }
+              const allowed = CRM.afreactDialogs?.templates;
+              if (!allowed || !Object.hasOwn(allowed, path) || allowed[path] !== id) {
+                return open.call(service, id, path, model, options);
               }
               const prepared = $q
                 .when()
@@ -62,11 +64,11 @@
                     throw new Error("Unrecognized compiled dialog module");
                   }
                   const shell = compiled.wrapper(
-                    id,
+                    path,
                     typeof template === "string" ? template : template && template.data,
                   );
                   if (!shell) return path;
-                  const key = "afreact-dialog:" + id;
+                  const key = "afreact-dialog:" + path;
                   templates.put(key, shell);
                   return key;
                 })
@@ -74,15 +76,26 @@
                   console.error("Could not prepare the compiled dialog", error);
                   return path;
                 });
-              const done = prepared
+              const current = { path, model };
+              function release() {
+                if (active.get(id) === current) active.delete(id);
+              }
+              const onClose = options?.close;
+              const dialogOptions = {
+                ...options,
+                close(event, ui) {
+                  // jQuery UI removes the dialog before Angular settles its promise on the next digest.
+                  release();
+                  onClose?.(event, ui);
+                },
+              };
+              current.done = prepared
                 .then(function (template) {
-                  return open.call(service, id, template, model, options);
+                  return open.call(service, id, template, model, dialogOptions);
                 })
-                .finally(function () {
-                  active.delete(id);
-                });
-              active.set(id, { model: model, done: done });
-              return done;
+                .finally(release);
+              active.set(id, current);
+              return current.done;
             };
             return service;
           },

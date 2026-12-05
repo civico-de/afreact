@@ -41,7 +41,7 @@ final class CompiledDialogs extends AutoSubscriber {
     $templates = [];
     if (is_file(E::path($entry)) && Takeover::isProduction()) {
       $templates = array_filter(array_map(
-        DialogSources::template(...),
+        DialogSources::dialogId(...),
         DialogSources::registry(E::path('resources/dialogs.json')),
       ));
     }

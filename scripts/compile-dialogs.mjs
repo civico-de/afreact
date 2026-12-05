@@ -20,6 +20,29 @@ const definitions = [
     // The parent label names the radio. The adjacent name input uses the same translated prompt.
     labels: { "saveOpt.newTitle": ":: ts('Save as:')" },
   },
+  ...[
+    ["recipDialog", "PreviewRecipCtrl.html", "EditRecipCtrl.js", "PreviewRecipCtrl.js"],
+    [
+      "previewComponentDialog",
+      "PreviewComponentDialogCtrl.html",
+      "PreviewComponentCtrl.js",
+      "PreviewComponentDialogCtrl.js",
+    ],
+    ...["full", "html", "text"].map((mode) => [
+      "previewDialog",
+      "PreviewMgr/" + mode + ".html",
+      "services.js",
+      "PreviewMailingDialogCtrl.js",
+    ]),
+  ].map(([id, partial, caller, controller]) => ({
+    module: "crmMailing",
+    extension: "civi_mail",
+    dir: "ext/civi_mail/",
+    id,
+    partial,
+    scripts: [caller, controller].map((name) => "ang/crmMailing/" + name),
+    names: ["model", "ts"],
+  })),
   {
     module: "exportui",
     extension: "civicrm",
@@ -41,13 +64,13 @@ export function buildDialogs(core) {
     const { controller, code } = compileDialogTemplate(source, d.names, d.labels);
     const wrapper =
       '<div afreact-dialog="' +
-      d.id +
+      path +
       '"' +
       (controller ? ' ng-controller="' + controller + '"' : "") +
       "></div>";
     registrations.push(
       "  " +
-        JSON.stringify(d.id) +
+        JSON.stringify(path) +
         ": { source: " +
         JSON.stringify(source) +
         ", wrapper: " +
@@ -64,13 +87,14 @@ export function buildDialogs(core) {
           .digest("hex"),
       ]),
     );
-    registry[d.id] = { module: d.module, extension: d.extension, template: path, scripts };
+    registry[path] = { module: d.module, extension: d.extension, id: d.id, scripts };
   }
   const views =
     "// Generated from CiviCRM templates by scripts/compile-dialogs.mjs.\n" +
     'import {createElement as h} from "react";\n' +
     'import {classNames} from "../../scripts/compiler/runtime.js";\n' +
     'import {readKey, TextInput} from "./inputs";\n' +
+    'import {PreviewFrame, PreviewTabs, repeatKey, angularEqual} from "./preview";\n' +
     "export const dialogs = {\n" +
     registrations.join(",\n") +
     "\n};\n";

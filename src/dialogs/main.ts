@@ -3,14 +3,14 @@ import { createRoot } from "react-dom/client";
 import { dialogs, type DialogScope } from "./views.gen.js";
 
 /** Only an unchanged template in the current Angular injector may use its compiled view. */
-export function wrapper(id: string, template: unknown): string | undefined {
-  const dialog = Object.hasOwn(dialogs, id) ? dialogs[id] : undefined;
+export function wrapper(path: string, template: unknown): string | undefined {
+  const dialog = Object.hasOwn(dialogs, path) ? dialogs[path] : undefined;
   return dialog && template === dialog.source ? dialog.wrapper : undefined;
 }
 
-export function mount(id: string, scope: DialogScope, element: HTMLElement) {
-  const dialog = Object.hasOwn(dialogs, id) ? dialogs[id] : undefined;
-  if (!dialog) throw Error("Unknown compiled dialog: " + id);
+export function mount(path: string, scope: DialogScope, element: HTMLElement) {
+  const dialog = Object.hasOwn(dialogs, path) ? dialogs[path] : undefined;
+  if (!dialog) throw Error("Unknown compiled dialog: " + path);
   const root = createRoot(element);
   const bound = new Map<number, unknown>();
   const once = (key: number, value: () => unknown) => {

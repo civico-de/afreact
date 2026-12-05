@@ -20,7 +20,7 @@ final class DialogSourcesTest extends TestCase implements HeadlessInterface {
   public function testMissingOrInvalidRegistryLeavesNoTemplates(): void {
     $this->assertSame([], DialogSources::registry(__DIR__ . '/does-not-exist.json'));
     $this->assertSame([], DialogSources::registry(__FILE__));
-    $this->assertNull(DialogSources::template(NULL));
+    $this->assertNull(DialogSources::dialogId(NULL));
   }
 
   public function testChangedOrUnloadedControllerCannotQualify(): void {
@@ -30,17 +30,17 @@ final class DialogSourcesTest extends TestCase implements HeadlessInterface {
     $spec = [
       'extension' => 'civicrm',
       'module' => 'exportui',
-      'template' => '~/exportui/exportSaveMapping.html',
+      'id' => 'exportSaveMapping',
       'scripts' => [$script => hash_file('sha256', $path)],
     ];
-    $this->assertSame($spec['template'], DialogSources::template($spec));
+    $this->assertSame($spec['id'], DialogSources::dialogId($spec));
     $spec['scripts'][$script] = str_repeat('0', 64);
-    $this->assertNull(DialogSources::template($spec));
+    $this->assertNull(DialogSources::dialogId($spec));
     $spec['scripts'] = ['ang/exportui/exportSaveMapping.html' => hash_file(
       'sha256',
       dirname($path) . '/exportSaveMapping.html',
     )];
-    $this->assertNull(DialogSources::template($spec));
+    $this->assertNull(DialogSources::dialogId($spec));
   }
 
 }

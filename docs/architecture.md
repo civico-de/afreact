@@ -166,11 +166,17 @@ node "$AFREACT_DIR/scripts/compile-component.mjs" js/afreact/berlin-feed.json
 node "$AFREACT_DIR/scripts/compile-component.mjs" js/afreact/berlin-feed.json --check
 ```
 
-In automatic production mode, afreact checks the enabled module and effective template before taking over a form that needs the fallback. The first supported case is a display component surrounded by static markup or an empty native search fieldset, as in the Berlin Districts feed. Forms combining that component with editable fields or embedded search displays use the classic renderer. Extra attributes or child nodes on the component keep the form on its classic path. On a matching form the browser imports the compiled module when the component mounts. Import errors appear in the form. A failed operation stays with the renderer that started it.
+In automatic production mode, afreact checks the enabled module and effective template before taking over a form that needs the fallback. A compiled display component can sit beside static markup or inside a native search fieldset. The fieldset accepts standard text and select filters and named, read-only SearchKit tables with static field columns. The classic renderer handles editable fields, changed filter or table templates, row actions and unrecognized settings on these mixed pages. Extra attributes or child nodes on the component keep the form on its classic path. On a matching form the browser imports the compiled module when the component mounts. Import errors appear in the form. A failed operation stays with the renderer that started it.
 
 ### Dialogs inside AngularJS pages
 
-In production mode, CiviMail’s **Save Message Template** and the export screen’s **Save Fields** dialog can render their bodies in React. The CiviCRM page still owns the model, validation, API calls and dialog result. Opening the dialog checks the installed scripts and the template in the current Angular injector. A site with a different template or controller opens its own dialog.
+In production mode, afreact can render seven dialog templates from CiviCRM 6.20.4. CiviMail supplies six: **Save Message Template**, **Preview Recipients**, the mailing-component preview and the HTML, plain-text and combined mailing previews. The export wizard supplies **Save Fields**. CiviMail’s editor offers separate HTML and plain-text buttons; its preview service also accepts the combined mode.
+
+The page owns the model, validation, API calls and dialog result. The bridge checks the installed scripts and the exact template in the current Angular injector before opening a dialog. CiviMail reuses one dialog ID for several previews, so the template path identifies the compiled view. Changed templates, missing inputs and other dialogs open through CiviCRM’s original service.
+
+Recipient samples render as text in a table. HTML previews use a sandboxed iframe with a translated title. Links that open another window can reach their destination, while scripts within the mailing cannot run. The combined preview and the component preview provide keyboard-accessible HTML and plain-text tabs.
+
+The advanced recipient options use an Angular form, contextual field help and Select2. The A/B winner dialog also coordinates scheduling controls. Message administration depends on the JSON inspector, the template editor and test-send controls. The fullscreen dashboard embeds a live dashlet. These dialogs use their installed Angular components. SearchKit and FormBuilder admin dialogs belong to their respective builders.
 
 The generated views ship with afreact. To update them, run the following commands from the afreact checkout with a CiviCRM core source tree at the version being tested. The check compares both generated files with those sources.
 

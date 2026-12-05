@@ -38,6 +38,7 @@ const attrNames = { tabindex: "tabIndex", datetime: "dateTime" };
 
 function expression(source, scope, dialog) {
   if (dialog && source.trimStart().startsWith("::")) {
+    if (scope.size) throw Error("Unsupported one-time binding in a repeated scope");
     const binding = dialog.bindings++;
     return (
       "once(" + binding + ", () => " + expression(source.trimStart().slice(2), scope, dialog) + ")"
@@ -54,7 +55,12 @@ function expression(source, scope, dialog) {
       case "StringLiteral":
         return JSON.stringify(node.value);
       case "MemberExpression":
-        if (dialog && node.computed && node.property.type === "MemberExpression")
+        if (
+          dialog &&
+          node.computed &&
+          (node.property.type === "MemberExpression" ||
+            (node.property.type === "StringLiteral" && !reserved.has(node.property.value)))
+        )
           return "readKey(" + emit(node.object) + ", " + emit(node.property) + ")";
         if (!node.computed && !reserved.has(node.property.name))
           return emit(node.object) + "?." + node.property.name;
@@ -75,7 +81,12 @@ function expression(source, scope, dialog) {
         );
       case "LogicalExpression":
       case "BinaryExpression":
-        if (["&&", "||", "===", "!=="].includes(node.operator))
+        if (dialog && node.operator === "==")
+          return "angularEqual(" + emit(node.left) + ", " + emit(node.right) + ")";
+        if (
+          ["&&", "||", "===", "!=="].includes(node.operator) ||
+          (dialog && ["<", ">"].includes(node.operator))
+        )
           return "(" + emit(node.left) + " " + node.operator + " " + emit(node.right) + ")";
         break;
       case "ArrayExpression":
@@ -132,25 +143,82 @@ function action(text, scope, dialog) {
 
 function render(node, scope, key, dialog) {
   if (node.nodeName === "#text") return interpolate(node.value, scope, dialog);
-  if (!elements.has(node.tagName) && !(dialog && ["input", "form", "em"].includes(node.tagName)))
+  if (
+    !elements.has(node.tagName) &&
+    !(
+      dialog &&
+      [
+        "input",
+        "form",
+        "em",
+        "pre",
+        "table",
+        "thead",
+        "tbody",
+        "tr",
+        "th",
+        "td",
+        "iframe",
+      ].includes(node.tagName)
+    )
+  )
     throw Error("Unsupported template element: " + node.nodeName);
   const attrs = Object.fromEntries(node.attrs.map((a) => [a.name, a.value]));
   const expr = (text) => expression(text, scope, dialog);
+  if (dialog && node.tagName === "iframe") {
+    if (!attrs["crm-ui-iframe"] || Object.keys(attrs).length !== 1 || node.childNodes.length)
+      throw Error("Unsupported preview iframe");
+    return "h(PreviewFrame, {html: " + expr(attrs["crm-ui-iframe"]) + ", title: scope.ts('HTML')})";
+  }
+  if (dialog && Object.hasOwn(attrs, "crm-ui-tab-set")) {
+    if (node.tagName !== "div" || Object.keys(attrs).length !== 1 || attrs["crm-ui-tab-set"])
+      throw Error("Unsupported tab set");
+    const keys = new Set();
+    const tabs = meaningfulNodes(node.childNodes).map((tab) => {
+      const props = Object.fromEntries((tab.attrs ?? []).map((a) => [a.name, a.value]));
+      if (
+        tab.tagName !== "div" ||
+        Object.keys(props).length !== 3 ||
+        props["crm-ui-tab"] !== "" ||
+        !props["crm-title"] ||
+        !/^[a-z][\w-]*$/.test(props.id ?? "") ||
+        keys.has(props.id)
+      )
+        throw Error("Unsupported preview tab");
+      keys.add(props.id);
+      const content = meaningfulNodes(tab.childNodes).map((child) =>
+        render(child, scope, undefined, dialog),
+      );
+      return (
+        "{key: " +
+        JSON.stringify(props.id) +
+        ", label: " +
+        expr(props["crm-title"]) +
+        ', content: h("div", null, ' +
+        content.join(", ") +
+        ")}"
+      );
+    });
+    if (!tabs.length) throw Error("Expected preview tabs");
+    return "h(PreviewTabs, {tabs: [" + tabs.join(", ") + "]})";
+  }
   if (Object.hasOwn(attrs, "ng-repeat") && key === undefined) {
-    const match = /^(\w+) in (.+) track by (.+)$/.exec(attrs["ng-repeat"]);
-    if (dialog || !match || !validLocal(match[1], scope))
+    const match = /^(\w+) in (.+?)(?: track by (.+))?$/.exec(attrs["ng-repeat"]);
+    if (
+      !match ||
+      (!dialog && !match[3]) ||
+      !validLocal(match[1], scope) ||
+      (dialog &&
+        (dialog.names.has(match[1]) ||
+          ["scope", "once", "act", "readKey", "repeatKey", "angularEqual"].includes(match[1])))
+    )
       throw Error("Unsupported ng-repeat: " + attrs["ng-repeat"]);
     const [, item, collection, track] = match;
     const nested = new Set([...scope, item, "$index"]);
-    return (
-      "(" +
-      expr(collection) +
-      " ?? []).map((" +
-      item +
-      ", $index) => " +
-      render(node, nested, expression(track, nested)) +
-      ")"
-    );
+    const itemKey = track ? expression(track, nested, dialog) : "repeatKey(" + item + ")";
+    const child = render(node, nested, itemKey, dialog);
+    const args = !dialog || /\$index\b/.test(child) ? item + ", $index" : item;
+    return "(" + expr(collection) + " ?? []).map((" + args + ") => " + child + ")";
   }
   const props = {};
   if (key !== undefined) props.key = key;
@@ -256,7 +324,15 @@ function render(node, scope, key, dialog) {
     children = Object.hasOwn(attrs, "ng-bind")
       ? [expr(attrs["ng-bind"])]
       : node.childNodes
-          .filter((n) => n.nodeName !== "#comment")
+          .filter(
+            (n) =>
+              n.nodeName !== "#comment" &&
+              !(
+                ["table", "thead", "tbody", "tr"].includes(node.tagName) &&
+                n.nodeName === "#text" &&
+                !n.value.trim()
+              ),
+          )
           .map((n) => render(n, scope, undefined, dialog));
   }
   const pairs = Object.entries(props).map(([k, v]) => JSON.stringify(k) + ": " + v);
@@ -266,15 +342,19 @@ function render(node, scope, key, dialog) {
     : element;
 }
 
+function meaningfulNodes(nodes) {
+  return nodes.filter(
+    (n) => n.nodeName !== "#comment" && !(n.nodeName === "#text" && !n.value.trim()),
+  );
+}
+
 function templateRoot(source) {
   const fragment = parseFragment(source, {
     onParseError: (e) => {
       throw Error("Invalid template at " + e.startLine + ":" + e.startCol + ": " + e.code);
     },
   });
-  const roots = fragment.childNodes.filter(
-    (n) => n.nodeName !== "#comment" && !(n.nodeName === "#text" && !n.value.trim()),
-  );
+  const roots = meaningfulNodes(fragment.childNodes);
   if (roots.length !== 1) throw Error("Expected one component root");
   return roots[0];
 }
@@ -294,7 +374,8 @@ export function compileDialogTemplate(source, names, labels = {}) {
   return {
     controller,
     code:
-      "function view(scope, act" +
+      "function view(scope" +
+      (code.includes("act(") ? ", act" : dialog.bindings ? ", _act" : "") +
       (dialog.bindings ? ", once" : "") +
       ") {\n  return " +
       code +

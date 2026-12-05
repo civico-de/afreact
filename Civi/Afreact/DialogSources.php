@@ -15,7 +15,7 @@ final class DialogSources {
   }
 
   /** @param mixed $spec */
-  public static function template(mixed $spec): ?string {
+  public static function dialogId(mixed $spec): ?string {
     $module = Record::string($spec, 'module');
     $extension = Record::string($spec, 'extension');
     $scripts = Record::array($spec, 'scripts');
@@ -34,7 +34,7 @@ final class DialogSources {
         return NULL;
       }
     }
-    return Record::string($spec, 'template');
+    return Record::string($spec, 'id');
   }
 
 }

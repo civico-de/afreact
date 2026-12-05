@@ -9,7 +9,7 @@ import { wrapper } from "../../src/dialogs/main";
 
 const path = "~/exportui/exportSaveMapping.html";
 const id = "exportSaveMapping";
-const source = dialogs[id].source;
+const source = dialogs[path].source;
 const calls = {};
 
 function deferred() {
@@ -50,7 +50,7 @@ beforeAll(async () => {
   }
 });
 beforeEach(() => {
-  vi.stubGlobal("CRM", { afreactDialogs: { templates: { [id]: path } } });
+  vi.stubGlobal("CRM", { afreactDialogs: { templates: { [path]: id } } });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -58,7 +58,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("regenerates both shipped views from their full source templates", () => {
+it("regenerates all shipped views from their full source templates", () => {
   const dir = mkdtempSync(join(tmpdir(), "afreact-dialogs-"));
   try {
     const registry = JSON.parse(readFileSync("resources/dialogs.json", "utf8"));
@@ -69,7 +69,7 @@ it("regenerates both shipped views from their full source templates", () => {
         mkdirSync(dirname(fixtureFile), { recursive: true });
         writeFileSync(fixtureFile, "// fixture");
       }
-      const fixtureFile = join(dir, prefix, "ang", spec.template.slice(2));
+      const fixtureFile = join(dir, prefix, "ang", key.slice(2));
       mkdirSync(dirname(fixtureFile), { recursive: true });
       writeFileSync(fixtureFile, dialogs[key].source);
     }
@@ -103,7 +103,7 @@ function integration({
   return { service, calls, close, coreOpen, templates };
 }
 
-it("compiles both installed templates and rejects changed fragments and unknown directives", () => {
+it("compiles all registered templates and rejects changed fragments and unknown directives", () => {
   for (const [dialogId, declaration] of Object.entries(dialogs)) {
     const { controller } = compileDialogTemplate(declaration.source, [
       "ts",
@@ -134,8 +134,13 @@ it("uses the settled effective partial and reuses a single pending or open dialo
   expect(i.coreOpen).not.toHaveBeenCalled();
   loading.resolve({ wrapper, mount: vi.fn() });
   await vi.waitFor(() => expect(i.coreOpen).toHaveBeenCalledOnce());
-  expect(i.coreOpen).toHaveBeenCalledWith(id, "afreact-dialog:" + id, model, options);
-  expect(i.templates.get("afreact-dialog:" + id)).toEqual(dialogs[id].wrapper);
+  expect(i.coreOpen).toHaveBeenCalledWith(
+    id,
+    "afreact-dialog:" + path,
+    model,
+    expect.objectContaining({ close: expect.any(Function) }),
+  );
+  expect(i.templates.get("afreact-dialog:" + path)).toEqual(dialogs[path].wrapper);
   expect(i.service.open(id, path, model, options)).toBe(result);
   i.close.resolve("saved");
   await expect(result).resolves.toBe("saved");
@@ -172,7 +177,14 @@ it.each([
     model = {},
     options = {};
   const done = i.service.open(id, path, model, options);
-  await vi.waitFor(() => expect(i.coreOpen).toHaveBeenCalledWith(id, path, model, options));
+  await vi.waitFor(() =>
+    expect(i.coreOpen).toHaveBeenCalledWith(
+      id,
+      path,
+      model,
+      expect.objectContaining({ close: expect.any(Function) }),
+    ),
+  );
   i.close.reject(Error("cancelled"));
   await expect(done).rejects.toThrow("cancelled");
   expect(i.coreOpen).toHaveBeenCalledOnce();
@@ -186,11 +198,82 @@ it("does not intercept unrelated service calls or restart a closed dialog after 
   await expect(other).rejects.toThrow("cancelled");
   const done = i.service.open(id, path, {}, {});
   await expect(done).rejects.toThrow("cancelled");
-  expect(i.coreOpen.mock.calls.map((args) => args[1])).toEqual([path, "afreact-dialog:" + id]);
+  expect(i.coreOpen.mock.calls.map((args) => args[1])).toEqual([path, "afreact-dialog:" + path]);
   const mount = vi.fn(),
     scope = {},
     host = {},
     directive = i.calls.afreactDialog({ current: { mount } });
   directive.link(scope, [host], { afreactDialog: id });
   expect(mount).toHaveBeenCalledWith(id, scope, host);
+});
+
+it("distinguishes mailing content types sharing a core dialog id", async () => {
+  const mailId = "previewDialog",
+    html = "~/crmMailing/PreviewMgr/html.html",
+    text = "~/crmMailing/PreviewMgr/text.html";
+  CRM.afreactDialogs.templates = { [html]: mailId, [text]: mailId };
+  const i = integration(),
+    model = {};
+  i.templates.set(text, dialogs[text].source);
+  i.templates.set(html, dialogs[html].source);
+  const nextClose = deferred(),
+    onFirstClose = vi.fn();
+  i.coreOpen
+    .mockImplementationOnce(() => i.close.promise)
+    .mockImplementationOnce(() => nextClose.promise);
+  const showing = i.service.open(mailId, html, model, { close: onFirstClose });
+  await expect(i.service.open(mailId, text, model, {})).rejects.toBeUndefined();
+  await expect(i.service.open(mailId, "~/other/custom.html", model, {})).rejects.toBeUndefined();
+  await vi.waitFor(() => expect(i.coreOpen).toHaveBeenCalledOnce());
+  const coreClose = i.coreOpen.mock.calls[0][3].close;
+  coreClose("event", "ui");
+  expect(onFirstClose).toHaveBeenCalledWith("event", "ui");
+  const second = i.service.open(mailId, text, model, {});
+  await vi.waitFor(() => expect(i.coreOpen).toHaveBeenCalledTimes(2));
+  i.close.resolve();
+  await showing;
+  expect(i.service.open(mailId, text, model, {})).toBe(second);
+  nextClose.resolve();
+  await second;
+  expect(i.coreOpen.mock.calls.map((args) => args[1])).toEqual([
+    "afreact-dialog:" + html,
+    "afreact-dialog:" + text,
+  ]);
+});
+
+it.each([
+  '<div><iframe src="https://example.org"></iframe></div>',
+  '<div><iframe crm-ui-iframe="model.body" onload="callback()"></iframe></div>',
+  "<div crm-ui-tab-set><p>Unknown child</p></div>",
+  '<div crm-ui-tab-set><div crm-ui-tab id="a" crm-title="model.x" ng-hide="true"></div></div>',
+  '<div><span ng-repeat="row in model.rows">{{ ::row.id }}</span></div>',
+  '<div>{{ model["constructor"] }}</div>',
+])("rejects unsupported dialog markup %s", (markup) => {
+  expect(() => compileDialogTemplate(markup, ["model"])).toThrow();
+});
+
+it("delegates complex dialogs and component-owned bodies back to core", () => {
+  const registry = JSON.parse(readFileSync("resources/dialogs.json", "utf8"));
+  CRM.afreactDialogs.templates = Object.fromEntries(
+    Object.entries(registry).map(([key, spec]) => [key, spec.id]),
+  );
+  const i = integration();
+  const examples = [
+    ["previewComponentDialog", "~/crmMailing/EditRecipOptionsDialogCtrl.html"],
+    ["selectWinnerDialog", "~/crmMailingAB/WinnerDialogCtrl.html"],
+    ["fullscreenDashlet", "~/crmDashboard/FullscreenDialog.html"],
+    ["inspectExampleDlg", "~/crmMsgadm/InspectExample.html"],
+    ["expandedEditDlg", "~/crmMsgadm/ExpandedEdit.html"],
+    ["previewMsgDlg", "~/crmMsgadm/Preview.html"],
+    ["saveBlockDialog", "~/afGuiEditor/saveBlock.html"],
+    ["afformGuiConditionalDialog", "~/afGuiEditor/afGuiConditionalDialog.html"],
+    ["crmSearchAdminExport", "~/crmSearchAdmin/searchListing/export.html"],
+    ["crmSearchAdminImport", "~/crmSearchAdmin/searchListing/import.html"],
+    ["crmSearchTask", "~/crmSearchTasks/crmSearchTaskApiBatch.html"],
+  ];
+  for (const [dialogId, template] of examples) {
+    expect(i.service.open(dialogId, template, {}, {})).toBe(i.close.promise);
+  }
+  expect(i.coreOpen.mock.calls.map((args) => args.slice(0, 2))).toEqual(examples);
+  i.close.resolve();
 });

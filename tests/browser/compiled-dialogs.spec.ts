@@ -36,7 +36,7 @@ test("CiviMail saves a draft's template and offers to update it on the next open
     const choose = row.locator('a[ng-click="saveTemplate(mailing)"]');
     await row.hover();
     await choose.click();
-    const dialog = page.locator('[afreact-dialog="saveTemplateDialog"]');
+    const dialog = page.locator('[afreact-dialog="~/crmMailing/SaveMsgTemplateDialogCtrl.html"]');
     await expect(dialog.locator("#saveopt-mode-add")).toBeChecked();
     // deviation:mailing-template-name-label
     await dialog.getByRole("textbox", { name: "Save as:" }).fill("  " + title + "  ");
@@ -102,7 +102,7 @@ test("the export wizard saves and reopens its selected field mapping", async ({ 
       .click();
     const choose = page.locator("crm-export-ui").getByRole("button", { name: "Save Fields" });
     await choose.click();
-    const dialog = page.locator('[afreact-dialog="exportSaveMapping"]');
+    const dialog = page.locator('[afreact-dialog="~/exportui/exportSaveMapping.html"]');
     const name = dialog.locator("#export_save_mapping_name");
     const save = dialog.getByRole("button", { name: "Save Fields" });
     await expect(save).toBeDisabled();
@@ -121,5 +121,151 @@ test("the export wizard saves and reopens its selected field mapping", async ({ 
   } finally {
     await api(page, "Mapping", "delete", { where: [["name", "=", title]] });
     await api(page, "Contact", "delete", { where: [["id", "=", fixture.id]], useTrash: false });
+  }
+});
+
+interface PreviewScope {
+  mailing: { id: number };
+  recipients: number;
+  outdated: boolean;
+  $parent?: PreviewScope;
+  previewMailing?: (draft: object, mode: string) => void;
+  previewComponent: (title: string, id: string) => void;
+  $apply: (fn: () => void) => void;
+}
+interface PreviewServices {
+  crmMailingCache: { put: (key: string, value: unknown) => void };
+  crmMailingMgr: { getPreviewContent: () => Promise<unknown> };
+  $q: { when: (value: unknown) => Promise<unknown> };
+}
+declare const angular: {
+  element: (el: Element) => {
+    scope: () => PreviewScope;
+    injector: () => { get: <K extends keyof PreviewServices>(name: K) => PreviewServices[K] };
+  };
+};
+declare const CRM: {
+  crmMailing: { headerfooterList: unknown[] };
+  afreactDialogs: { templates: Record<string, string> };
+};
+
+test("the mailing editor opens the recipient, component and three body previews", async ({
+  page,
+}) => {
+  await page.goto("/civicrm/a/#/mailing/new/traditional");
+  await page.waitForURL(/#\/mailing\/\d+$/);
+  const draft = Number(page.url().split("/").pop());
+  try {
+    const row = page.locator(".crm-mailing-recipients-row").first();
+    const recipient = row.locator('a[ng-click="previewRecipients()"]');
+    await expect(recipient).toHaveText(/No Recipients|~1 recipients/);
+    // Supply only synthetic preview data to the installed controllers. The real mail and recipient APIs stay idle.
+    await row.evaluate((element) => {
+      const host = angular.element(element),
+        scope = host.scope(),
+        injector = host.injector();
+      const model = {
+        id: "-1",
+        subject: "Fixture subject",
+        name: "Fixture component",
+        body_html:
+          '<h1>Fixture HTML</h1><a href="/afreact-mail-preview-link" target="_blank">Fixture link</a><script>document.documentElement.dataset.previewScript="ran"</script>',
+        body_text: "Fixture text",
+      };
+      CRM.crmMailing.headerfooterList.push(model);
+      injector.get("crmMailingMgr").getPreviewContent = () => injector.get("$q").when(model);
+      injector
+        .get("crmMailingCache")
+        .put("mailing-" + scope.mailing.id + "-recipient-list", [
+          { "api.contact.getvalue": "Fixture row", "api.email.getvalue": "fixture@example.org" },
+        ]);
+      scope.$apply(() => {
+        scope.recipients = 1;
+        scope.outdated = false;
+      });
+    });
+    await row.hover();
+    await recipient.click();
+    const sample = page.locator('[afreact-dialog="~/crmMailing/PreviewRecipCtrl.html"]');
+    await expect(sample.getByRole("cell", { name: "fixture@example.org" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sample).toHaveCount(0);
+
+    const editor = page.locator('[ng-click="saveTemplate(mailing)"]').first();
+    await page
+      .context()
+      .route("**/afreact-mail-preview-link", (route) =>
+        route.fulfill({ contentType: "text/html", body: "<title>Preview destination</title>" }),
+      );
+    for (const variant of ["html", "text", "full", "classicHtml"]) {
+      const mode = variant === "classicHtml" ? "html" : variant;
+      // Core's combined mode is available through the controller, while its combined button is commented out.
+      await editor.evaluate(
+        (element, { format, classic }) => {
+          if (classic) delete CRM.afreactDialogs.templates["~/crmMailing/PreviewMgr/html.html"];
+          let scope: PreviewScope | undefined = angular.element(element).scope();
+          while (scope && !scope.previewMailing) scope = scope.$parent;
+          if (!scope?.previewMailing) throw Error("No mailing editor controller");
+          const editorScope = scope;
+          editorScope.$apply(() => {
+            editorScope.previewMailing?.(editorScope.mailing, format);
+          });
+        },
+        { format: mode, classic: variant === "classicHtml" },
+      );
+      const dialog =
+        variant === "classicHtml"
+          ? page.locator(
+              '.ui-dialog:visible [ng-controller="PreviewMailingDialogCtrl"]:not([afreact-dialog])',
+            )
+          : page.locator('[afreact-dialog="~/crmMailing/PreviewMgr/' + mode + '.html"]');
+      await expect(dialog).toBeVisible();
+      if (mode === "full") {
+        await expect(dialog.getByRole("tab", { name: "HTML" })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+        await expect(dialog.locator("iframe")).toHaveAttribute("srcdoc", /Fixture HTML/);
+      }
+      if (mode !== "text")
+        await expect(
+          dialog.frameLocator("iframe").getByRole("heading", { name: "Fixture HTML" }),
+        ).toBeVisible();
+      // deviation:mailing-preview-document
+      if (mode === "html") {
+        const documentRoot = dialog.frameLocator("iframe").locator("html");
+        if (variant === "classicHtml")
+          await expect(documentRoot).toHaveAttribute("data-preview-script", "ran");
+        else await expect(documentRoot).not.toHaveAttribute("data-preview-script", "ran");
+        const [destination] = await Promise.all([
+          page.waitForEvent("popup"),
+          dialog.frameLocator("iframe").getByRole("link", { name: "Fixture link" }).click(),
+        ]);
+        try {
+          await expect(destination).toHaveTitle("Preview destination");
+        } finally {
+          await destination.close();
+        }
+      }
+      if (mode === "full") await dialog.getByRole("tab", { name: "Plain Text" }).click();
+      if (mode !== "html") await expect(dialog.getByText("Fixture text")).toBeVisible();
+      await dialog.locator("..").getByRole("button", { name: /Close/ }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+    const component = page.locator('[ng-controller="PreviewComponentCtrl"]').first();
+    await component.evaluate((element) => {
+      const scope = angular.element(element).scope();
+      scope.$apply(() => {
+        scope.previewComponent("Fixture", "-1");
+      });
+    });
+    const details = page.locator('[afreact-dialog="~/crmMailing/PreviewComponentDialogCtrl.html"]');
+    await expect(details.getByText("Fixture component")).toBeVisible();
+    await details.getByRole("tab", { name: "Plain Text" }).click();
+    await expect(details.getByText("Fixture text")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(details).toHaveCount(0);
+  } finally {
+    await api(page, "Mailing", "delete", { where: [["id", "=", draft]] });
   }
 });
