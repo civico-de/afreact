@@ -19,13 +19,11 @@ final class LayoutCompiler {
   /**
    * @param array<string, string> $blocks
    *   Block directive name => Angular module name.
-   * @param array<string, string> $strings
-   *   The form's translated strings, blocks included.
    */
   public function __construct(
     private readonly Manager $angular,
     private readonly array $blocks,
-    private readonly array $strings,
+    private readonly LayoutHtml $html,
   ) {}
 
   /**
@@ -38,7 +36,7 @@ final class LayoutCompiler {
     if (in_array($module, $trail, TRUE)) {
       throw new UnavailableLayoutException("Afform block {$module} includes itself.");
     }
-    $layout = (new LayoutHtml($this->strings))->convertHtmlToArray((new FormMarkup($this->angular))->html($module));
+    $layout = $this->html->convertHtmlToArray((new FormMarkup($this->angular))->html($module));
     return $this->prepareNodes($layout, [...$trail, $module]);
   }
 

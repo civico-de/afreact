@@ -75,6 +75,16 @@ class CompiledElementsHeadlessTest extends TestCase implements HeadlessInterface
     return $angular;
   }
 
+  public function testMixedFiltersKeepLiteralNullDistinctFromAnAngularExpression(): void {
+    $parser = new LayoutHtml([], requireLiterals: TRUE);
+    $field = static fn (string $value): string => (
+      '<af-field name="label" defn="{help_pre: ' . $value . '}"></af-field>'
+    );
+    $this->assertSame(['help_pre' => NULL], $parser->convertHtmlToArray($field('null'))[0]['defn']);
+    $this->expectException(UnavailableLayoutException::class);
+    $parser->convertHtmlToArray($field('scopedLabel()'));
+  }
+
   public function testMissingOrStaleOutputCannotQualify(): void {
     $source = self::DIR . '/source.js';
     $entry = self::DIR . '/entry.js';
@@ -142,6 +152,8 @@ class CompiledElementsHeadlessTest extends TestCase implements HeadlessInterface
         Dashlets::clearAngular();
       }
     }
+    $saveLayout(str_replace('name="label"', 'name="label" defn="{help_pre: scopedLabel()}"', $mixed));
+    $this->assertNotContains($name, Takeover::forms(), 'A native filter cannot evaluate a controller method.');
     $saveLayout(str_replace('name="label"', 'name="label" ng-change="changed()"', $mixed));
     $this->assertNotContains(
       $name,

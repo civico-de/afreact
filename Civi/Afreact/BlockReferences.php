@@ -45,7 +45,7 @@ final class BlockReferences {
     }
     $blocks = Afforms::cached('production_block_modules', Afforms::blocks(...));
     try {
-      return self::complete((new LayoutCompiler(Afforms::angular(), $blocks, []))->compile($module));
+      return self::complete((new LayoutCompiler(Afforms::angular(), $blocks, new LayoutHtml([])))->compile($module));
     }
     catch (UnavailableLayoutException) {
       return FALSE;

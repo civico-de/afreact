@@ -6,6 +6,7 @@ namespace Civi\Api4\Action\Afreact;
 
 use Civi\Afreact\Afforms;
 use Civi\Afreact\LayoutCompiler;
+use Civi\Afreact\LayoutHtml;
 use Civi\Api4\Afform;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
@@ -65,7 +66,11 @@ class GetForm extends AbstractAction {
   private static function layout(string $module, array $strings): array {
     return Afforms::cached(
       "layout_{$module}",
-      static fn (): array => (new LayoutCompiler(Afforms::angular(), Afforms::blocks(), $strings))->compile($module),
+      static fn (): array => (new LayoutCompiler(
+        Afforms::angular(),
+        Afforms::blocks(),
+        new LayoutHtml($strings),
+      ))->compile($module),
     );
   }
 

@@ -51,7 +51,7 @@ final class ProductionForms {
       return $native;
     }
     $blocks = Afforms::cached('production_block_modules', Afforms::blocks(...));
-    $compiler = new LayoutCompiler(Afforms::angular(), $blocks, []);
+    $compiler = new LayoutCompiler(Afforms::angular(), $blocks, new LayoutHtml([], requireLiterals: TRUE));
     $support = new CompiledLayout($compiled);
     foreach ($candidates as $name => $module) {
       try {

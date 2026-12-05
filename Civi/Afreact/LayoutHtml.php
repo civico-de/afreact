@@ -18,6 +18,7 @@ final class LayoutHtml extends \CRM_Afform_ArrayHtml {
    */
   public function __construct(
     private readonly array $strings,
+    private readonly bool $requireLiterals = FALSE,
   ) {
     parent::__construct();
   }
@@ -48,7 +49,11 @@ final class LayoutHtml extends \CRM_Afform_ArrayHtml {
         \CRM_Utils_JS::getRawProps($js),
       );
     }
-    return \CRM_Utils_JS::decode($js);
+    $value = \CRM_Utils_JS::decode($js);
+    if ($this->requireLiterals && $value === NULL && $js !== 'null') {
+      throw new UnavailableLayoutException('Afform field metadata contains an unevaluated Angular expression.');
+    }
+    return $value;
   }
 
 }
