@@ -58,9 +58,9 @@ final class Strings {
    */
   private static function translate(array $texts, array $domains): array {
     // Older core lacks it and looks a plural's two forms up as unrelated texts.
+    /** @var array{class-string, string} $coreTranslate */
     $coreTranslate = [\CRM_Utils_JS::class, 'translateStrings'];
     if (is_callable($coreTranslate)) {
-      // @mago-expect analysis:non-existent-function -- only on core with civicrm/civicrm-core#38172
       $translations = $coreTranslate($texts, $domains);
       return is_array($translations) ? self::onlyStrings($translations) : [];
     }

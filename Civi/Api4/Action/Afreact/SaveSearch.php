@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Civi\Api4\Action\Afreact;
 
+use Civi\Afreact\Record;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
 use Civi\Api4\SavedSearch;
@@ -13,6 +14,9 @@ use Civi\Api4\SavedSearch;
  */
 class SaveSearch extends AbstractAction {
 
+  /**
+   * @return array<mixed>
+   */
   public function getPermissions(): array {
     return SavedSearch::save()->getPermissions();
   }
@@ -21,7 +25,8 @@ class SaveSearch extends AbstractAction {
     $transaction = new \CRM_Core_Transaction(TRUE);
     try {
       $result = parent::execute();
-      if (empty($result->first()['saved']['id'])) {
+      $saved = Record::array($result->first(), 'saved');
+      if (empty($saved['id'])) {
         throw new \CRM_Core_Exception('The search was not saved.');
       }
     }
@@ -34,7 +39,7 @@ class SaveSearch extends AbstractAction {
   }
 
   public function _run(Result $result): void {
-    $saved = $this->getChain()['saved'] ?? [];
+    $saved = Record::array($this->getChain(), 'saved');
     if (($saved[0] ?? NULL) !== 'SavedSearch' || ($saved[1] ?? NULL) !== 'save') {
       throw new \CRM_Core_Exception('The search editor requires a SavedSearch.save call.');
     }

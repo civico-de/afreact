@@ -623,7 +623,9 @@ for (const stream of STREAMS)
         field.style.setProperty("--crm-input-width", "100%");
       });
       const slot = await box(gender.locator(".crm-af-field"));
-      expect(slot.width).toBeGreaterThan((await box(form.locator('af-field[name="first_name"] input'))).width);
+      expect(slot.width).toBeGreaterThan(
+        (await box(form.locator('af-field[name="first_name"] input'))).width,
+      );
       expect(Math.round((await box(gender.locator("select"))).width)).toBe(Math.round(slot.width));
 
       await search.locator("af-field").evaluateAll((fields) => {
@@ -633,7 +635,9 @@ for (const stream of STREAMS)
       const quarter = await box(surname.locator("input"));
       expect(Math.round(quarter.width)).toBe(Math.round((await box(surname)).width));
       const rangeBox = await box(search.locator(".afreact-range"));
-      expect(Math.abs(rangeBox.width - (2 * quarter.width + gap.x - filter.right))).toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(rangeBox.width - (2 * quarter.width + gap.x - filter.right)),
+      ).toBeLessThanOrEqual(1);
     });
 
     // deviation:filter-fields-row
