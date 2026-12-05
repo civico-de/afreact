@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { EntityTags } from "../admin/widgets/EntityTags";
+import { Unsupported } from "../afform/Unsupported";
 
 type Data = Record<string, unknown>;
 
@@ -32,7 +34,36 @@ function PlacementColumn({ data }: { data: Data }) {
   );
 }
 
+const isId = (id: unknown): id is number =>
+  typeof id === "number" && Number.isSafeInteger(id) && id > 0;
+
+export const MessageTagsSaved = createContext<((id: number, tagIds: number[]) => void) | null>(
+  null,
+);
+
+/** The message_admin include reads the message template id and grouped tag ids from the row. */
+function MessageTags({ data }: { data: Data }) {
+  const saved = useContext(MessageTagsSaved);
+  const id = data.id;
+  const tags = data.tag_ids === null ? [] : data.tag_ids;
+  if (!saved || !isId(id) || !Array.isArray(tags) || !tags.every(isId))
+    return <Unsupported what="message template tag column requires id and tag_ids" />;
+  return (
+    <EntityTags
+      key={id}
+      size="xs"
+      entityTable="civicrm_msg_template"
+      entityId={id}
+      tagIds={tags}
+      onChange={(next) => {
+        saved(id, next);
+      }}
+    />
+  );
+}
+
 /** Core's own include templates of search display columns, each rendered from the row's values. */
 export const INCLUDES: Record<string, (data: Data) => ReactNode> = {
+  "~/crmMsgadm/tagsColumn.html": (data) => <MessageTags data={data} />,
   "~/afAdmin/afListPlacementColumn.html": (data) => <PlacementColumn data={data} />,
 };

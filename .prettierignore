@@ -1,2 +1,4 @@
 # Generated and compared byte for byte with its generator's output.
 src/api/core.gen.ts
+# The dialog build checks the template code and registry against the installed core sources.
+src/dialogs/views.gen.js

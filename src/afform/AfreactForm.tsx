@@ -42,11 +42,12 @@ import {
 import { replacePageTitle, titleWithLabels } from "./pageTitle";
 import { announceSaved } from "./popup";
 import { countDisplays } from "./SearchFieldset";
+import { permittedTabs } from "./tabsets";
 import { loadDefinition, resolveSource, type LayoutSource } from "./source";
 import { useConditionalChanges } from "./conditionalChanges";
 import type { Filled } from "./fields/autofill";
 import { followRoute, initialiseData, joinOffsets } from "./structure";
-import type { FormData, FormDefinition } from "./types";
+import type { FormData, FormDefinition, LayoutNode } from "./types";
 
 interface SubmitResponse {
   redirect?: string;
@@ -76,9 +77,12 @@ export function redirectUrl(redirect: string): string {
   return `${window.location.protocol}//${window.location.host}${redirect}`;
 }
 
+class UnsupportedLayout extends Error {}
+
 interface AfreactFormProps {
   name: string;
   source?: LayoutSource;
+  classicFallback?: { supports: (layout: LayoutNode[]) => boolean; url: string };
   /** Source of route arguments; defaults to the page URL like Afform's routeParams. */
   location?: { search: string; hash: string };
   /**
@@ -153,8 +157,11 @@ async function loadForm(
   location: { search: string; hash: string },
   options: Record<string, unknown> | undefined,
   client: QueryClient,
+  supports?: (layout: LayoutNode[]) => boolean,
 ): Promise<Loaded> {
-  const form = await loadDefinition(name, source, client);
+  const definition = await loadDefinition(name, source, client);
+  if (supports && !supports(definition.layout)) throw new UnsupportedLayout();
+  const form = { ...definition, layout: permittedTabs(definition.layout) };
   const args = routeArgs(location, Object.keys(entityDeclarations(form.layout)), options);
   const params = routeParams(location);
   return { form, search: location.search, args, params, ...unfilled(form, params) };
@@ -348,18 +355,25 @@ export function AfreactForm({
   source = "auto",
   location = window.location,
   options,
+  classicFallback,
   pageTitle = false,
 }: AfreactFormProps) {
   // The address the form loaded with; LoadedForm follows later hash changes itself.
   const [{ search, hash }] = useState(() => ({ search: location.search, hash: location.hash }));
   const client = useQueryClient();
-  const queryKey = ["Afreact", "form", name, source, search, hash, options];
+  const queryKey = ["Afreact", "form", name, source, search, hash, options, classicFallback?.url];
   const loaded = useQuery({
     queryKey,
-    queryFn: () => loadForm(name, source, { search, hash }, options, client),
+    queryFn: () =>
+      loadForm(name, source, { search, hash }, options, client, classicFallback?.supports),
   });
   /** The position among the form's reset buttons of the one focused when a reset started. */
   const [resetFocus, setResetFocus] = useState<number | null>(null);
+  const classicUrl = loaded.error instanceof UnsupportedLayout ? classicFallback?.url : undefined;
+  useEffect(() => {
+    if (classicUrl) window.location.replace(classicUrl);
+  }, [classicUrl]);
+  if (classicUrl) return <a href={classicUrl}>{ts("Open the classic builder.")}</a>;
   return (
     <DebugSection value={ts("Form %1", { 1: name })}>
       {debugMode() && (

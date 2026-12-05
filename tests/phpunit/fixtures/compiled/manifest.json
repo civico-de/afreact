@@ -1,0 +1,15 @@
+{
+  "tag": "example-widget",
+  "element": "afreact-compiled-example",
+  "entry": "tests/phpunit/fixtures/compiled/entry.js",
+  "scripts": [
+    "tests/phpunit/fixtures/compiled/source.js"
+  ],
+  "template": "~/afreactTestWidget/widget.html",
+  "requires": [],
+  "files": {
+    "tests/phpunit/fixtures/compiled/entry.js": "893c9fb30e9889f2369339352a16c87fd5d21587549100ff144e9ca38f8c88a6",
+    "tests/phpunit/fixtures/compiled/source.js": "d224e74a66d794d0b97e26b247bcf9b3f47d8e42cba3f50da37553f985edfd95"
+  },
+  "templateHash": "c69cc33d2ee063531a0654b630d36f9221b75bf10f1235b78fe97147c4830ec4"
+}

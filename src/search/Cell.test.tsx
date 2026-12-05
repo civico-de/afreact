@@ -4,6 +4,7 @@ import { onTestFinished, vi } from "vitest";
 import { mockApi, renderWithQuery } from "../test/render";
 import { memoryStore } from "../url/hash";
 import { Cell, type CellProps } from "./Cell";
+import { MessageTagsSaved } from "./includes";
 import { onLinkClick } from "./links";
 import type { CellData, Column, Link } from "./types";
 
@@ -270,6 +271,45 @@ describe("other column types", () => {
       "crm-i fa-address-card-o",
       "crm-i fa-cog",
     ]);
+  });
+
+  it("assigns a tag to the message template in the current row and refreshes the search", async () => {
+    const calls = mockApi({
+      "Tag.get": () => [{ id: 9, name: "test", label: "Test", color: null, is_selectable: true }],
+      "EntityTag.create": () => [],
+    });
+    const user = userEvent.setup();
+    const refresh = vi.fn<(id: number, tagIds: number[]) => void>();
+    renderWithQuery(
+      <MessageTagsSaved value={refresh}>
+        <Cell
+          column={{ type: "include", path: "~/crmMsgadm/tagsColumn.html" }}
+          cell={{}}
+          data={{ id: 42, tag_ids: null }}
+          subsearch={{}}
+          onLinkClick={vi.fn<CellProps["onLinkClick"]>()}
+        />
+      </MessageTagsSaved>,
+    );
+    await user.click(screen.getByRole("button", { name: /Tags/ }));
+    await user.click(await screen.findByRole("checkbox", { name: "Test" }));
+    expect(calls).toContainEqual({
+      call: "EntityTag.create",
+      params: {
+        values: {
+          entity_id: 42,
+          tag_id: 9,
+          entity_table: "civicrm_msg_template",
+        },
+      },
+    });
+    expect(refresh).toHaveBeenCalledExactlyOnceWith(42, [9]);
+  });
+
+  it("shows a missing row id without offering to write any tags", () => {
+    cell({ type: "include", path: "~/crmMsgadm/tagsColumn.html" }, {}, { data: { tag_ids: [] } });
+    expect(screen.getByRole("note")).toHaveTextContent("requires id and tag_ids");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("flags an include column with another template", () => {

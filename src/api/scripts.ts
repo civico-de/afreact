@@ -1,7 +1,8 @@
-/** A classic script, run in the order of the calls before it: each file may build on those. */
-export function loadScript(src: string): Promise<void> {
+/** Scripts run in insertion order. A module uses the import map of the current document. */
+function insertScript(src: string, type?: "module"): Promise<void> {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
+    if (type) script.type = type;
     script.src = src;
     script.async = false;
     script.addEventListener("load", () => {
@@ -12,6 +13,18 @@ export function loadScript(src: string): Promise<void> {
     });
     document.head.append(script);
   });
+}
+
+export function loadScript(src: string): Promise<void> {
+  return insertScript(src);
+}
+
+/** CiviCRM uses an import map or es-module-shims, depending on the page loader. */
+export async function loadModule(src: string): Promise<void> {
+  const url = new URL(src, document.baseURI).href;
+  const shim = (window as Window & { importShim?: (url: string) => Promise<unknown> }).importShim;
+  if (shim) await shim(url);
+  else await insertScript(url, "module");
 }
 
 /** A stylesheet the page does not have yet, under a relative or an absolute URL. */

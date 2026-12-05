@@ -4,6 +4,7 @@ declare(strict_types = 1);
 
 namespace Civi\Afreact;
 
+use Civi\Api4\Afform;
 use Civi\Core\Event\GenericHookEvent;
 use Civi\Core\Service\AutoSubscriber;
 
@@ -47,6 +48,19 @@ final class FormPage extends AutoSubscriber {
     $name = self::formName($page);
     if ($name !== NULL) {
       FormPageTitle::apply($page, $name);
+      // A cached menu item can outlive a provider asset or an override of its template.
+      if (Takeover::isProduction() && !in_array($name, ProductionForms::names(), TRUE)) {
+        $form = Afform::get()
+          ->addWhere('name', '=', $name)
+          ->addSelect('directive_name', 'module_name', 'title')
+          ->execute()
+          ->single();
+        $page->assign('directive', Afforms::field($form, 'directive_name'));
+        $page->assign('afformTitle', strip_tags(Record::string($form, 'title') ?? ''));
+        Chrome::angular()->addModules([Afforms::field($form, 'module_name'), 'afformStandalone']);
+        $e->tplName = 'CRM/Afform/Page/AfformBase.tpl';
+        return;
+      }
       $page->assign('afreactName', $name);
       Assets::load();
       Assets::layouts('page', [$name]);

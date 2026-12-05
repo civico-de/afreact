@@ -1,6 +1,6 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { apiError, mockApi, renderWithQuery } from "../test/render";
+import { apiError, mockApi, recordParam, renderWithQuery } from "../test/render";
 import { animate, reduceMotionOnce } from "../test/motion";
 import { memoryStore } from "../url/hash";
 import { AfreactSearch } from "./AfreactSearch";
@@ -47,6 +47,116 @@ function currentPage(): Promise<HTMLElement> {
 }
 
 describe("AfreactSearch", () => {
+  it("keeps saved tag membership by row during delayed updates and refreshes", async () => {
+    const tagSettings = {
+      columns: [{ type: "include", path: "~/crmMsgadm/tagsColumn.html", label: "Tags" }],
+    };
+    const rows = (tags: number[]) =>
+      [41, 42].map((id) => ({
+        key: id,
+        data: { id, tag_ids: id === 41 ? tags : [] },
+        columns: [{}],
+      }));
+    let completeCreate!: (result: never[]) => void;
+    const creating = new Promise<never[]>((done) => {
+      completeCreate = done;
+    });
+    let completeRefresh!: (result: ReturnType<typeof rows>) => void;
+    const refreshing = new Promise<ReturnType<typeof rows>>((done) => {
+      completeRefresh = done;
+    });
+    let pageRequests = 0;
+    const calls = mockApi({
+      "SearchDisplay.run": () => (++pageRequests === 1 ? rows([]) : refreshing),
+      "Tag.get": () => [{ id: 9, label: "Urgent", is_selectable: true }],
+      "EntityTag.create": () => creating,
+      "EntityTag.delete": () => [],
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<AfreactSearch search="S" display="D" settings={tagSettings} />);
+    const [first, second] = await screen.findAllByRole("button", { name: "Tags" });
+    await user.click(first!);
+    const firstBox = await within(first!.closest("td")!).findByRole("checkbox", { name: "Urgent" });
+    await user.dblClick(firstBox);
+    expect(firstBox).toBeDisabled();
+    expect(calls.filter(({ call }) => call === "EntityTag.create")).toHaveLength(1);
+    await user.click(second!);
+    const secondBox = await within(second!.closest("td")!).findByRole("checkbox", {
+      name: "Urgent",
+    });
+    expect(secondBox).not.toBeDisabled();
+    await act(async () => {
+      completeCreate([]);
+      await creating;
+    });
+    await waitFor(() => expect(firstBox).toBeChecked());
+    expect(secondBox).not.toBeChecked();
+    await user.click(firstBox);
+    await waitFor(() => expect(firstBox).not.toBeChecked());
+    expect(calls.filter(({ call }) => call === "EntityTag.delete")).toEqual([
+      {
+        call: "EntityTag.delete",
+        params: {
+          where: [
+            ["entity_id", "=", 41],
+            ["tag_id", "=", 9],
+            ["entity_table", "=", "civicrm_msg_template"],
+          ],
+        },
+      },
+    ]);
+    await act(async () => {
+      completeRefresh(rows([]));
+      await refreshing;
+    });
+    expect(secondBox).not.toBeChecked();
+  });
+
+  it("keeps a late tag save tied to its original row when the search changes", async () => {
+    const tagSettings = {
+      columns: [{ type: "include", path: "~/crmMsgadm/tagsColumn.html", label: "Tags" }],
+    };
+    let finish!: () => void;
+    const pending = new Promise<void>((done) => {
+      finish = done;
+    });
+    const calls = mockApi({
+      "SearchDisplay.run": ({ filters }) => {
+        const { id } = recordParam(filters);
+        return [{ key: id, data: { id, tag_ids: [] }, columns: [{}] }];
+      },
+      "Tag.get": () => [{ id: 9, label: "Urgent", is_selectable: true }],
+      "EntityTag.create": async () => {
+        await pending;
+        return [];
+      },
+    });
+    const table = (id: number) => (
+      <AfreactSearch search="S" display="D" settings={tagSettings} filters={{ id }} />
+    );
+    const user = userEvent.setup();
+    const view = renderWithQuery(table(41));
+    await user.click(await screen.findByRole("button", { name: "Tags" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Urgent" }));
+    view.rerender(table(42));
+    await user.click(await screen.findByRole("button", { name: "Tags" }));
+    expect(await screen.findByRole("checkbox", { name: "Urgent" })).not.toBeChecked();
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    await waitFor(() => expect(screen.getByRole("table")).toHaveAttribute("aria-busy", "false"));
+    expect(screen.queryByText("Urgent", { selector: ".badge" })).toBeNull();
+    expect(calls.filter(({ call }) => call === "EntityTag.create")).toEqual([
+      {
+        call: "EntityTag.create",
+        params: {
+          values: { entity_id: 41, tag_id: 9, entity_table: "civicrm_msg_template" },
+        },
+      },
+    ]);
+  });
+
   it("shows SearchKit placeholders, then rows, pages and the count", async () => {
     const calls = runs(5);
     renderWithQuery(

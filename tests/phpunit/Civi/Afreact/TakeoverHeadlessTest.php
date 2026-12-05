@@ -218,6 +218,62 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
     ));
   }
 
+  public function testProductionLinksRequireSupportedExpressionsInBothLayouts(): void {
+    $markup = new MarkupSupport();
+    foreach ([
+      ['a', 'https://docs.civicrm.org/user/en/latest/sms-text-messaging/set-up', TRUE],
+      ['a', "{{ crmUrl('civicrm/admin/custom/group?reset=1') }}", TRUE],
+      ['a', "{{:: crmUrl('civicrm/admin/job/add', {reset: 1, action: 'add'}) }}", TRUE],
+      ['a', '{{:: crmUrl("civicrm/x", {a: "b"}) }}', TRUE],
+      ['a', '{{ crmUrl(routeParams.path) }}', FALSE],
+      ['a', "{{ crmUrl('civicrm/x', {action: row.action}) }}", FALSE],
+      ['a', 'https://example.org/{{unknown}}', FALSE],
+      ['a', 'javascript:void(0)', FALSE],
+      ['div', "{{ crmUrl('civicrm/x') }}", FALSE],
+    ] as [$tag, $value, $expected]) {
+      $this->assertSame($expected, LayoutSupport::supported([['#tag' => $tag, 'ng-href' => $value]]), $value);
+      $this->assertSame(
+        $expected,
+        $markup->html(
+          '<' . $tag . ' ng-href="' . htmlspecialchars($value, ENT_QUOTES) . '">Link</' . $tag . '>',
+        ),
+        $value,
+      );
+    }
+  }
+
+  public function testMessageTemplateTabsMatchTheUsersPermissions(): void {
+    foreach ([
+      'edit message templates' => [TRUE, TRUE],
+      'edit user-driven message templates' => [TRUE, FALSE],
+      'edit system workflow message templates' => [FALSE, TRUE],
+      'access CiviCRM' => [FALSE, FALSE],
+    ] as $permission => $expected) {
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = [$permission];
+      $this->assertSame($expected, array_values(TabPermissions::forUser()), $permission);
+    }
+  }
+
+  public function testMessageTemplatePermissionTabsAndSupportedIncludes(): void {
+    $markup = new MarkupSupport();
+    foreach (array_keys(\Civi\Afreact\TabPermissions::CONDITIONS) as $condition) {
+      $this->assertTrue($markup->html('<af-tabset><af-tab ng-if="' . $condition . '"></af-tab></af-tabset>'));
+      $this->assertTrue(LayoutSupport::supported([['#tag' => 'af-tab', 'ng-if' => $condition]]));
+      $this->assertFalse($markup->html('<div ng-if="' . $condition . '"></div>'));
+      $this->assertFalse($markup->html('<af-tab ng-if="' . $condition . ' || showAll()"></af-tab>'));
+    }
+    foreach (['~/crmMsgadm/tagsColumn.html', '~/afAdmin/afListPlacementColumn.html'] as $path) {
+      $this->assertFalse(LayoutSupport::supported([[
+        '#tag' => 'crm-search-display-batch',
+        'settings' => ['columns' => [['type' => 'include', 'path' => $path]]],
+      ]]));
+      $this->assertTrue(LayoutSupport::supported([[
+        '#tag' => 'crm-search-display-table',
+        'settings' => ['columns' => [['type' => 'include', 'path' => $path]]],
+      ]]));
+    }
+  }
+
   public function testLayoutSupportedSkipsAngularOnlyNodes(): void {
     $markup = new MarkupSupport(['S.D' => TRUE, '' => TRUE]);
     $this->assertTrue(LayoutSupport::supported([
@@ -236,7 +292,7 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
     $this->assertFalse(LayoutSupport::supported([
       [
         '#tag' => 'crm-search-display-table',
-        'settings' => ['columns' => [['type' => 'include', 'path' => '~/crmMsgadm/tagsColumn.html']]],
+        'settings' => ['columns' => [['type' => 'include', 'path' => '~/other/tagsColumn.html']]],
       ],
     ]));
     $this->assertTrue($markup->html(

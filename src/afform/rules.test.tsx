@@ -685,6 +685,17 @@ describe("live rules", () => {
     expect(screen.getByRole("note")).toHaveTextContent("Angular expression {{ cls }}");
   });
 
+  it.each([
+    { "ng-href": "{{ crmUrl('civicrm/admin/job') }}", href: "" },
+    { href: "", "ng-href": "{{ crmUrl('civicrm/admin/job') }}" },
+  ])("uses the bound link target alongside a static href (%j)", async (attributes) => {
+    renderForm(form([{ "#tag": "a", ...attributes, "#children": [{ "#text": "Jobs" }] }]));
+    expect(await screen.findByRole("link", { name: "Jobs" })).toHaveAttribute(
+      "href",
+      "/civicrm/admin/job",
+    );
+  });
+
   it("links crmUrl() with a query string to the URL CRM.url builds from it", async () => {
     const url = vi.spyOn(window.CRM, "url").mockImplementation((path, query) => {
       if (typeof query !== "string") throw new Error("The query reaches CRM.url as a string.");

@@ -5,7 +5,7 @@ declare(strict_types = 1);
 namespace Civi\Afreact;
 
 /**
- * Which SearchKit displays React renders: its own display types, without Angular `include` columns.
+ * SearchKit display elements and the include templates their React renderers support.
  */
 final class DisplaySupport {
 
@@ -23,13 +23,13 @@ final class DisplaySupport {
     'crm-search-display-entity' => TRUE,
   ];
 
-  /**
-   * @param array<mixed> $settings
-   *   A SearchDisplay's settings.
-   */
-  public static function hasIncludeColumn(array $settings): bool {
+  private const CELL_INCLUDES = ['~/afAdmin/afListPlacementColumn.html', '~/crmMsgadm/tagsColumn.html'];
+
+  /** @param array<mixed> $settings A SearchDisplay's settings. */
+  public static function hasUnsupportedInclude(array $settings, string $displayType): bool {
+    $paths = in_array($displayType, ['table', 'list', 'grid', 'tree'], TRUE) ? self::CELL_INCLUDES : [];
     foreach (Record::array($settings, 'columns') as $column) {
-      if (Record::string($column, 'type') === 'include') {
+      if (Record::string($column, 'type') === 'include' && !in_array(Record::string($column, 'path'), $paths, TRUE)) {
         return TRUE;
       }
     }

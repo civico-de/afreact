@@ -92,15 +92,18 @@ export function mergeRow(old: Row, fresh: Row): Row {
 const runs = new WeakMap<RunPage, RunPage>();
 const runOf = (page: RunPage) => runs.get(page) ?? page;
 
-/**
- * Changes the cached page in place of a reload; it still counts as the run it came from. The
- * other cached pages of the run may have shifted with it, so they load afresh when shown.
- */
-export function writePage(client: QueryClient, key: QueryKey, change: (page: RunPage) => RunPage) {
+/** Update the current run's rows without closing inline editors on unchanged rows. */
+export function updatePage(client: QueryClient, key: QueryKey, change: (page: RunPage) => RunPage) {
   const old = client.getQueryData<RunPage>(key);
-  if (!old) return;
+  if (!old) return undefined;
   const next = client.setQueryData<RunPage>(key, change(old));
   if (next) runs.set(next, runOf(old));
+  return next;
+}
+
+/** Changes to the result order can shift other pages, which load afresh when shown. */
+export function writePage(client: QueryClient, key: QueryKey, change: (page: RunPage) => RunPage) {
+  if (!updatePage(client, key, change)) return;
   const own = hashKey(key);
   client.removeQueries({
     queryKey: key.slice(0, 3),

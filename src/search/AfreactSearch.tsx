@@ -5,7 +5,8 @@ import { Unsupported } from "../afform/Unsupported";
 import { api4, errorMessage, get, isRecord, type ApiResult } from "../api/civi";
 import { useUrlPrefix } from "../url/UrlState";
 import { ColumnPicker, toggledColumns, useColumnToggles } from "./ColumnPicker";
-import { matchesDisplay, useInlineEdit } from "./inlineEdit";
+import { matchesDisplay, updatePage, useInlineEdit } from "./inlineEdit";
+import { MessageTagsSaved } from "./includes";
 import { ItemList, TreeView } from "./Items";
 import { useFreshRows } from "./freshRows";
 import { useKeptFocus } from "./keptFocus";
@@ -333,16 +334,23 @@ function ResultDisplay({
   });
   // A popup form of this display or of its form succeeded: reload as searchDisplayBaseTrait does,
   // under every filter set, as core runs again on the next filter change too.
-  const refresh = () => {
-    for (const kind of ["run", "count", "tally"])
-      void client.invalidateQueries({
-        queryKey: ["SearchDisplay", kind],
-        predicate: ({ queryKey }) => matchesDisplay(queryKey[2], params),
-      });
-  };
+  const refresh = () =>
+    Promise.all(
+      ["run", "count", "tally"].map((kind) =>
+        client.invalidateQueries({
+          queryKey: ["SearchDisplay", kind],
+          predicate: ({ queryKey }) => matchesDisplay(queryKey[2], params),
+        }),
+      ),
+    );
+  const [savedPage, setSavedPage] = useState<RunPage>();
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  useFormSuccess(root, refresh);
-  useAutoOpen(rows.data, refresh);
+  useFormSuccess(root, () => {
+    void refresh();
+  });
+  useAutoOpen(rows.data, () => {
+    void refresh();
+  });
   useEffect(() => {
     if (rows.data) onLabels?.(rows.data.labels);
   }, [rows.data, onLabels]);
@@ -425,7 +433,9 @@ function ResultDisplay({
   // deviation:form-display-named
   const label = loaded.data?.label ?? givenLabel;
   // A failed run shows no rows and no count, as searchDisplayBaseTrait does; kept rows stay meanwhile.
-  const result = (loading && !rows.isPlaceholderData) || rows.error ? undefined : rows.data;
+  const keepSaved = !!savedPage && savedPage === rows.data && !rows.isPlaceholderData;
+  const result =
+    (loading && !keepSaved && !rows.isPlaceholderData) || rows.error ? undefined : rows.data;
   const setPage = (next: number) => void setUrl({ page: next === 1 ? null : next });
   // deviation:next-page-prefetched
   const prefetch = (number: number) =>
@@ -478,6 +488,19 @@ function ResultDisplay({
     void setUrl({ sort: isDefault ? null : next });
   };
 
+  const tagsSaved = (id: number, tagIds: number[]) => {
+    void client.cancelQueries({ queryKey: rowsKey, exact: true });
+    const updated = updatePage(client, rowsKey, (current) => ({
+      ...current,
+      rows: current.rows.map((row) =>
+        row.data?.id === id ? { ...row, data: { ...row.data, tag_ids: tagIds } } : row,
+      ),
+    }));
+    setSavedPage(updated);
+    void refresh().finally(() => {
+      setSavedPage((saved) => (saved === updated ? undefined : saved));
+    });
+  };
   const table = type === "table";
   const pager = type === "tree" ? false : settings.pager;
   const unsupported = [...unsupportedFeatures(stored ?? settings, shown, type), ...tasks.notes];
@@ -486,7 +509,7 @@ function ResultDisplay({
   const view = {
     settings,
     label,
-    loading,
+    loading: loading && !keepSaved,
     result,
     error: rows.error,
     // deviation:placeholders-page-tall
@@ -538,24 +561,26 @@ function ResultDisplay({
       </p>
       {/* deviation:kept-rows-progress */}
       {loading && result && <div className="afreact-search-progress" aria-hidden="true" />}
-      {type === "tree" ? (
-        <TreeView {...view} reorder={reorder} />
-      ) : table ? (
-        <TableView
-          {...view}
-          filtersKey={filtersKey}
-          hidden={hidden}
-          activeSort={activeSort}
-          onSort={toggleSort}
-          tally={tallied.data ?? null}
-          selectAll={tasks.header}
-          select={tasks.rowSelect}
-          reorder={reorder}
-          headerTools={headerTools}
-        />
-      ) : (
-        <ItemList type={type} {...view} />
-      )}
+      <MessageTagsSaved value={tagsSaved}>
+        {type === "tree" ? (
+          <TreeView {...view} reorder={reorder} />
+        ) : table ? (
+          <TableView
+            {...view}
+            filtersKey={filtersKey}
+            hidden={hidden}
+            activeSort={activeSort}
+            onSort={toggleSort}
+            tally={tallied.data ?? null}
+            selectAll={tasks.header}
+            select={tasks.rowSelect}
+            reorder={reorder}
+            headerTools={headerTools}
+          />
+        ) : (
+          <ItemList type={type} {...view} />
+        )}
+      </MessageTagsSaved>
       {tasks.overlay}
       {pager && !!rowCount && (
         <Pager

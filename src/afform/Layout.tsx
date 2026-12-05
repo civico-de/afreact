@@ -69,6 +69,7 @@ function ParamSets() {
     </Suspense>
   );
 }
+import { CompiledElement } from "./CompiledElement";
 import { Recaptcha2, Turnstile } from "./Captcha";
 import { Menu } from "../search/Menu";
 import type { ElementNode, EntityItem, FieldDefn, FormData, LayoutNode, Scope } from "./types";
@@ -76,6 +77,7 @@ import { isElement, isFieldDefn } from "./types";
 import {
   ADMIN_MENU_NOTE,
   buttonOutsideFormNote,
+  compiledElement,
   conditionNote,
   elementAttributes,
   expressionNote,
@@ -201,6 +203,11 @@ const KIND_VIEWS: Record<NodeKind, (props: { node: ElementNode }) => ReactNode> 
   draft: DraftButton,
   reset: ResetButton,
   search: SearchNode,
+  compiled: ({ node }) => {
+    const hidden = useContext(HiddenContext);
+    const asset = compiledElement(node);
+    return asset && hidden === null ? <CompiledElement asset={asset} /> : null;
+  },
   unknown: ({ node }) => (
     <>
       <Unsupported what={unsupportedElement(node) ?? ""} />

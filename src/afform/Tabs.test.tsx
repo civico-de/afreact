@@ -87,6 +87,49 @@ describe("af-tabset", () => {
     delete window.CRM.cache;
   });
 
+  it.each(["user", "workflow"])(
+    "mounts and counts only the allowed %s tab when the URL selects a denied tab",
+    async (allowed) => {
+      const denied = allowed === "user" ? "workflow" : "user";
+      const condition = (name: string) =>
+        `:: checkLinkPerm('edit message templates') || checkLinkPerm('edit ${name} message templates')`;
+      const user = condition("user-driven");
+      const workflow = condition("system workflow");
+      const vars = window.CRM.vars;
+      window.CRM.vars = {
+        ...vars,
+        afreact: {
+          ...vars?.afreact,
+          tabPermissions: { [user]: allowed === "user", [workflow]: allowed === "workflow" },
+        },
+      };
+      try {
+        const layout: LayoutNode[] = [
+          {
+            "#tag": "af-tabset",
+            "url-arg": "selectedChild",
+            "#children": [
+              { ...searchTab("user", "User templates", "user"), "ng-if": user },
+              { ...searchTab("workflow", "Workflow templates", "workflow"), "ng-if": workflow },
+            ],
+          },
+        ];
+        const { calls } = renderTabs({ layout, hash: `#?selectedChild=${denied}` });
+        expect(
+          await screen.findByRole("tab", { name: new RegExp(`${allowed} templates`, "i") }),
+        ).toHaveAttribute("aria-selected", "true");
+        await screen.findByRole("cell", { name: `${allowed}_table row` });
+        expect(
+          screen.queryByRole("tab", { name: new RegExp(`${denied} templates`, "i") }),
+        ).toBeNull();
+        expect(calls.some(({ params }) => params.display === `${denied}_table`)).toBe(false);
+        expect(screen.queryByRole("note")).toBeNull();
+      } finally {
+        window.CRM.vars = vars;
+      }
+    },
+  );
+
   it("writes afTabset.html's markup with the ARIA tabs pattern", async () => {
     renderTabs({ layout: searchTabs() });
     const list = await screen.findByRole("tablist");

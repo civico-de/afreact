@@ -137,6 +137,7 @@ export type NodeKind =
   | "draft"
   | "reset"
   | "search"
+  | "compiled"
   | "unknown"
   | "searchFieldset"
   | "fieldset"
@@ -240,6 +241,7 @@ export function renderedKind(
   if (tag === "af-tabset") return "tabset";
   // A tab set renders its own tabs; anywhere else a tab has no set.
   if (tag === "af-tab") return "tab";
+  if (!HTML_TAGS.has(tag) && compiledElement(node)) return "compiled";
   if (unsupportedElement(node) !== null) return "unknown";
   if (node["crm-ui-tab-set"] !== undefined) return "tabset";
   // An empty af-fieldset wraps a search page's filters rather than an entity.
@@ -247,6 +249,16 @@ export function renderedKind(
   if (node["af-fieldset"]) return "fieldset";
   if (typeof node["af-join"] === "string") return "join";
   return "element";
+}
+
+/** Only a bare component invocation matches the server-verified implementation. */
+export function compiledElement(node: ElementNode) {
+  const entries = window.CRM.vars?.afreact?.compiledElements;
+  const tag = node["#tag"];
+  if (!entries || !Object.hasOwn(entries, tag)) return undefined;
+  if (Object.keys(node).some((key) => key !== "#tag" && key !== "#children")) return undefined;
+  if (node["#children"]?.length) return undefined;
+  return entries[tag];
 }
 
 /** afButton takes over a reset button by its class. */
@@ -280,6 +292,7 @@ export function unsupportedElement(node: ElementNode): string | null {
 /** The attributes an HTML element carries over, by React prop name; values may hold {{ }}. */
 export function elementAttributes(node: ElementNode): [string, unknown][] {
   return Object.entries(node).flatMap(([attr, value]): [string, unknown][] => {
+    if (attr === "href" && Object.hasOwn(node, "ng-href")) return [];
     const renamed = RENAMED[attr];
     if (renamed !== undefined) return [[renamed, value]];
     // A boolean attribute: present, even as open="", means open.
@@ -600,6 +613,7 @@ const KIND_PROBLEMS: Record<NodeKind, (node: ElementNode, scope: Scope) => strin
     ...childProblems(node, scope),
   ],
   search: searchProblems,
+  compiled: () => [],
   unknown: (node, scope) => [
     ...[unsupportedElement(node)].filter((note) => note !== null),
     ...childProblems(node, scope),
@@ -646,6 +660,9 @@ const KIND_PROBLEMS: Record<NodeKind, (node: ElementNode, scope: Scope) => strin
   // Only React's FormBuilder listing loads the settings the menu needs, and it is no takeover.
   adminListMenu: (node) => [
     isListMenuTab(node.tab) ? LIST_MENU_SETTINGS_NOTE : listMenuTabNote(node.tab),
+    ...Object.keys(node).filter((key) => !["#tag", "#children", "class", "tab"].includes(key)),
+    ...(node["#children"]?.length ? ["af-admin-list-menu children"] : []),
+    ...expressionProblems([node.class]).map((expression) => expressionNote([expression])),
   ],
   paramSets: (_node, scope) => (scope.filters ? [] : [PARAM_SETS_OUTSIDE_NOTE]),
   recaptcha: captchaProblems(CAPTCHA_NOTES.recaptcha),

@@ -155,6 +155,30 @@ it loads until a templated option is chosen:
 
 [load-metrics.md](load-metrics.md#checkout-templates) has the measured cost.
 
+## Precompiled fallback components
+
+Native Afform elements take precedence. An extension that owns an AngularJS component can supply a precompiled version for an otherwise unsupported, empty tag. This lets a native form host that component while CiviCRM continues to enforce permissions on its API calls.
+
+The provider sets `afreactFallback` in its Angular module definition to the relative path of a JSON manifest. The manifest names the source tag, the custom element registered by the output module, its entry file, the input scripts, template and required Angular modules. Run the compiler from the provider extension root to generate the entry and record the file and template hashes. Use `--check` to verify that the shipped artifacts match the sources.
+
+```sh
+node "$AFREACT_DIR/scripts/compile-component.mjs" js/afreact/berlin-feed.json
+node "$AFREACT_DIR/scripts/compile-component.mjs" js/afreact/berlin-feed.json --check
+```
+
+In automatic production mode, afreact checks the enabled module and effective template before taking over a form that needs the fallback. The first supported case is a display component surrounded by static markup or an empty native search fieldset, as in the Berlin Districts feed. Forms combining that component with editable fields or embedded search displays use the classic renderer. Extra attributes or child nodes on the component keep the form on its classic path. On a matching form the browser imports the compiled module when the component mounts. Import errors appear in the form. A failed operation stays with the renderer that started it.
+
+### Dialogs inside AngularJS pages
+
+In production mode, CiviMail’s **Save Message Template** and the export screen’s **Save Fields** dialog can render their bodies in React. The CiviCRM page still owns the model, validation, API calls and dialog result. Opening the dialog checks the installed scripts and the template in the current Angular injector. A site with a different template or controller opens its own dialog.
+
+The generated views ship with afreact. To update them, run the following commands from the afreact checkout with a CiviCRM core source tree at the version being tested. The check compares both generated files with those sources.
+
+```sh
+node scripts/compile-dialogs.mjs "$CIVICRM_CORE_DIR"
+node scripts/compile-dialogs.mjs "$CIVICRM_CORE_DIR" --check
+```
+
 ## Dashlets
 
 Core's dashboard (`CRM_Contact_Page_DashBoard`) is the Angular module
@@ -173,8 +197,9 @@ mouse only (an upstream bug in upstream-bugs.md).
 
 `Civi\Afreact\Dashlets` keeps all of that and swaps only the partial: an
 `angularModules` listener after core's wraps `partialsCallback`, the listed
-forms' partials become `<afreact-form name="…">`, and their modules leave
-`requires`, so their Angular code is not loaded on the dashboard.
+forms' partials become `<afreact-form name="…">`. Native forms’ modules leave
+`requires`. For forms using a compiled fallback, the dashboard keeps the classic
+dependency available for a changed component.
 `hook_civicrm_pageRun` adds the bundle when a listed form is placed as a
 dashlet. Data, permissions, columns, drag, add and remove, fullscreen, URL
 dashlets and the writes stay core's; unlisted Afform dashlets and other

@@ -35,11 +35,12 @@ final class Dashlets extends AutoSubscriber {
   }
 
   /**
+   * @param list<string>|null $listed
    * @return array<string, array{directive: string, module: string}>
    *   Listed forms placed as dashlets, by name.
    */
-  public static function forms(): array {
-    $listed = Takeover::forms();
+  public static function forms(?array $listed = NULL): array {
+    $listed ??= Takeover::forms();
     if ($listed === []) {
       return [];
     }
@@ -60,12 +61,17 @@ final class Dashlets extends AutoSubscriber {
 
   public static function onAngularModules(GenericHookEvent $e): void {
     $modules = &$e->angularModules;
-    $dashboard = is_array($modules) ? $modules[self::MODULE] ?? NULL : NULL;
-    $forms = self::forms();
-    if (!is_array($dashboard) || !isset($dashboard['partialsCallback']) || $forms === []) {
+    if (!is_array($modules)) {
       return;
     }
-    $requires = is_array($dashboard['requires'] ?? NULL) ? array_filter($dashboard['requires'], 'is_string') : [];
+    $dashboard = Record::array($modules, self::MODULE);
+    // Keep the classic dependencies for conditional fallbacks. Their effective partials
+    // are available after this hook, when core has finished discovering Angular modules.
+    $forms = self::forms(Takeover::isProduction() ? ProductionForms::nativeNames() : NULL);
+    if (!isset($dashboard['partialsCallback'])) {
+      return;
+    }
+    $requires = array_filter(Record::array($dashboard, 'requires'), 'is_string');
     $dashboard['requires'] = array_values(array_diff($requires, array_column($forms, 'module')));
     $dashboard[self::CORE_PARTIALS] = $dashboard['partialsCallback'];
     $dashboard['partialsCallback'] = [self::class, 'partials'];

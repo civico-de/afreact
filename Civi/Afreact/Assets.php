@@ -92,6 +92,7 @@ final class Assets {
       // What AfformMetadataInjector::preprocess() writes into afLocationInput's unit select.
       ->addVars('afreact', [
         'distanceUnit' => \CRM_Utils_Address::getDefaultDistanceUnit(),
+        'tabPermissions' => TabPermissions::forUser(),
         'coreVersion' => \CRM_Utils_System::version(),
         // The similar-contact check's settings, as afCore publishes them from 6.21 (CRM.af).
         'similarContacts' => class_exists(DuplicateContactCheck::class)
@@ -101,6 +102,7 @@ final class Assets {
       // CRM.checkPerm() for the batch display's link to all import batches, afform_admin's edit
       // menus and the debug mode.
       ->addPermissions(['administer queues', 'view debug output', ...self::EDIT_MENU_PERMISSIONS]);
+    CompiledElements::addAssets();
     ChartKit::addVars();
     Strings::add();
     // Once per builder: the support report asks both builders' plugins.

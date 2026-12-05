@@ -10,6 +10,27 @@ import { isElement } from "./types";
 /** A display's `total-count` that puts its row count into the badge of the tab around it. */
 export const TAB_COUNT = "$parent.count";
 
+/** Remove denied tabs before any child can initialise fields, count rows, or run a search. */
+export function permittedTabs(nodes: LayoutNode[]): LayoutNode[] {
+  const permissions = window.CRM.vars?.afreact?.tabPermissions ?? {};
+  return nodes.flatMap((node): LayoutNode[] => {
+    if (!isElement(node)) return [node];
+    const condition = node["ng-if"];
+    if (
+      node["#tag"] === "af-tab" &&
+      typeof condition === "string" &&
+      condition.includes("checkLinkPerm")
+    ) {
+      if (!Object.hasOwn(permissions, condition))
+        throw new Error(ts("Unsupported tab permission condition."));
+      if (!permissions[condition]) return [];
+      node = { ...node };
+      delete node["ng-if"];
+    }
+    return [node["#children"] ? { ...node, "#children": permittedTabs(node["#children"]) } : node];
+  });
+}
+
 export const TABSET_ATTRIBUTES = new Set([
   "#tag",
   "#children",
@@ -111,7 +132,13 @@ function interpolated(value: unknown, context: ExpressionContext, problems: stri
 }
 
 function afTab(node: ElementNode, index: number, context: ExpressionContext): Tab {
-  const problems = unknownAttributes(node, TAB_ATTRIBUTES);
+  const known =
+    typeof node["ng-if"] === "string" &&
+    Object.hasOwn(window.CRM.vars?.afreact?.tabPermissions ?? {}, node["ng-if"]);
+  const problems = unknownAttributes(
+    node,
+    known ? new Set([...TAB_ATTRIBUTES, "ng-if"]) : TAB_ATTRIBUTES,
+  );
   return {
     // deviation:tab-names-per-tabset
     // afTab numbers unnamed tabs with one counter for the whole page; this counts per tab set.

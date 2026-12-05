@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { api4, errorMessage } from "../../api/civi";
 import { crmAlert } from "../../html";
@@ -27,9 +27,8 @@ interface EntityTagsProps {
 
 const tagsKey = (entityTable: string) => ["crmEntityTags", entityTable];
 
-/** One Tag.get per entity table for the page, as crmEntityTagsCache. */
-export function useTags(entityTable: string) {
-  return useQuery({
+function tagsQuery(entityTable: string) {
+  return queryOptions({
     queryKey: tagsKey(entityTable),
     queryFn: () =>
       api4<TagRecord>("Tag", "get", {
@@ -38,6 +37,11 @@ export function useTags(entityTable: string) {
       }),
     staleTime: Infinity,
   });
+}
+
+/** One Tag.get per entity table for the page, as crmEntityTagsCache. */
+export function useTags(entityTable: string) {
+  return useQuery(tagsQuery(entityTable));
 }
 
 function randomColor(): string {
@@ -82,6 +86,18 @@ export function EntityTags({
   const term = search.trim().toLowerCase();
   const offered = all.filter((tag) => tag.is_selectable && tag.label.toLowerCase().includes(term));
 
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  async function save(change: () => Promise<void>) {
+    if (pending.current) return;
+    pending.current = true;
+    setSaving(true);
+    await change().finally(() => {
+      pending.current = false;
+      setSaving(false);
+    });
+  }
+
   async function toggle(tag: TagRecord) {
     const has = tagIds.includes(tag.id);
     const next = has ? tagIds.filter((t) => t !== tag.id) : [...tagIds, tag.id];
@@ -114,11 +130,20 @@ export function EntityTags({
   async function create() {
     const label = search.trim();
     try {
+      const query = tagsQuery(entityTable);
+      const known = await client.ensureQueryData(query);
       const [tag] = await api4<TagRecord>("Tag", "create", {
         values: { label, color, is_selectable: true, used_for: [entityTable] },
       });
-      if (!tag) return;
-      client.setQueryData<TagRecord[]>(tagsKey(entityTable), (old) => [...(old ?? []), tag]);
+      if (!tag) {
+        crmAlert(ts("The new tag was not returned."), ts("Error"), "error");
+        return;
+      }
+      await client.cancelQueries({ queryKey: query.queryKey, exact: true });
+      client.setQueryData<TagRecord[]>(query.queryKey, (old = known) => [
+        ...old.filter((current) => current.id !== tag.id),
+        tag,
+      ]);
       setSearch("");
       setColor(randomColor());
       await toggle(tag);
@@ -182,14 +207,20 @@ export function EntityTags({
               <button
                 type="button"
                 className="btn btn-xs btn-secondary"
-                onClick={() => void create()}
+                disabled={saving}
+                onClick={() => void save(create)}
               >
                 {ts("Create Tag")}: {search.trim()}
               </button>
             </div>
           )}
           {tags.error ? (
-            <p className="crm-error">{errorMessage(tags.error)}</p>
+            <div className="crm-error" role="alert">
+              {errorMessage(tags.error)}{" "}
+              <button type="button" className="btn btn-link" onClick={() => void tags.refetch()}>
+                {ts("Retry")}
+              </button>
+            </div>
           ) : (
             <ul className="list-unstyled">
               {offered.map((tag) => (
@@ -198,7 +229,8 @@ export function EntityTags({
                     <input
                       type="checkbox"
                       checked={tagIds.includes(tag.id)}
-                      onChange={() => void toggle(tag)}
+                      disabled={saving}
+                      onChange={() => void save(() => toggle(tag))}
                     />{" "}
                     <span
                       className="crm-entity-tags-tag-color"

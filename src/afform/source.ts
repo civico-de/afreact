@@ -26,8 +26,16 @@ export function resolveSource(name: string, source: LayoutSource): Exclude<Layou
   return "api";
 }
 
+export interface CompiledElementAsset {
+  element: string;
+  moduleUrl: string;
+}
+
 export interface AfreactVars {
+  /** Verified component modules for otherwise unsupported, empty elements. */
+  compiledElements?: Record<string, CompiledElementAsset>;
   layouts?: Record<string, FormDefinition>;
+  tabPermissions?: Record<string, boolean>;
   bundle?: BundleVars;
   /** The site's default for Location fields (Civi\Afreact\Assets::load). */
   distanceUnit?: string;

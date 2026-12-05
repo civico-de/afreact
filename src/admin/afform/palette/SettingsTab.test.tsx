@@ -285,6 +285,58 @@ describe("SettingsTab", () => {
 });
 
 describe("SettingsTab tags", () => {
+  it("waits for the initial shared tag list before creating a tag", async () => {
+    let finish!: (
+      value: { id: number; name: string; label: string; is_selectable: boolean }[],
+    ) => void;
+    const pending = new Promise<Parameters<typeof finish>[0]>((done) => {
+      finish = done;
+    });
+    const tags = (id: number, name: string) => ({ id, name, label: name, is_selectable: true });
+    const calls = mockApi({
+      "Navigation.get": () => [],
+      "Tag.get": () => pending,
+      "Tag.create": () => [tags(2, "Fresh")],
+    });
+    renderWithQuery(<Harness initial={{ type: "form", title: "Probe", layout: [] }} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Tags" }));
+    await user.type(screen.getByRole("searchbox", { name: "Add tag..." }), "Fresh");
+    await user.click(screen.getByRole("button", { name: "Create Tag: Fresh" }));
+    expect(calls.filter(({ call }) => call === "Tag.create")).toHaveLength(0);
+    await act(async () => {
+      finish([tags(1, "Old")]);
+      await pending;
+    });
+    expect(await screen.findByRole("checkbox", { name: "Fresh" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Old" })).not.toBeChecked();
+    expect(calls.filter(({ call }) => call === "Tag.get")).toHaveLength(1);
+    expect(latest?.tags).toEqual(["Fresh"]);
+  });
+
+  it("keeps a failed tag lookup recoverable and does not create before the list loads", async () => {
+    let reject!: (reason: Error) => void;
+    const initial = new Promise<never[]>((_resolve, fail) => {
+      reject = fail;
+    });
+    let requests = 0;
+    const calls = mockApi({
+      "Navigation.get": () => [],
+      "Tag.get": () =>
+        ++requests === 1 ? initial : [{ id: 1, name: "Old", label: "Old", is_selectable: true }],
+    });
+    renderWithQuery(<Harness initial={{ type: "form", title: "Probe", layout: [] }} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Tags" }));
+    await user.type(screen.getByRole("searchbox", { name: "Add tag..." }), "Fresh");
+    await user.click(screen.getByRole("button", { name: "Create Tag: Fresh" }));
+    reject(new Error("Lookup unavailable"));
+    await user.click(await screen.findByRole("button", { name: "Retry" }));
+    await user.clear(screen.getByRole("searchbox", { name: "Add tag..." }));
+    expect(await screen.findByRole("checkbox", { name: "Old" })).not.toBeChecked();
+    expect(calls.some(({ call }) => call === "Tag.create")).toBe(false);
+  });
+
   it("adds a tag created here and keeps a stored name that has no tag record", async () => {
     mockApi({
       "Navigation.get": () => [],

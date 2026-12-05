@@ -14,6 +14,11 @@ final class Record {
     return is_string($value) ? $value : NULL;
   }
 
+  /** A string field with the supplied default for absent or malformed values. */
+  public static function text(mixed $record, string $key, string $default = ''): string {
+    return self::string($record, $key) ?? $default;
+  }
+
   /**
    * @return array<mixed>
    */

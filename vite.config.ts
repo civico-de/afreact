@@ -12,7 +12,12 @@ const KIT = [
   "react-query",
   "kit",
 ];
-const ENTRIES = ["afreact.js", "afreact-admin.js", ...KIT.map((name) => `kit/${name}.js`)];
+const ENTRIES = [
+  "afreact.js",
+  "afreact-admin.js",
+  "afreact-dialogs.js",
+  ...KIT.map((name) => `kit/${name}.js`),
+];
 
 /** Validates entry references and the static import graph of the emitted chunks. */
 const chunkImports: Plugin = {
@@ -168,6 +173,7 @@ export default defineConfig({
       input: {
         afreact: "src/main.tsx",
         "afreact-admin": "src/admin/main.tsx",
+        "afreact-dialogs": "src/dialogs/main.ts",
         ...Object.fromEntries(KIT.map((name) => [`kit/${name}`, `src/kit/${name}.ts`])),
       },
       // The kit's entries keep their exports; afreact's own export nothing.
@@ -225,10 +231,16 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/compiler/*.test.mjs"],
     setupFiles: ["src/test/setup.ts"],
     coverage: {
-      include: ["src/**"],
+      include: [
+        "src/**",
+        "js/angular-dialogs.js",
+        "scripts/compile-component.mjs",
+        "scripts/compile-dialogs.mjs",
+        "scripts/compiler/template.mjs",
+      ],
       exclude: ["src/**/*.test.*", "src/test/**", "src/api/entities.gen.ts"],
     },
   },

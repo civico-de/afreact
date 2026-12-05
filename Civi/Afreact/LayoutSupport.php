@@ -9,30 +9,6 @@ namespace Civi\Afreact;
  */
 final class LayoutSupport {
 
-  /**
-   * AngularJS attributes that require the Angular runtime.
-   */
-  private const ANGULAR_ATTRIBUTES = [
-    'ng-model' => TRUE,
-    'ng-repeat' => TRUE,
-    'ng-show' => TRUE,
-    'ng-hide' => TRUE,
-    'ng-switch' => TRUE,
-    'ng-include' => TRUE,
-    'ng-controller' => TRUE,
-    'ng-init' => TRUE,
-    'ng-change' => TRUE,
-    'ng-submit' => TRUE,
-    'ng-options' => TRUE,
-    'ng-form' => TRUE,
-    'ng-href' => TRUE,
-    'ng-src' => TRUE,
-    'ng-style' => TRUE,
-    'ng-class' => TRUE,
-    'crm-monaco' => TRUE,
-    'crm-ui-editable' => TRUE,
-  ];
-
   /** @var array<string, int>|null */
   private static ?array $tags = NULL;
 
@@ -86,7 +62,13 @@ final class LayoutSupport {
    * @param array<mixed> $node
    */
   private static function displaySupported(string $tag, array $node): bool {
-    return !isset(DisplaySupport::TAGS[$tag]) || !DisplaySupport::hasIncludeColumn(Record::array($node, 'settings'));
+    return (
+      !isset(DisplaySupport::TAGS[$tag])
+      || !DisplaySupport::hasUnsupportedInclude(
+        Record::array($node, 'settings'),
+        substr($tag, strlen('crm-search-display-')),
+      )
+    );
   }
 
   /**
@@ -94,10 +76,7 @@ final class LayoutSupport {
    */
   private static function attributesSupported(string $tag, array $node): bool {
     foreach ($node as $attribute => $value) {
-      $blocked = $attribute === 'ng-if'
-        ? $tag === 'af-tab' || $value !== MarkupSupport::SUBMIT_BUTTON_IF
-        : isset(self::ANGULAR_ATTRIBUTES[$attribute]);
-      if ($blocked) {
+      if (!LayoutAttributes::supported($tag, $attribute, $value)) {
         return FALSE;
       }
     }
