@@ -1,3 +1,4 @@
+import htmlTags from "../../Civi/Afreact/html-tags.txt?raw";
 import { isListMenuTab, LIST_MENU_SETTINGS_NOTE, listMenuTabNote } from "./AdminListMenu";
 import { adminMenuLinks, isAdminMenu } from "./adminMenu";
 import { chartKitMissing } from "../search/ElementDisplay";
@@ -30,63 +31,7 @@ import { isElement, isFieldDefn } from "./types";
  */
 
 /** Plain HTML the layout may contain; anything else with a dash is an unknown directive. */
-const HTML_TAGS = new Set([
-  "div",
-  "span",
-  "p",
-  "fieldset",
-  "details",
-  "summary",
-  "section",
-  "article",
-  "header",
-  "footer",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "strong",
-  "em",
-  "b",
-  "i",
-  "u",
-  "small",
-  "br",
-  "hr",
-  "ul",
-  "ol",
-  "li",
-  "a",
-  "label",
-  "table",
-  "thead",
-  "tbody",
-  "tr",
-  "th",
-  "td",
-  // FormBuilder's text element (legend) and what CKEditor 4's default toolbar, formats and styles write.
-  "legend",
-  "pre",
-  "code",
-  "blockquote",
-  "address",
-  "caption",
-  "s",
-  "sub",
-  "sup",
-  "big",
-  "tt",
-  "kbd",
-  "samp",
-  "var",
-  "del",
-  "ins",
-  "cite",
-  "q",
-  "img",
-]);
+const HTML_TAGS = new Set(htmlTags.trim().split(/\s+/));
 /** Directive attributes the renderer interprets itself; attributes it neither reads nor carries are reported. */
 const HANDLED = new Set([
   "af-if",

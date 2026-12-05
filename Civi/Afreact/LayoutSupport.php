@@ -33,6 +33,30 @@ final class LayoutSupport {
     'crm-ui-editable' => TRUE,
   ];
 
+  /** @var array<string, int>|null */
+  private static ?array $tags = NULL;
+
+  /** Plain HTML shared with the React renderer and the custom elements it handles. */
+  public static function supportsTag(string $tag): bool {
+    self::$tags ??= array_flip([
+      ...(
+        file(__DIR__ . '/html-tags.txt', FILE_IGNORE_NEW_LINES)
+        ?: throw new \RuntimeException('Missing supported HTML tags.')
+      ),
+      ...array_keys(DisplaySupport::TAGS),
+      'button',
+      'af-entity',
+      'af-field',
+      'af-form',
+      'af-tab',
+      'af-tabset',
+      'af-search-param-sets',
+      'crm-recaptcha2',
+      'crm-turnstile',
+    ]);
+    return isset(self::$tags[$tag]);
+  }
+
   /**
    * @param array<mixed> $nodes
    */
@@ -51,7 +75,7 @@ final class LayoutSupport {
   private static function nodeSupported(array $node): bool {
     $tag = Record::string($node, '#tag') ?? '';
     return (
-      $tag !== 'af-admin-list-menu'
+      ($tag === '' || self::supportsTag($tag) || str_starts_with($tag, 'afblock-'))
       && self::displaySupported($tag, $node)
       && self::attributesSupported($tag, $node)
       && self::supported(Record::array($node, '#children'))
@@ -62,10 +86,7 @@ final class LayoutSupport {
    * @param array<mixed> $node
    */
   private static function displaySupported(string $tag, array $node): bool {
-    if (!str_starts_with($tag, 'crm-search-display-')) {
-      return TRUE;
-    }
-    return isset(DisplaySupport::TAGS[$tag]) && !DisplaySupport::hasIncludeColumn(Record::array($node, 'settings'));
+    return !isset(DisplaySupport::TAGS[$tag]) || !DisplaySupport::hasIncludeColumn(Record::array($node, 'settings'));
   }
 
   /**

@@ -31,19 +31,24 @@ final class ProductionForms {
       try {
         $includeDisplays = self::displaysWithIncludeColumns();
         $records = Afform::get(checkPermissions: FALSE)
-          ->addWhere('type', '!=', 'block')
-          ->addSelect('name', 'layout')
+          ->addSelect('name', 'type', 'directive_name', 'layout')
           ->setLayoutFormat('html')
           ->execute();
-        $supported = [];
+        $forms = [];
+        $blocks = [];
         foreach ($records as $form) {
-          $name = Afforms::field($form, 'name');
           $html = Record::string($form, 'layout');
-          if ($html !== NULL && MarkupSupport::html($html, $includeDisplays)) {
-            $supported[] = $name;
+          if ($html === NULL) {
+            continue;
           }
+          if (Record::string($form, 'type') === 'block') {
+            $blocks[Afforms::field($form, 'directive_name')] = $html;
+            continue;
+          }
+          $forms[Afforms::field($form, 'name')] = $html;
         }
-        return $supported;
+        $markup = new MarkupSupport($includeDisplays, $blocks);
+        return array_keys(array_filter($forms, $markup->html(...)));
       }
       finally {
         self::$resolving = FALSE;

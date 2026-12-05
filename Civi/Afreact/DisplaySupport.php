@@ -39,26 +39,13 @@ final class DisplaySupport {
   /**
    * @param array<string, true> $includeDisplays
    */
-  public static function html(string $html, array $includeDisplays): bool {
-    if (preg_match_all('/<(crm-search-display-[a-z0-9-]+)\b([^>]*)>/i', $html, $matches, PREG_SET_ORDER) === FALSE) {
+  public static function needsAngular(\DOMElement $element, array $includeDisplays): bool {
+    if (!isset(self::TAGS[$element->tagName])) {
       return FALSE;
     }
-    foreach ($matches as $match) {
-      $key = self::displayKey($match[2]);
-      if (!isset(self::TAGS[strtolower($match[1])]) || $key !== NULL && isset($includeDisplays[$key])) {
-        return FALSE;
-      }
-    }
-    return TRUE;
-  }
-
-  /**
-   * `"<search>.<display>"` of a display tag's attributes, or NULL when it names no display.
-   */
-  private static function displayKey(string $attributes): ?string {
-    preg_match('/\bsearch-name\s*=\s*["\']([^"\']+)["\']/i', $attributes, $search);
-    preg_match('/\bdisplay-name\s*=\s*["\']([^"\']+)["\']/i', $attributes, $display);
-    return isset($search[1], $display[1]) ? "{$search[1]}.{$display[1]}" : NULL;
+    $search = $element->getAttribute('search-name');
+    $display = $element->getAttribute('display-name');
+    return $search !== '' && $display !== '' && isset($includeDisplays["{$search}.{$display}"]);
   }
 
 }

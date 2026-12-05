@@ -194,7 +194,32 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
     );
   }
 
+  public function testCustomElementsNeedARenderer(): void {
+    $markup = new MarkupSupport(['S.D' => TRUE, 'Bücher.Liste' => TRUE], [
+      'afblock-contact-email' => '<af-field name="email"></af-field>',
+      'afblock-feed' => '<example-feed></example-feed>',
+      'afblock-cycle' => '<afblock-cycle></afblock-cycle>',
+    ]);
+    $this->assertFalse($markup->html('<mydirective></mydirective>'));
+    $this->assertFalse($markup->html('<afblock-feed></afblock-feed>'));
+    $this->assertFalse($markup->html('<afblock-cycle></afblock-cycle>'));
+    $this->assertFalse($markup->html('<afblock-missing></afblock-missing>'));
+    $this->assertFalse($markup->html('<crm-search-display-table search-name="Bücher" display-name="Liste"/>'));
+    $this->assertFalse($markup->html(
+      '<div af-fieldset=""><example-activity-feed></example-activity-feed></div>',
+    ));
+    $this->assertFalse(LayoutSupport::supported([[
+      '#tag' => 'div',
+      '#children' => [['#tag' => 'example-activity-feed']],
+    ]]));
+    $this->assertTrue($markup->html(
+      '<!-- <example-widget> --><div title="<example-widget>"><af-field name="city"></af-field>'
+      . '<afblock-contact-email></afblock-contact-email><crm-search-display-table></crm-search-display-table></div>',
+    ));
+  }
+
   public function testLayoutSupportedSkipsAngularOnlyNodes(): void {
+    $markup = new MarkupSupport(['S.D' => TRUE, '' => TRUE]);
     $this->assertTrue(LayoutSupport::supported([
       ['#tag' => 'div', '#children' => [['#tag' => 'af-field', 'name' => 'first_name']]],
       ['#tag' => 'button', 'ng-if' => 'afform.showSubmitButton'],
@@ -214,22 +239,21 @@ class TakeoverHeadlessTest extends TestCase implements HeadlessInterface {
         'settings' => ['columns' => [['type' => 'include', 'path' => '~/crmMsgadm/tagsColumn.html']]],
       ],
     ]));
-    $this->assertTrue(MarkupSupport::html(
+    $this->assertTrue($markup->html(
       '<af-form><af-field name="first_name" /><button ng-if="afform.showSubmitButton">Submit</button></af-form>',
     ));
-    $this->assertFalse(MarkupSupport::html('<div crm-monaco="{}" ng-model="options.record"></div>'));
-    $this->assertFalse(MarkupSupport::html('<af-tab ng-if="x"></af-tab>'));
-    $this->assertFalse(MarkupSupport::html(
+    $this->assertFalse($markup->html('<div crm-monaco="{}" ng-model="options.record"></div>'));
+    $this->assertFalse($markup->html('<af-tab ng-if="x"></af-tab>'));
+    $this->assertFalse($markup->html(
       '<crm-search-display-table search-name="S" display-name="D"></crm-search-display-table>',
-      ['S.D' => TRUE],
     ));
     // A display tag without names matches no listed display.
-    $this->assertTrue(MarkupSupport::html('<crm-search-display-table></crm-search-display-table>', ['' => TRUE]));
+    $this->assertTrue($markup->html('<crm-search-display-table></crm-search-display-table>'));
     // A match that exhausts the backtrack limit keeps the form on Angular.
     // @mago-expect lint:no-ini-set -- a low limit is the only way to make a match fail
     $limit = ini_set('pcre.backtrack_limit', '100');
     try {
-      $this->assertFalse(MarkupSupport::html('<af-tab ' . str_repeat('a', 10_000) . ' ng-model'));
+      $this->assertFalse($markup->html('<af-tab ' . str_repeat('a', 10_000) . ' ng-model'));
     }
     finally {
       // @mago-expect lint:no-ini-set -- restores the limit set above
