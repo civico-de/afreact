@@ -26,7 +26,7 @@ final class FormMarkup {
     );
     $html = is_array($partials) ? $partials["~/{$module}/{$module}.aff.html"] ?? NULL : NULL;
     if (!is_string($html)) {
-      throw new \CRM_Core_Exception("No layout for Afform module {$module}.");
+      throw new UnavailableLayoutException("No layout for Afform module {$module}.");
     }
     return $html;
   }

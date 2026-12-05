@@ -112,12 +112,59 @@ class CompiledElementsHeadlessTest extends TestCase implements HeadlessInterface
     ]]));
   }
 
+  /** @param callable(string): mixed $saveLayout */
+  private function checkMixedSearch(string $name, callable $saveLayout): void {
+    $table = '<crm-search-display-table search-name="Afreact_Demo_Contact_Types" display-name="Afreact_Demo_Contact_Types_Table"></crm-search-display-table>';
+    $mixed =
+      '<div af-fieldset=""><div><af-field name="label"></af-field></div>'
+      . $table
+      . '<example-widget></example-widget></div>';
+    $saveLayout($mixed);
+    $this->assertContains(
+      $name,
+      Takeover::forms(),
+      'A verified component shares a native SearchKit filter and table.',
+    );
+    foreach (['~/af/fields/Text.html', '~/crmSearchDisplayTable/crmSearchDisplayTableBody.html'] as $partial) {
+      $modify = static function (GenericHookEvent $event) use ($partial): void {
+        $event->angular->add(ChangeSet::create('site-search-template')->alterHtml(
+          $partial,
+          static fn (\phpQueryObject $doc) => $doc->append('<p>Site-specific content</p>'),
+        ));
+      };
+      \Civi::dispatcher()->addListener('hook_civicrm_alterAngular', $modify);
+      try {
+        Dashlets::clearAngular();
+        $this->assertNotContains($name, Takeover::forms(), 'A changed native partial requires the classic renderer.');
+      }
+      finally {
+        \Civi::dispatcher()->removeListener('hook_civicrm_alterAngular', $modify);
+        Dashlets::clearAngular();
+      }
+    }
+    $saveLayout(str_replace('name="label"', 'name="label" ng-change="changed()"', $mixed));
+    $this->assertNotContains(
+      $name,
+      Takeover::forms(),
+      'An unsupported binding on a native sibling requires Angular.',
+    );
+    $saveLayout('<div><example-widget></example-widget><div ng-click="edit()"></div></div>');
+    $this->assertNotContains(
+      $name,
+      Takeover::forms(),
+      'A FormBuilder save invalidates the previously verified host.',
+    );
+  }
+
   public function testCachedRouteAndDashboardPickClassicWhenTheEffectiveSourceChanges(): void {
     $name = 'afformAfreactCompiledHost';
     $path = 'civicrm/afreact/compiled-host';
     $partial = '~/crmDashboard/directives/afform-afreact-compiled-host.html';
     $register = static function (GenericHookEvent $event): void {
       $event->angularModules['afreactTestWidget'] = self::module();
+    };
+    $dropLayout = static function (GenericHookEvent $event) use ($name): void {
+      unset($event->angularModules[$name]['partialsCallback'], $event->angularModules[$name]['partials']);
     };
     $modify = static function (GenericHookEvent $event): void {
       $event->angular->add(ChangeSet::create('site-widget')->alterHtml(
@@ -165,15 +212,16 @@ class CompiledElementsHeadlessTest extends TestCase implements HeadlessInterface
         ->setLayoutFormat('html')
         ->setRecords([['name' => $name, 'layout' => $html]])
         ->execute();
-      $saveLayout('<div><example-widget></example-widget><div ng-click="edit()"></div></div>');
-      $this->assertNotContains(
-        $name,
-        Takeover::forms(),
-        'A FormBuilder save invalidates the previously verified host.',
-      );
+      $this->checkMixedSearch($name, $saveLayout);
       $saveLayout('<div af-fieldset=""><example-widget></example-widget></div>');
       $this->assertContains($name, Takeover::forms());
       Takeover::rebuildMenu();
+
+      $dispatcher->addListener('hook_civicrm_angularModules', $dropLayout, -3000);
+      Dashlets::clearAngular();
+      $this->assertNotContains($name, Takeover::forms());
+      $this->assertContains('afformAfreactDemoRules', Takeover::forms());
+      $dispatcher->removeListener('hook_civicrm_angularModules', $dropLayout);
 
       $dispatcher->addListener('hook_civicrm_alterAngular', $modify);
       Dashlets::clearAngular();
@@ -190,6 +238,7 @@ class CompiledElementsHeadlessTest extends TestCase implements HeadlessInterface
       );
     }
     finally {
+      $dispatcher->removeListener('hook_civicrm_angularModules', $dropLayout);
       $dispatcher->removeListener('hook_civicrm_angularModules', $register);
       $dispatcher->removeListener('hook_civicrm_alterAngular', $modify);
       Afform::revert(checkPermissions: FALSE)->addWhere('name', '=', $name)->execute();

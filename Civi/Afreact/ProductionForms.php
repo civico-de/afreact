@@ -54,7 +54,14 @@ final class ProductionForms {
     $compiler = new LayoutCompiler(Afforms::angular(), $blocks, []);
     $support = new CompiledLayout($compiled);
     foreach ($candidates as $name => $module) {
-      if (!$support->supported($compiler->compile($module))) {
+      try {
+        $layout = $compiler->compile($module);
+      }
+      catch (UnavailableLayoutException $e) {
+        \Civi::log()->debug('afreact skipped {form}: {reason}', ['form' => $name, 'reason' => $e->getMessage()]);
+        continue;
+      }
+      if (!$support->supported($layout)) {
         continue;
       }
       $native[] = $name;

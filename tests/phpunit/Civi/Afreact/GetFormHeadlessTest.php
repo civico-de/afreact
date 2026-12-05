@@ -146,6 +146,28 @@ class GetFormHeadlessTest extends TestCase implements HeadlessInterface, Transac
     $this->assertSame(['Learn more...' => 'Read on'], $this->form('afsearchManageACLs')['strings']);
   }
 
+  public function testMissingBlockKeepsItsNameAndDoesNotUseInlineChildrenAsABlock(): void {
+    Afform::create(checkPermissions: FALSE)
+      ->setValues([
+        'name' => 'afformAfreactTestHost',
+        'type' => 'form',
+        'title' => 'Host',
+        'layout' => '<div><afblock-afreact-absent><b>Inline</b></afblock-afreact-absent></div>',
+      ])
+      ->execute();
+    $layout = $this->form('afformAfreactTestHost')['layout'];
+    $this->assertSame([['#tag' => 'afblock-afreact-absent']], $this->findTag($layout, 'afblock-afreact-absent'));
+    $missing = [['#tag' => 'div', '#children' => [['#tag' => 'afblock-afreact-absent']]]];
+    $empty = [['#tag' => 'afblock-afreact-empty', '#children' => []]];
+    $this->assertFalse(LayoutSupport::supported($missing));
+    $this->assertTrue(LayoutSupport::supported($empty));
+    $this->assertFalse((new CompiledLayout([]))->supported($missing));
+    $this->assertTrue((new CompiledLayout([]))->supported($empty));
+    $markup = new MarkupSupport(blocks: ['afblock-afreact-empty' => '']);
+    $this->assertFalse($markup->html('<afblock-afreact-absent><b>Inline</b></afblock-afreact-absent>'));
+    $this->assertTrue($markup->html('<afblock-afreact-empty></afblock-afreact-empty>'));
+  }
+
   public function testStringsIncludeTheTextsOfEmbeddedBlocks(): void {
     Afform::create(checkPermissions: FALSE)
       ->setValues([

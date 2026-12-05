@@ -12,6 +12,21 @@ export function findElements(nodes: LayoutNode[], tag: string): ElementNode[] {
     ]);
 }
 
+/** Registered blocks carry their compiled children, including an empty layout. */
+export function missingBlocks(nodes: LayoutNode[]): string[] {
+  return nodes
+    .filter(isElement)
+    .flatMap((node) =>
+      node["#tag"].startsWith("afblock-") && !Array.isArray(node["#children"])
+        ? [node["#tag"]]
+        : missingBlocks(node["#children"] ?? []),
+    );
+}
+
+export function missingBlockMessage(names: string[]): string {
+  return ts("Missing Afform block: %1", { 1: [...new Set(names)].join(", ") });
+}
+
 /** What the client uses of an af-entity: type, preset values, allowed actions, duplicate rule. */
 export interface EntityDeclaration {
   type: string;

@@ -18,6 +18,15 @@ The stored layout is not what runs. Each form becomes an Angular module, and
 `hook_civicrm_alterAngular` lets extensions change its markup with
 selector-based change sets before the page receives it.
 
+An `afblock-…` element refers to a registered FormBuilder block. Production mode
+leaves a form on its classic renderer if a block is missing from its effective
+layout. A React preview names the missing block before opening the form for
+editing. A registered block with an empty layout is valid.
+
+The Site Token form shipped with CiviCRM 6.20.4 references
+`afblock-name-sitetoken`. On installations where that block is absent, its
+normal route uses the classic renderer.
+
 ## Vocabulary
 
 Elements:

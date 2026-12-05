@@ -1,3 +1,4 @@
+import { missingBlocks, missingBlockMessage } from "./model";
 import htmlTags from "../../Civi/Afreact/html-tags.txt?raw";
 import { isListMenuTab, LIST_MENU_SETTINGS_NOTE, listMenuTabNote } from "./AdminListMenu";
 import { adminMenuLinks, isAdminMenu } from "./adminMenu";
@@ -685,6 +686,8 @@ function layoutProblemsIn(nodes: LayoutNode[], scope: Scope): string[] {
  * `options` stand for a placement's arguments.
  */
 export function layoutProblems(layout: LayoutNode[], options?: Record<string, unknown>): string[] {
+  const missing = missingBlocks(layout);
+  if (missing.length) return [missingBlockMessage(missing)];
   return layoutProblemsIn(layout, {
     entity: false,
     rows: {},

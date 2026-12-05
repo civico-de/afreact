@@ -859,6 +859,45 @@ describe("AfreactForm", () => {
     url.mockRestore();
   });
 
+  it("names a missing block before opening an editable form", async () => {
+    const name = "afformProbe";
+    const layout: LayoutNode[] = [
+      {
+        "#tag": "af-form",
+        "#children": [
+          {
+            "#tag": "afblock-registered",
+            "#children": [{ "#tag": "afblock-unavailable" }],
+          },
+          {
+            "#tag": "button",
+            "ng-click": "afform.submit()",
+            "#children": [{ "#text": "Save" }],
+          },
+        ],
+      },
+    ];
+    const calls = mockApi({
+      "Afreact.getForm": () => [
+        {
+          name,
+          type: "form",
+          title: "Probe",
+          layout,
+          strings: [],
+          meta: {},
+          autosave_draft: true,
+        },
+      ],
+    });
+    renderWithQuery(<AfreactForm name={name} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Missing Afform block: afblock-unavailable",
+    );
+    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(calls.map(({ call }) => call)).toEqual(["Afreact.getForm"]);
+  });
+
   it("renders a layout the page embedded without calling getForm", async () => {
     const layout: LayoutNode[] = [{ "#tag": "p", "#children": [{ "#text": "a&nbsp;b" }] }];
     const form = {

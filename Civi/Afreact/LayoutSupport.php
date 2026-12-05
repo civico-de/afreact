@@ -33,6 +33,11 @@ final class LayoutSupport {
     return isset(self::$tags[$tag]);
   }
 
+  /** @param array<mixed> $node */
+  public static function expandedBlock(string $tag, array $node): bool {
+    return str_starts_with($tag, 'afblock-') && is_array($node['#children'] ?? NULL);
+  }
+
   /**
    * @param array<mixed> $nodes
    */
@@ -51,7 +56,7 @@ final class LayoutSupport {
   private static function nodeSupported(array $node): bool {
     $tag = Record::string($node, '#tag') ?? '';
     return (
-      ($tag === '' || self::supportsTag($tag) || str_starts_with($tag, 'afblock-'))
+      ($tag === '' || self::supportsTag($tag) || self::expandedBlock($tag, $node))
       && self::displaySupported($tag, $node)
       && self::attributesSupported($tag, $node)
       && self::supported(Record::array($node, '#children'))

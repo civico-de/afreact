@@ -4,8 +4,10 @@ declare(strict_types = 1);
 
 namespace Civi\Afreact;
 
+use Civi\Angular\ChangeSet;
 use Civi\Api4\Afform;
 use Civi\Api4\Afreact;
+use Civi\Core\Event\GenericHookEvent;
 use Civi\Test\CiviEnvBuilder;
 use Civi\Test\HeadlessInterface;
 use PHPUnit\Framework\TestCase;
@@ -89,6 +91,84 @@ class SavedFormHeadlessTest extends TestCase implements HeadlessInterface {
       Afform::revert(checkPermissions: FALSE)
         ->addWhere('name', 'IN', ['afformAfreactCacheParent', 'afblockAfreactCacheProbe'])
         ->execute();
+    }
+  }
+
+  public function testTheEffectiveBlockDeterminesTheRendererAtThePageAndDashboard(): void {
+    $host = 'afformAfreactBlockProbe';
+    $path = 'civicrm/afreact/block-probe';
+    $inner = 'afblockAfreactBlockProbe';
+    $tag = 'afblock-afreact-block-probe';
+    $injected = $tag;
+    $mutate = static function (GenericHookEvent $event) use ($host, &$injected): void {
+      $event->angular->add(ChangeSet::create('probe-block')->alterHtml(
+        "~/{$host}/{$host}.aff.html",
+        static fn (\phpQueryObject $doc) => $doc->find('.probe')->append("<{$injected}></{$injected}>"),
+      ));
+    };
+    $drop = static function (GenericHookEvent $event) use ($inner): void {
+      unset($event->angularModules[$inner]['partialsCallback'], $event->angularModules[$inner]['partials']);
+    };
+    $registry = \Civi::dispatcher();
+    $prior = Takeover::isProduction();
+    $permissions = \CRM_Core_Config::singleton()->userPermissionClass->permissions;
+    try {
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM'];
+      Afform::save(checkPermissions: FALSE)
+        ->setLayoutFormat('html')
+        ->setRecords([
+          ['name' => $inner, 'type' => 'block', 'title' => 'Probe block', 'layout' => '<span></span>'],
+          [
+            'name' => $host,
+            'type' => 'search',
+            'title' => 'Probe',
+            'server_route' => $path,
+            'permission' => ['access CiviCRM'],
+            'placement' => ['dashboard_dashlet'],
+            'layout' => '<div class="probe"></div>',
+          ],
+        ])
+        ->execute();
+      $registry->addListener('hook_civicrm_alterAngular', $mutate);
+      \Civi::settings()->set(Takeover::PRODUCTION_SETTING, TRUE);
+      Dashlets::clearAngular();
+      Takeover::rebuildMenu();
+      $this->assertSame(FormPage::CALLBACK, \CRM_Core_Menu::get($path)['page_callback']);
+      $this->assertTrue(BlockReferences::usable($host));
+      $this->assertSame($tag, Afforms::withBlocks([$host])[$inner]);
+      $page = new \CRM_Core_Page();
+      $page->urlPath = explode('/', $path);
+      $event = GenericHookEvent::create(['context' => 'page', 'form' => $page, 'tplName' => 'CRM/Core/Page.tpl']);
+      $partial = '~/crmDashboard/directives/afform-afreact-block-probe.html';
+      $this->assertStringContainsString('<afreact-form', Afforms::angular()->getPartials(Dashlets::MODULE)[$partial]);
+
+      $injected = 'afblock-absent';
+      Dashlets::clearAngular();
+      FormPage::onAlterTemplateFile($event);
+      $this->assertSame('CRM/Afform/Page/AfformBase.tpl', $event->tplName);
+      $this->assertStringContainsString(
+        '<afform-afreact-block-probe>',
+        Afforms::angular()->getPartials(Dashlets::MODULE)[$partial],
+      );
+      $this->assertContains($host, Afforms::angular()->resolveDependencies([Dashlets::MODULE]));
+
+      $injected = $tag;
+      $registry->addListener('hook_civicrm_angularModules', $drop, -3000);
+      Dashlets::clearAngular();
+      $this->assertFalse(BlockReferences::usable($host));
+      FormPage::onAlterTemplateFile($event);
+      $this->assertSame('CRM/Afform/Page/AfformBase.tpl', $event->tplName);
+      Assets::layouts('page', [$host]);
+      $vars = \Civi::resources()->getSettings()['vars']['afreact']['layouts'];
+      $this->assertSame("No layout for Afform module {$inner}.", $vars[$host]['error']);
+    }
+    finally {
+      $registry->removeListener('hook_civicrm_alterAngular', $mutate);
+      $registry->removeListener('hook_civicrm_angularModules', $drop);
+      Afform::revert(checkPermissions: FALSE)->addWhere('name', 'IN', [$host, $inner])->execute();
+      \Civi::settings()->set(Takeover::PRODUCTION_SETTING, $prior);
+      Dashlets::clearAngular();
+      \CRM_Core_Config::singleton()->userPermissionClass->permissions = $permissions;
     }
   }
 

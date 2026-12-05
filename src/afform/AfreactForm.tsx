@@ -34,6 +34,8 @@ import {
   entityDeclarations,
   findElements,
   routeArgs,
+  missingBlocks,
+  missingBlockMessage,
   routeParams,
   submission,
   type PrefillItem,
@@ -162,6 +164,8 @@ async function loadForm(
   const definition = await loadDefinition(name, source, client);
   if (supports && !supports(definition.layout)) throw new UnsupportedLayout();
   const form = { ...definition, layout: permittedTabs(definition.layout) };
+  const missing = missingBlocks(form.layout);
+  if (missing.length) throw new Error(missingBlockMessage(missing));
   const args = routeArgs(location, Object.keys(entityDeclarations(form.layout)), options);
   const params = routeParams(location);
   return { form, search: location.search, args, params, ...unfilled(form, params) };

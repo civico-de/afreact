@@ -53,7 +53,11 @@ const layout: LayoutNode[] = [
             label: "Middle",
             template: "~/myExt/fields/Text.html",
           }),
-          { "#tag": "afblock-name-individual", options: "{a: 1}" },
+          {
+            "#tag": "afblock-name-individual",
+            options: "{a: 1}",
+            "#children": [],
+          },
           { "#tag": "div", "af-if": always, "#children": [field("last_name")] },
           {
             "#tag": "afblock-contact-email",
@@ -139,6 +143,13 @@ describe("noteKind", () => {
 });
 
 describe("layoutProblems", () => {
+  it("reports unresolved blocks and accepts registered empty blocks", () => {
+    expect(layoutProblems([{ "#tag": "afblock-empty", "#children": [] }])).toEqual([]);
+    expect(layoutProblems([{ "#tag": "afblock-absent" }])).toEqual([
+      "Missing Afform block: afblock-absent",
+    ]);
+  });
+
   it("names every part the renderer cannot show", () => {
     expect(layoutProblems(layout)).toEqual([
       "Angular expression {{ person.name }}",
@@ -438,7 +449,7 @@ describe("layoutProblems", () => {
     for (const inner of [
       field("first_name"),
       { "#tag": "af-entity", type: "Contact", name: "Individual2" },
-      { "#tag": "afblock-name-individual" },
+      { "#tag": "afblock-name-individual", "#children": [] },
       { "#tag": "div", "af-fieldset": "Individual1" },
       { "#tag": "div", "af-join": "Email" },
       { "#tag": "div", "af-repeat": "Add" },

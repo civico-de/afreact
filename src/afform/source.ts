@@ -34,7 +34,7 @@ export interface CompiledElementAsset {
 export interface AfreactVars {
   /** Verified component modules for otherwise unsupported, empty elements. */
   compiledElements?: Record<string, CompiledElementAsset>;
-  layouts?: Record<string, FormDefinition>;
+  layouts?: Record<string, FormDefinition | { error: string }>;
   tabPermissions?: Record<string, boolean>;
   bundle?: BundleVars;
   /** The site's default for Location fields (Civi\Afreact\Assets::load). */
@@ -82,6 +82,7 @@ export async function loadDefinition(
     if (!layouts) throw notProvided(resolved);
     const layout = layouts[name];
     if (!layout) throw forbidden(name);
+    if ("error" in layout) throw new Error(layout.error);
     return layout;
   }
   if (resolved === "bundle") {

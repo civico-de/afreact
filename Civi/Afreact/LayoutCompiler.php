@@ -36,7 +36,7 @@ final class LayoutCompiler {
   public function compile(string $module, array $trail = []): array {
     // deviation:self-including-block-rejected
     if (in_array($module, $trail, TRUE)) {
-      throw new \CRM_Core_Exception("Afform block {$module} includes itself.");
+      throw new UnavailableLayoutException("Afform block {$module} includes itself.");
     }
     $layout = (new LayoutHtml($this->strings))->convertHtmlToArray((new FormMarkup($this->angular))->html($module));
     return $this->prepareNodes($layout, [...$trail, $module]);
@@ -69,6 +69,11 @@ final class LayoutCompiler {
     }
     if (isset($this->blocks[$tag])) {
       $node['#children'] = $this->compile($this->blocks[$tag], $trail);
+      return $node;
+    }
+    if (str_starts_with($tag, 'afblock-')) {
+      // Only a registered block supplies children, including an empty layout.
+      unset($node['#children']);
       return $node;
     }
     if (isset($node['#children']) && is_array($node['#children'])) {

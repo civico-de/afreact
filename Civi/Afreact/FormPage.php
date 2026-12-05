@@ -49,7 +49,13 @@ final class FormPage extends AutoSubscriber {
     if ($name !== NULL) {
       FormPageTitle::apply($page, $name);
       // A cached menu item can outlive a provider asset or an override of its template.
-      if (Takeover::isProduction() && !in_array($name, ProductionForms::names(), TRUE)) {
+      if (
+        Takeover::isProduction()
+        && (
+          !in_array($name, ProductionForms::names(), TRUE)
+          || !BlockReferences::usable($name)
+        )
+      ) {
         $form = Afform::get()
           ->addWhere('name', '=', $name)
           ->addSelect('directive_name', 'module_name', 'title')

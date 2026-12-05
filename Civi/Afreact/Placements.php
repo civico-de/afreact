@@ -71,7 +71,7 @@ final class Placements extends AutoSubscriber {
       $form = Record::string($placement, $templateKey) === Takeover::CORE_INLINE_TEMPLATE
         ? $formOf((array) $placement, $key)
         : NULL;
-      if ($form !== NULL) {
+      if ($form !== NULL && BlockReferences::usable($form)) {
         $placements[$key] = [$templateKey => Takeover::INLINE_TEMPLATE, 'afreact' => $form] + (array) $placement;
         $swapped = TRUE;
       }

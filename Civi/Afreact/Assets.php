@@ -147,6 +147,9 @@ final class Assets {
       try {
         $layouts[$name] = Afreact::getForm()->setName($name)->execute()->single();
       }
+      catch (UnavailableLayoutException $error) {
+        $layouts[$name] = ['error' => $error->getMessage()];
+      }
       catch (UnauthorizedException) {
         continue;
       }

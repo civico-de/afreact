@@ -54,7 +54,7 @@ final class PlacedSnippets extends AutoSubscriber {
   private static function replace(string $region, callable $markup): void {
     $instance = \CRM_Core_Region::instance($region);
     foreach (Takeover::forms() as $name) {
-      if ($instance->get("afform:{$name}") === NULL) {
+      if ($instance->get("afform:{$name}") === NULL || !BlockReferences::usable($name)) {
         continue;
       }
       $instance->update("afform:{$name}", ['markup' => $markup($name)]);

@@ -68,6 +68,19 @@ describe("loadDefinition", () => {
     expect(window.CRM.api4).not.toHaveBeenCalled();
   });
 
+  it("keeps a missing partial error local to the form that failed to preload", async () => {
+    window.CRM.vars = {
+      afreact: {
+        layouts: {
+          afformA: { error: "No layout for Afform module afblockA." },
+        },
+      },
+    };
+    await expect(loadDefinition("afformA", "auto", createQueryClient())).rejects.toThrow(
+      "No layout for Afform module afblockA.",
+    );
+  });
+
   it("fails when the page provides nothing for the source", async () => {
     await expect(loadDefinition("afformA", "bundle", createQueryClient())).rejects.toThrow(
       'The page provides no layouts for source="bundle"',

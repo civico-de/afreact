@@ -275,6 +275,10 @@ function prepare(compilation: Compilation, nodes: LayoutNode[], trail: string[])
       element["#children"] = compileModule(compilation, block, trail);
       return element;
     }
+    if (tag.startsWith("afblock-")) {
+      delete element["#children"];
+      return element;
+    }
     if (element["#children"])
       element["#children"] = prepare(compilation, element["#children"], trail);
     return element;

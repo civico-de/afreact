@@ -65,9 +65,8 @@ final class Dashlets extends AutoSubscriber {
       return;
     }
     $dashboard = Record::array($modules, self::MODULE);
-    // Keep the classic dependencies for conditional fallbacks. Their effective partials
-    // are available after this hook, when core has finished discovering Angular modules.
-    $forms = self::forms(Takeover::isProduction() ? ProductionForms::nativeNames() : NULL);
+    // Production can choose the classic partial after site changes run, once Angular modules are known.
+    $forms = Takeover::isProduction() ? [] : self::forms();
     if (!isset($dashboard['partialsCallback'])) {
       return;
     }
@@ -87,6 +86,9 @@ final class Dashlets extends AutoSubscriber {
   public static function partials(string $moduleName, array $module): array {
     $react = [];
     foreach (self::forms() as $name => $form) {
+      if (!BlockReferences::usable($name)) {
+        continue;
+      }
       // A dashlet places the form without options, so `options.x` in its filters names nothing.
       $react["~/{$moduleName}/directives/{$form['directive']}.html"] = sprintf(
         '<afreact-form name="%s" options="{}"></afreact-form>',

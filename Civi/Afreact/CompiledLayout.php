@@ -9,11 +9,13 @@ final class CompiledLayout {
 
   private const CONTAINERS = 'div section main article aside header footer p span strong em h1 h2 h3 h4 h5 h6 ul ol li br';
 
-  private const ATTRIBUTES = 'id class role title aria-label aria-labelledby aria-describedby';
-
-  /** @param array<string, mixed> $tags */
+  /**
+   * @param array<string, mixed> $tags
+   * @param array<string, callable(array<mixed>): bool> $controls
+   */
   public function __construct(
     private readonly array $tags,
+    private readonly array $controls = [],
   ) {}
 
   public static function emptyHost(\DOMElement $element): bool {
@@ -22,17 +24,13 @@ final class CompiledLayout {
 
   /** @param array<mixed> $nodes */
   public function supported(array $nodes): bool {
-    foreach ($nodes as $node) {
-      if (!is_array($node) || !$this->node($node)) {
-        return FALSE;
-      }
-    }
-    return TRUE;
+    return array_filter($nodes, fn (mixed $node): bool => is_array($node) && $this->node($node)) === $nodes;
   }
 
   /** @param array<mixed> $node */
   private function node(array $node): bool {
     $tag = Record::text($node, '#tag');
+    $block = LayoutSupport::expandedBlock($tag, $node);
     $children = Record::array($node, '#children');
     unset($node['#tag'], $node['#children']);
     if ($tag === '') {
@@ -44,20 +42,14 @@ final class CompiledLayout {
     if (CompiledAdminMenu::isMenu($tag, $node)) {
       return CompiledAdminMenu::supported(['#tag' => $tag, '#children' => $children] + $node);
     }
-    if ($tag === 'div' && Record::string($node, 'af-fieldset') === '') {
-      unset($node['af-fieldset']);
+    if (isset($this->controls[$tag])) {
+      return $children === [] && $this->controls[$tag]($node);
     }
-    $container = in_array($tag, explode(' ', self::CONTAINERS), TRUE) || str_starts_with($tag, 'afblock-');
-    return $container && self::attributes($node) && $this->supported($children);
-  }
-
-  /** @param array<mixed> $attributes */
-  private static function attributes(array $attributes): bool {
-    return (
-      array_diff(array_keys($attributes), explode(' ', self::ATTRIBUTES)) === []
-      && array_filter($attributes, 'is_string') === $attributes
-      && !str_contains(implode('', $attributes), '{{')
-    );
+    if ($tag === 'div' && Record::string($node, 'af-fieldset') === '') {
+      return $this->controls === [] && CompiledSearch::fieldset($this->tags, $node, $children);
+    }
+    $container = in_array($tag, explode(' ', self::CONTAINERS), TRUE) || $block;
+    return $container && CompiledData::attributes($node) && $this->supported($children);
   }
 
 }

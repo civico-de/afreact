@@ -156,6 +156,20 @@ describe("compileBundle", () => {
     });
   });
 
+  it("distinguishes an empty registered block from an unresolved reference with inline children", () => {
+    const file: ModuleFile = {
+      afformA: partial(
+        "afformA",
+        "<afblock-b></afblock-b><afblock-absent><b>Inline</b></afblock-absent>",
+      ),
+      afblockB: partial("afblockB", ""),
+    };
+    expect(compileBundle(vars, file, "afformA").layout).toEqual([
+      { "#tag": "afblock-b", "#children": [] },
+      { "#tag": "afblock-absent" },
+    ]);
+  });
+
   it("translates ts() in field definitions with the strings of the module it is in", () => {
     const file: ModuleFile = {
       afformA: partial("afformA", `<afblock-b></afblock-b>`),

@@ -139,7 +139,8 @@ final class Afforms {
    */
   public static function withBlocks(array $modules): array {
     $angular = self::angular();
-    $blocks = array_flip(self::blocks());
+    $byTag = self::blocks();
+    $blocks = array_flip($byTag);
     $found = [];
     while ($modules) {
       $module = array_pop($modules);
@@ -149,6 +150,9 @@ final class Afforms {
       $found[$module] = $blocks[$module] ?? '';
       $requires = $angular->getModule($module)['requires'] ?? [];
       $named = array_flip(array_filter(is_array($requires) ? $requires : [], 'is_string'));
+      $partial = Record::text($angular->getPartials($module), "~/{$module}/{$module}.aff.html");
+      $embedded = array_intersect_key($byTag, array_flip(BlockReferences::tags($partial)));
+      $named += array_flip($embedded);
       $modules = [...$modules, ...array_keys(array_intersect_key($blocks, $named))];
     }
     ksort($found);
