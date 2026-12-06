@@ -1,5 +1,5 @@
 import { missingBlocks, missingBlockMessage } from "./model";
-import htmlTags from "../../Civi/Afreact/html-tags.txt?raw";
+import htmlTags from "../../Civi/Afreact/html-tags.json" with { type: "json" };
 import { isListMenuTab, LIST_MENU_SETTINGS_NOTE, listMenuTabNote } from "./AdminListMenu";
 import { adminMenuLinks, isAdminMenu } from "./adminMenu";
 import { chartKitMissing } from "../search/ElementDisplay";
@@ -32,7 +32,7 @@ import { isElement, isFieldDefn } from "./types";
  */
 
 /** Plain HTML the layout may contain; anything else with a dash is an unknown directive. */
-const HTML_TAGS = new Set(htmlTags.trim().split(/\s+/));
+const HTML_TAGS = new Set(htmlTags);
 /** Directive attributes the renderer interprets itself; attributes it neither reads nor carries are reported. */
 const HANDLED = new Set([
   "af-if",

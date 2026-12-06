@@ -16,7 +16,7 @@ final class LayoutSupport {
   public static function supportsTag(string $tag): bool {
     self::$tags ??= array_flip([
       ...(
-        file(__DIR__ . '/html-tags.txt', FILE_IGNORE_NEW_LINES)
+        array_filter(Record::readJsonFile(__DIR__ . '/html-tags.json'), 'is_string')
         ?: throw new \RuntimeException('Missing supported HTML tags.')
       ),
       ...array_keys(DisplaySupport::TAGS),
