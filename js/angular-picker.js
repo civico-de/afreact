@@ -14,6 +14,7 @@
             title: attrs.pickerTitle,
             icon: attrs.pickerIcon,
             buttonClass: attrs.pickerButtonClass,
+            // ck-allow-api3 -- CiviMail's getlist searches exact IDs and applies the site's wildcard and paging settings.
             getList: (params) => CRM.api3("MessageTemplate", "getlist", params),
           });
         },

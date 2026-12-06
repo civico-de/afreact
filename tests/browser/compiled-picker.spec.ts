@@ -30,7 +30,8 @@ test("CiviMail searches and loads a template by keyboard, retains the latest cho
     select: ["afreact_production"],
   });
   expect(config).toBeDefined();
-  const id = randomUUID();
+  // Keep digits out of the titles so searching by ID cannot match a title.
+  const id = randomUUID().replace(/\d/g, (digit) => "ghijklmnop".charAt(Number(digit)));
   const names = [`afreact-picker-${id}-alpha`, `afreact-picker-${id}-beta`];
   const templates: number[] = [];
   let draft = 0;
@@ -55,8 +56,8 @@ test("CiviMail searches and loads a template by keyboard, retains the latest cho
     const row = page.locator("[afreact-mailing-picker]").first();
     const picker = row.getByRole("combobox", { name: "Template" });
     await expect(picker).toBeVisible();
-    // Restrict getlist to the two synthetic templates, including an empty search on focus.
     await row.evaluate((node, ids) => {
+      // ck-allow-api3 -- Restrict CiviMail's getlist to the two fixtures, including an empty search on focus.
       const api3 = CRM.api3;
       CRM.api3 = function (entity, action, params) {
         if (entity === "MessageTemplate" && action === "getlist") {
@@ -88,12 +89,12 @@ test("CiviMail searches and loads a template by keyboard, retains the latest cho
         return response;
       };
     }, templates);
-    const select = async (label: string) => {
-      await picker.fill(label);
+    const select = async (label: string, input = label) => {
+      await picker.fill(input);
       await expect(row.getByRole("option", { name: label })).toBeVisible();
       await picker.press("Enter");
     };
-    await select(names[0]!);
+    await select(names[0]!, String(templates[0]));
     await expect(row).toHaveAttribute("data-fixture-waiting", "1");
     const save = row.getByRole("button", { name: "Save As" });
     await expect(save).toBeDisabled();
