@@ -6,8 +6,18 @@ All notable changes to this extension are documented in this file. The format fo
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06
+
 ### Added
 
+- Automatic React rendering for supported Afform pages and placements. The build-time
+  compiler can render verified AngularJS components alongside supported SearchKit filters
+  and tables. Sites keep the original renderer for customized or unsupported layouts.
+- CiviMail template selection, advanced recipient options and mailing previews on CiviCRM
+  6.20.4. The template picker supports keyboard selection and preserves edits made while
+  a template is loading.
+- Message Administration uses the shared Monaco editor for subject, HTML and plain text,
+  with token insertion, version comparison and a read-only expanded view for locked revisions.
 - CiviCRM 6.22 support for conditions written as JSON with tokens: the renderer, the server-side
   checks and the FormBuilder dialog read them, and the dialog writes them where core's builder
   does. Earlier cores keep the data-path form.
@@ -25,6 +35,8 @@ All notable changes to this extension are documented in this file. The format fo
 
 ### Fixed
 
+- Pending prefill and save requests preserve edits made in the meantime. FormBuilder and
+  SearchKit also guard against duplicate submissions and stale results after switching views.
 - A sort on an alias's suffix, such as `n:label`, follows the alias when its column is renamed
   in the SearchKit builder and goes with the column.
 - A task whose params PHP sends empty runs with its records and ids, as from CiviCRM 6.21.
@@ -179,7 +191,8 @@ All notable changes to this extension are documented in this file. The format fo
   the renderer cannot draw in it, and a form notes any part it cannot draw instead of dropping it.
 - Markup and classes follow core's Angular templates, so the CiviCRM theme styles both alike.
 
-[Unreleased]: https://github.com/civico-de/afreact/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/civico-de/afreact/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/civico-de/afreact/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/civico-de/afreact/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/civico-de/afreact/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/civico-de/afreact/compare/v0.3.0...v0.3.1
