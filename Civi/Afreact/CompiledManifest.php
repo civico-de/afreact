@@ -28,14 +28,12 @@ final class CompiledManifest {
     if ($file === NULL) {
       return NULL;
     }
-    $json = file_get_contents($file);
-    $spec = is_string($json) ? json_decode($json, TRUE) : NULL;
+    $spec = Record::readJsonFile($file);
     $tag = Record::text($spec, 'tag');
     $element = Record::text($spec, 'element');
     $entry = Record::text($spec, 'entry');
     if (
-      !is_array($spec)
-      || !self::availableTag($tag, $element, $exports)
+      !self::availableTag($tag, $element, $exports)
       || Record::string(Record::array($module, 'exports'), $tag) !== 'E'
     ) {
       return NULL;

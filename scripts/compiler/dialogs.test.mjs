@@ -63,6 +63,11 @@ it("regenerates all shipped views from their full source templates", () => {
   try {
     const registry = JSON.parse(readFileSync("resources/dialogs.json", "utf8"));
     for (const [key, spec] of Object.entries(registry)) {
+      for (const [file, contents] of Object.entries(dialogs[key].dependencies ?? {})) {
+        const fixture = join(dir, "ang", file.slice(2));
+        mkdirSync(dirname(fixture), { recursive: true });
+        writeFileSync(fixture, contents);
+      }
       const prefix = spec.extension === "civicrm" ? "" : "ext/" + spec.extension;
       for (const file of Object.keys(spec.scripts)) {
         const fixtureFile = join(dir, prefix, file);
@@ -76,6 +81,8 @@ it("regenerates all shipped views from their full source templates", () => {
     const [[, generated], [, digests]] = buildDialogs(dir);
     expect(generated).toBe(readFileSync("src/dialogs/views.gen.js", "utf8"));
     expect(Object.keys(JSON.parse(digests))).toEqual(Object.keys(registry));
+    writeFileSync(join(dir, "ang/crmUi/field-cb.html"), "<div>Custom field layout</div>");
+    expect(() => buildDialogs(dir)).toThrow("Unsupported core field layout: crmUi/field-cb.html");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -108,10 +115,13 @@ it("compiles all registered templates and rejects changed fragments and unknown 
     const { controller } = compileDialogTemplate(declaration.source, [
       "ts",
       "model",
+      "hs",
       "saveOpt",
       "selected",
     ]);
-    expect(wrapper(dialogId, declaration.source)).toEqual(declaration.wrapper);
+    expect(wrapper(dialogId, declaration.source, declaration.dependencies)).toEqual(
+      declaration.wrapper,
+    );
     if (controller) expect(declaration.wrapper).toContain('ng-controller="' + controller + '"');
     expect(wrapper(dialogId, declaration.source + " ")).toBeUndefined();
   }
@@ -259,7 +269,6 @@ it("delegates complex dialogs and component-owned bodies back to core", () => {
   );
   const i = integration();
   const examples = [
-    ["previewComponentDialog", "~/crmMailing/EditRecipOptionsDialogCtrl.html"],
     ["selectWinnerDialog", "~/crmMailingAB/WinnerDialogCtrl.html"],
     ["fullscreenDashlet", "~/crmDashboard/FullscreenDialog.html"],
     ["inspectExampleDlg", "~/crmMsgadm/InspectExample.html"],
@@ -276,4 +285,78 @@ it("delegates complex dialogs and component-owned bodies back to core", () => {
   }
   expect(i.coreOpen.mock.calls.map((args) => args.slice(0, 2))).toEqual(examples);
   i.close.resolve();
+});
+
+it("requires the effective default and checkbox field layouts for advanced recipient options", async () => {
+  const module = await import("../../src/dialogs/main"),
+    optionsPath = "~/crmMailing/EditRecipOptionsDialogCtrl.html";
+  const declaration = dialogs[optionsPath],
+    layouts = declaration.dependencies;
+  expect(module.dependencies(optionsPath)).toEqual(["~/crmUi/field.html", "~/crmUi/field-cb.html"]);
+  for (const changed of [true, false]) {
+    const i = integration({ load: () => Promise.resolve({ ...module, mount: vi.fn() }) });
+    CRM.afreactDialogs.templates = { [optionsPath]: "previewComponentDialog" };
+    i.templates.set(optionsPath, declaration.source);
+    for (const [key, body] of Object.entries(layouts))
+      i.templates.set(
+        key,
+        Promise.resolve({ data: changed && key.endsWith("-cb.html") ? body + " override" : body }),
+      );
+    const promise = i.service.open("previewComponentDialog", optionsPath, {}, {});
+    await vi.waitFor(() => expect(i.coreOpen).toHaveBeenCalledOnce());
+    expect(i.coreOpen.mock.calls[0][1]).toBe(
+      changed ? optionsPath : "afreact-dialog:" + optionsPath,
+    );
+    i.close.resolve();
+    await promise;
+  }
+});
+
+it.each([
+  ['crm-layout="checkbox"', 'crm-layout="other"'],
+  [
+    'ng-model="model.mailing.dedupe_email"',
+    'ng-model="model.mailing.dedupe_email" ng-true-value="1"',
+  ],
+  ["dropdownAutoWidth : true", "tags: true"],
+  ['ng-form="editRecipOptionsForm"', 'ng-form="another"'],
+  [
+    "name: 'editRecipOptionsForm.location_type_id'",
+    "required: true, name: 'editRecipOptionsForm.location_type_id'",
+  ],
+  [
+    "locType in model.fields.location_type_id.options",
+    "locType in model.fields.location_type_id.options | filter:term",
+  ],
+  ['crm-ui-id="editRecipOptionsForm.location_type_id"', 'crm-ui-id="unrelated"'],
+])("rejects form contracts outside the supported field bindings: %s", (needle, replacement) => {
+  const markup = dialogs["~/crmMailing/EditRecipOptionsDialogCtrl.html"].source;
+  expect(markup).toContain(needle);
+  expect(() =>
+    compileDialogTemplate(markup.replace(needle, replacement), ["model", "hs", "ts"]),
+  ).toThrow();
+});
+
+it("replaces a matching message editor body requested directly by dialogService", async () => {
+  const key = "~/crmMsgadm/ExpandedEdit.html";
+  const dialog = "expandedEditDlg";
+  const originalBody = "<section>Original editor</section>";
+  const replacement = "<section>Compiled editor</section>";
+  vi.stubGlobal("CRM", { afreactPartials: { dialogs: { [key]: dialog } } });
+  const compiledPartial = vi.fn((requestPath, value) =>
+    requestPath === key && value === originalBody ? replacement : undefined,
+  );
+  for (const [html, expected] of [
+    [originalBody, "afreact-dialog:" + key],
+    ["Site editor", key],
+  ]) {
+    const i = integration({ load: async () => ({ wrapper, mount: vi.fn(), compiledPartial }) });
+    i.templates.set(key, html);
+    const result = i.service.open(dialog, key, {}, {});
+    await vi.waitFor(() => expect(i.coreOpen).toHaveBeenCalledOnce());
+    expect(i.coreOpen.mock.calls[0][1]).toBe(expected);
+    if (html === originalBody) expect(i.templates.get(expected)).toBe(replacement);
+    i.close.resolve(true);
+    await result;
+  }
 });

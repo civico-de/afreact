@@ -3,16 +3,28 @@
     "module": "crmMailing",
     "extension": "civi_mail",
     "id": "saveTemplateDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
     "scripts": {
       "ang/crmMailing/MsgTemplateCtrl.js": "441e10092581f1678d8ced3bae600a821dcf3cd54fc63fddcda44470210b22a8",
       "ang/crmMailing/SaveMsgTemplateDialogCtrl.js": "1968108b50e4b2c9740eaecdf30b5465bd41bd886cd8089e9ecb6cd3fbcc023f",
       "ang/crmMailing/services.js": "f2bcfd62894b25983d6c9f6fbb28600dee3bbf872a6dc0e343f4abd7d184c0e5"
     }
   },
+  "~/crmMailing/EditRecipOptionsDialogCtrl.html": {
+    "module": "crmMailing",
+    "extension": "civi_mail",
+    "id": "previewComponentDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
+    "scripts": {
+      "ang/crmMailing/EditRecipCtrl.js": "0334312104ee2e478169a09ba63ecb19deda92d4741d0693d71bdb8890e05c54",
+      "ang/crmMailing/EditRecipOptionsDialogCtrl.js": "9af284ba5ed52c21724342b6c3123c2d996e63380b1ef2591f31a9805ecef617"
+    }
+  },
   "~/crmMailing/PreviewRecipCtrl.html": {
     "module": "crmMailing",
     "extension": "civi_mail",
     "id": "recipDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
     "scripts": {
       "ang/crmMailing/EditRecipCtrl.js": "0334312104ee2e478169a09ba63ecb19deda92d4741d0693d71bdb8890e05c54",
       "ang/crmMailing/PreviewRecipCtrl.js": "90816901fa0b35572c398df7320e55eff533dd98b28c44f63164bec099ece098"
@@ -22,6 +34,7 @@
     "module": "crmMailing",
     "extension": "civi_mail",
     "id": "previewComponentDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
     "scripts": {
       "ang/crmMailing/PreviewComponentCtrl.js": "48331a13877549e0837e11c37c00b00cf5b00c57dd9f0a94520b1dad2bae9e90",
       "ang/crmMailing/PreviewComponentDialogCtrl.js": "216a971ce31ed268dd4d6d3f48dfb0736a7c9d8fa56ab57a71deb745b5f10c99"
@@ -31,6 +44,7 @@
     "module": "crmMailing",
     "extension": "civi_mail",
     "id": "previewDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
     "scripts": {
       "ang/crmMailing/services.js": "f2bcfd62894b25983d6c9f6fbb28600dee3bbf872a6dc0e343f4abd7d184c0e5",
       "ang/crmMailing/PreviewMailingDialogCtrl.js": "946a7258c950bf8c6bd19eea173b146ee28efd1766c06b6f7eae03ed3edee4c7"
@@ -40,6 +54,7 @@
     "module": "crmMailing",
     "extension": "civi_mail",
     "id": "previewDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
     "scripts": {
       "ang/crmMailing/services.js": "f2bcfd62894b25983d6c9f6fbb28600dee3bbf872a6dc0e343f4abd7d184c0e5",
       "ang/crmMailing/PreviewMailingDialogCtrl.js": "946a7258c950bf8c6bd19eea173b146ee28efd1766c06b6f7eae03ed3edee4c7"
@@ -49,6 +64,7 @@
     "module": "crmMailing",
     "extension": "civi_mail",
     "id": "previewDialog",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
     "scripts": {
       "ang/crmMailing/services.js": "f2bcfd62894b25983d6c9f6fbb28600dee3bbf872a6dc0e343f4abd7d184c0e5",
       "ang/crmMailing/PreviewMailingDialogCtrl.js": "946a7258c950bf8c6bd19eea173b146ee28efd1766c06b6f7eae03ed3edee4c7"
@@ -58,6 +74,7 @@
     "module": "exportui",
     "extension": "civicrm",
     "id": "exportSaveMapping",
+    "scriptListHash": "68fca6ea47deb7b279d1934eea396a29367ce507844d66bdd80ab0bda9048028",
     "scripts": {
       "ang/exportui/exportui.js": "afe038aa026a366070df64121d52ceec8f878b94a5a7bf696475a6f56d5040c3"
     }

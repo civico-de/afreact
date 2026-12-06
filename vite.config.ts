@@ -236,12 +236,18 @@ export default defineConfig({
     coverage: {
       include: [
         "src/**",
-        "js/angular-dialogs.js",
+        "js/angular-*.js",
         "scripts/compile-component.mjs",
         "scripts/compile-dialogs.mjs",
-        "scripts/compiler/template.mjs",
+        "scripts/compile-partials.mjs",
+        "scripts/compiler/*.mjs",
       ],
-      exclude: ["src/**/*.test.*", "src/test/**", "src/api/entities.gen.ts"],
+      exclude: [
+        "src/**/*.test.*",
+        "src/test/**",
+        "src/api/entities.gen.ts",
+        "scripts/compiler/*.test.mjs",
+      ],
     },
   },
 });

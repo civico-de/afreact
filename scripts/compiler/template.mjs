@@ -1,5 +1,6 @@
 import { parseExpression } from "@babel/parser";
 import { parseFragment } from "parse5";
+import { renderField } from "./dialog-fields.mjs";
 
 const identifiers = /^[a-zA-Z_$][\w$]*$/;
 const reserved = new Set(["__proto__", "constructor", "prototype"]);
@@ -165,6 +166,14 @@ function render(node, scope, key, dialog) {
     throw Error("Unsupported template element: " + node.nodeName);
   const attrs = Object.fromEntries(node.attrs.map((a) => [a.name, a.value]));
   const expr = (text) => expression(text, scope, dialog);
+  if (dialog && Object.hasOwn(attrs, "crm-ui-field"))
+    return renderField(node, scope, dialog, { expression, interpolate, modelPath, validLocal });
+  const fieldGroup =
+    dialog &&
+    node.tagName === "div" &&
+    attrs["crm-ui-id-scope"] === "" &&
+    identifiers.test(attrs["ng-form"] ?? "") &&
+    !reserved.has(attrs["ng-form"]);
   if (dialog && node.tagName === "iframe") {
     if (!attrs["crm-ui-iframe"] || Object.keys(attrs).length !== 1 || node.childNodes.length)
       throw Error("Unsupported preview iframe");
@@ -227,6 +236,7 @@ function render(node, scope, key, dialog) {
       ["ng-repeat", "ng-if", "ng-bind", "ng-options", "ng-model", "ng-model-options"].includes(name)
     )
       continue;
+    if (fieldGroup && ["crm-ui-id-scope", "ng-form"].includes(name)) continue;
     if (dialog && name === "ng-controller" && node === dialog.root && value === dialog.controller)
       continue;
     if (dialog && name === "ng-change" && node.tagName === "input" && attrs["ng-model"]) continue;

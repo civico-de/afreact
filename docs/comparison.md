@@ -98,6 +98,19 @@ In CiviMail’s save-template dialog, the “Save as” label names the radio bu
 Afreact also gives the adjacent text field the translated prompt as its accessible name.
 The compiled-dialog browser test fills the field by that name. `deviation:mailing-template-name-label`
 
+When a mailing template finishes loading, the compiled picker applies it only if the
+same draft and selection are still active and the subject and body are unchanged.
+Core's controller applies each response when it arrives. The picker keeps Save As
+disabled while loading. If the user edits the draft in the meantime, the picker
+keeps the edits and explains how to apply the selected template.
+`deviation:mailing-template-load-lifetime`
+
+Message Administration marks the original revision read-only in its inline editor.
+The expanded HTML and plain-text editors follow that setting while open. Locking
+a revision in rich-text mode displays its read-only source. Unlocking it restores
+the mode selector. The browser test changes the lock in both modes and attempts
+to edit the locked revision. `deviation:message-expanded-readonly`
+
 The HTML mailing preview runs in a sandboxed document. Its links can open a destination in a new tab; embedded scripts in the preview are blocked. The compiled-dialog browser test opens the same link in the core and compiled previews. `deviation:mailing-preview-document`
 
 ### Differences by design

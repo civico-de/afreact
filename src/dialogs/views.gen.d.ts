@@ -7,6 +7,7 @@ export interface DialogScope {
 }
 export interface Dialog {
   source: string;
+  dependencies?: Record<string, string>;
   wrapper: string;
   view(
     scope: DialogScope,

@@ -27,6 +27,8 @@ interface ComboboxBase {
   label: string | undefined;
   placeholder: string | undefined;
   describedBy: string | undefined;
+  labelledBy?: string;
+  dropdownAutoWidth?: boolean;
   className: string | undefined;
   disabled: boolean;
   required: boolean;
@@ -172,7 +174,11 @@ export function Combobox(props: ComboboxProps) {
   const term = query ?? "";
   const filter = props.filter;
   const local = useMemo(() => (filter ? filter(term) : null), [filter, term]);
-  const found = local ?? results.items;
+  const scopeKey = props.scopeKey ?? "";
+  const fresh =
+    local !== null || (results.term === term && results.scopeKey === scopeKey && !results.loading);
+  const found = local ?? (fresh && term.length >= props.minLength ? results.items : []);
+
   // select2 hides chosen records from a multi-select's results.
   const items = useMemo(
     () => (multiple ? found.filter((item) => !chosen.has(String(item.id))) : found),
@@ -217,7 +223,6 @@ export function Combobox(props: ComboboxProps) {
   });
   const { isOpen, highlightedIndex } = combobox;
   const searching = isOpen && term.length >= props.minLength;
-  const scopeKey = props.scopeKey ?? "";
 
   useEffect(() => {
     if (!searching || !isRemote) return undefined;
@@ -291,8 +296,6 @@ export function Combobox(props: ComboboxProps) {
     );
   }
 
-  const fresh =
-    local !== null || (results.term === term && results.scopeKey === scopeKey && !results.loading);
   const message = ((): [string, string] | null => {
     if (!isOpen) return null;
     if (!searching) return ["select2-no-results", ts("Enter search term or id...")];
@@ -329,7 +332,7 @@ export function Combobox(props: ComboboxProps) {
     placeholder: hasValue ? undefined : props.placeholder,
     disabled,
     autoFocus: props.autoFocus,
-    "aria-labelledby": undefined,
+    "aria-labelledby": props.labelledBy,
     "aria-describedby": props.describedBy,
     "aria-required": props.required,
     "aria-invalid": props.invalid,
@@ -390,13 +393,14 @@ export function Combobox(props: ComboboxProps) {
           multiple && "select2-drop-multi",
           !isOpen && "select2-display-none",
         )}
+        style={props.dropdownAutoWidth ? { width: "max-content", minWidth: "100%" } : undefined}
         hidden={!isOpen}
       >
         <ul
           {...combobox.getMenuProps({
             className: "select2-results",
-            "aria-labelledby": undefined,
-            "aria-label": props.label ?? props.placeholder,
+            "aria-labelledby": props.labelledBy,
+            "aria-label": props.labelledBy ? undefined : (props.label ?? props.placeholder),
             onScroll: (event) => {
               const list = event.currentTarget;
               if (list.scrollTop + list.clientHeight >= list.scrollHeight - 1) loadMore();

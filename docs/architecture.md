@@ -170,19 +170,25 @@ In automatic production mode, afreact checks the enabled module and effective te
 
 ### Dialogs inside AngularJS pages
 
-In production mode, afreact can render seven dialog templates from CiviCRM 6.20.4. CiviMail supplies six: **Save Message Template**, **Preview Recipients**, the mailing-component preview and the HTML, plain-text and combined mailing previews. The export wizard supplies **Save Fields**. CiviMail’s editor offers separate HTML and plain-text buttons; its preview service also accepts the combined mode.
+In production mode, React renders eight dialog bodies from CiviCRM 6.20.4. CiviMail supplies **Save Message Template**, **Edit Recipient Options**, **Preview Recipients**, the mailing-component preview and the HTML, plain-text and combined mailing previews. The export wizard supplies **Save Fields**.
 
-The page owns the model, validation, API calls and dialog result. The bridge checks the installed scripts and the exact template in the current Angular injector before opening a dialog. CiviMail reuses one dialog ID for several previews, so the template path identifies the compiled view. Changed templates, missing inputs and other dialogs open through CiviCRM’s original service.
+The original Angular controller owns the data, permissions, API calls and dialog result. CiviMail uses the same dialog ID for several windows. The bridge checks both the ID and the effective template path. For recipient options it also checks the field layouts that supply labels, checkboxes and contextual help. A customized template opens through the original dialog service.
 
-Recipient samples render as text in a table. HTML previews use a sandboxed iframe with a translated title. Links that open another window can reach their destination, while scripts within the mailing cannot run. The combined preview and the component preview provide keyboard-accessible HTML and plain-text tabs.
+Recipient samples render as text in a table. HTML previews use a sandboxed iframe with a translated title. Links can open a separate window. The combined preview and the component preview provide keyboard-accessible HTML and plain-text tabs.
 
-The advanced recipient options use an Angular form, contextual field help and Select2. The A/B winner dialog also coordinates scheduling controls. Message administration depends on the JSON inspector, the template editor and test-send controls. The fullscreen dashboard embeds a live dashlet. These dialogs use their installed Angular components. SearchKit and FormBuilder admin dialogs belong to their respective builders.
+### Controls inside CiviMail and Message Administration
 
-The generated views ship with afreact. To update them, run the following commands from the afreact checkout with a CiviCRM core source tree at the version being tested. The check compares both generated files with those sources.
+The compiler reads CiviCRM's installed template format at build time. CiviMail's template picker and the advanced recipient options share a searchable React single-select control. The picker queries the original list of active user templates and uses the installed controller to load the selected subject, HTML and text into the draft. The save button follows CiviCRM's permission check. Recipient options use the field choices and help supplied by the mailing controller.
+
+Message Administration uses Monaco directly in its content editor, expanded editor and HTML source preview. The compiled templates reuse the FormBuilder Monaco component for these fields, including token insertion, read-only views and version comparisons. The enclosing Angular page still owns the record and switches between rich text, source and preview. The separate `crmMsgadmMonaco` Afform definition has no caller in the shipped 6.20.4 pages.
+
+At runtime, afreact compares the Angular module's ordered scripts and the hashes of the controller inputs with the build manifest. It also checks the exact template returned by the site's Angular injector before replacing any markup. Angular page templates and dialogs have separate loading paths. Both paths use the same compiled source comparison.
+
+Run each generator from the afreact checkout with a CiviCRM 6.20.4 core source tree. Add `--check` to verify the shipped output.
 
 ```sh
 node scripts/compile-dialogs.mjs "$CIVICRM_CORE_DIR"
-node scripts/compile-dialogs.mjs "$CIVICRM_CORE_DIR" --check
+node scripts/compile-partials.mjs "$CIVICRM_CORE_DIR"
 ```
 
 ## Dashlets

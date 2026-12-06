@@ -2,10 +2,23 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { dialogs, type DialogScope } from "./views.gen.js";
 
-/** Only an unchanged template in the current Angular injector may use its compiled view. */
-export function wrapper(path: string, template: unknown): string | undefined {
+export function dependencies(path: string): string[] {
+  return Object.hasOwn(dialogs, path) ? Object.keys(dialogs[path]?.dependencies ?? {}) : [];
+}
+
+/** Check the dialog and all transcluded field layouts in the current Angular injector. */
+export function wrapper(
+  path: string,
+  template: unknown,
+  partials: Record<string, unknown> = {},
+): string | undefined {
   const dialog = Object.hasOwn(dialogs, path) ? dialogs[path] : undefined;
-  return dialog && template === dialog.source ? dialog.wrapper : undefined;
+  if (!dialog || template !== dialog.source) return undefined;
+  return Object.entries(dialog.dependencies ?? {}).every(
+    ([key, source]) => partials[key] === source,
+  )
+    ? dialog.wrapper
+    : undefined;
 }
 
 export function mount(path: string, scope: DialogScope, element: HTMLElement) {
@@ -36,3 +49,7 @@ export function mount(path: string, scope: DialogScope, element: HTMLElement) {
     root.unmount();
   });
 }
+
+export { compiledPartial } from "../partials/compiled";
+export { mountPicker } from "../mailing/picker";
+export { mountMonaco } from "../message/monaco";

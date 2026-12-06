@@ -1,3 +1,4 @@
+import { scriptListHash } from "./compiler/module-scripts.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -19,6 +20,20 @@ const definitions = [
     names: ["model", "ts", "saveOpt", "selected"],
     // The parent label names the radio. The adjacent name input uses the same translated prompt.
     labels: { "saveOpt.newTitle": ":: ts('Save as:')" },
+  },
+  {
+    module: "crmMailing",
+    extension: "civi_mail",
+    dir: "ext/civi_mail/",
+    id: "previewComponentDialog",
+    partial: "EditRecipOptionsDialogCtrl.html",
+    scripts: ["ang/crmMailing/EditRecipCtrl.js", "ang/crmMailing/EditRecipOptionsDialogCtrl.js"],
+    names: ["model", "ts", "hs"],
+    // DialogField implements the transclusion and label placement in these core layouts.
+    dependencies: {
+      "crmUi/field.html": "80c2f131a2345a55ce703a23728e8ee183220304cae56557fd16586863baed06",
+      "crmUi/field-cb.html": "39d555ea4ec4a61ef5c384560021fe8285c182d56ef30c9161eaf32022324f72",
+    },
   },
   ...[
     ["recipDialog", "PreviewRecipCtrl.html", "EditRecipCtrl.js", "PreviewRecipCtrl.js"],
@@ -68,11 +83,20 @@ export function buildDialogs(core) {
       '"' +
       (controller ? ' ng-controller="' + controller + '"' : "") +
       "></div>";
+    const dependencies = Object.fromEntries(
+      Object.entries(d.dependencies ?? {}).map(([file, expected]) => {
+        const partial = readFileSync(resolve(core, "ang", file), "utf8");
+        if (createHash("sha256").update(partial).digest("hex") !== expected)
+          throw Error("Unsupported core field layout: " + file);
+        return ["~/" + file, partial];
+      }),
+    );
     registrations.push(
       "  " +
         JSON.stringify(path) +
         ": { source: " +
         JSON.stringify(source) +
+        (d.dependencies ? ", dependencies: " + JSON.stringify(dependencies) : "") +
         ", wrapper: " +
         JSON.stringify(wrapper) +
         ", view: " +
@@ -87,12 +111,20 @@ export function buildDialogs(core) {
           .digest("hex"),
       ]),
     );
-    registry[path] = { module: d.module, extension: d.extension, id: d.id, scripts };
+    registry[path] = {
+      module: d.module,
+      extension: d.extension,
+      id: d.id,
+      scriptListHash: scriptListHash(resolve(core, d.dir), d.module),
+      scripts,
+    };
   }
   const views =
     "// Generated from CiviCRM templates by scripts/compile-dialogs.mjs.\n" +
     'import {createElement as h} from "react";\n' +
     'import {classNames} from "../../scripts/compiler/runtime.js";\n' +
+    'import {DialogField, repeatedOptions} from "./fields";\n' +
+    'import {ModelSelect} from "../kit/ModelSelect";\n' +
     'import {readKey, TextInput} from "./inputs";\n' +
     'import {PreviewFrame, PreviewTabs, repeatKey, angularEqual} from "./preview";\n' +
     "export const dialogs = {\n" +

@@ -7,7 +7,17 @@ import { join } from "node:path";
  */
 const ROOT = join(import.meta.dirname, "..");
 const MARK = /deviation:([a-z0-9]+(?:-[a-z0-9]+)*)/g;
-const SCANNED = ["src", "Civi", "tests", "templates", "ang", "css", "js", "xml"];
+const SCANNED = [
+  "src",
+  "Civi",
+  "tests",
+  "templates",
+  "ang",
+  "css",
+  "js",
+  "xml",
+  "scripts/compiler",
+];
 const SELF = join("src", "deviations.test.ts");
 
 const markers = (path: string) =>
@@ -17,10 +27,10 @@ const filesIn = (dir: string) =>
   existsSync(join(ROOT, dir))
     ? readdirSync(join(ROOT, dir), { recursive: true, encoding: "utf8" })
         .map((name) => join(dir, name))
-        .filter((path) => /\.(tsx?|css|php|tpl|html|js|xml|sh)$/.test(path) && path !== SELF)
+        .filter((path) => /\.(tsx?|css|php|tpl|html|m?js|xml|sh)$/.test(path) && path !== SELF)
     : [];
 
-const isTest = (path: string) => /\.test\.tsx?$/.test(path) || path.startsWith("tests");
+const isTest = (path: string) => /\.test\.(tsx?|mjs)$/.test(path) || path.startsWith("tests");
 
 const docs = readdirSync(join(ROOT, "docs"))
   .filter((name) => name.endsWith(".md"))

@@ -17,36 +17,38 @@ final class CompiledDialogs extends AutoSubscriber {
 
   public static function onAngularModules(GenericHookEvent $event): void {
     $modules = &$event->angularModules;
-    if (!is_array($modules) || !Takeover::isProduction()) {
+    if (!is_array($modules) || !Takeover::isProduction() || !CompiledPartials::register($modules)) {
       return;
     }
     $modules['afreactDialogs'] = [
       'ext' => E::LONG_NAME,
       'js' => ['js/angular-dialogs.js'],
-      'requires' => ['dialogService'],
+      'requires' => ['dialogService', 'afreactPartials'],
       'basePages' => [],
       'settingsFactory' => [self::class, 'settings'],
     ];
-    foreach (['crmMailing', 'exportui'] as $name) {
+    foreach (['crmMailing', 'crmMsgadm', 'exportui'] as $name) {
       if (!is_array($modules[$name] ?? NULL) || !is_array($modules[$name]['requires'] ?? NULL)) {
         continue;
       }
-      $modules[$name]['requires'][] = 'afreactDialogs';
+      if (!in_array('afreactDialogs', $modules[$name]['requires'], TRUE)) {
+        $modules[$name]['requires'][] = 'afreactDialogs';
+      }
     }
   }
 
-  /** @return array{entry: string, templates: array<array-key, string>} */
+  /** @return array{templates: array<array-key, string>} */
   public static function settings(): array {
-    $entry = 'dist/afreact-dialogs.js';
     $templates = [];
-    if (is_file(E::path($entry)) && Takeover::isProduction()) {
-      $templates = array_filter(array_map(
-        DialogSources::dialogId(...),
-        DialogSources::registry(E::path('resources/dialogs.json')),
-      ));
+    if (CompiledPartials::entry() !== NULL && Takeover::isProduction()) {
+      foreach (Record::readJsonFile(E::path('resources/dialogs.json')) as $path => $spec) {
+        $id = Record::string($spec, 'id');
+        if ($id !== NULL && CompiledSources::scriptsMatch($spec)) {
+          $templates[$path] = $id;
+        }
+      }
     }
-    $url = \Civi::resources()->getUrl(E::LONG_NAME, $entry, TRUE);
-    return ['entry' => is_string($url) ? $url : '', 'templates' => is_string($url) ? $templates : []];
+    return ['templates' => $templates];
   }
 
 }

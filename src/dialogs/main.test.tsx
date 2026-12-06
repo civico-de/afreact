@@ -184,3 +184,61 @@ it("preserves empty, populated and truncated recipient samples across digests", 
   expect(f.ui.getByRole("row", { name: /Fixture <i>/ })).toBe(first);
   f.destroy();
 });
+
+it("binds recipient settings to the mailing, names each control, and opens the controller's contextual help", async () => {
+  const show = vi.fn(),
+    clone = vi.fn((_options: object, { title }: { title: string }) => ({
+      get: () => title,
+      open: show,
+    }));
+  const hs = vi.fn(() => ({ clone }));
+  const options = {
+    location_type_id: {
+      options: { "1": { key: 1, value: "Home" }, "2": { key: 2, value: "Work" } },
+    },
+    email_selection_method: {
+      options: [
+        { key: "automatic", value: "Automatic selection" },
+        { key: "only", value: "Only this location" },
+      ],
+    },
+  };
+  const mailing = {
+    dedupe_email: false,
+    location_type_id: null as string | null,
+    email_selection_method: "automatic",
+  };
+  const f = fixture("~/crmMailing/EditRecipOptionsDialogCtrl.html", {
+    model: { mailing, fields: options },
+    hs,
+    ts: (label: string) => label,
+  });
+  const toggle = f.ui.getByRole("checkbox", { name: "Dedupe by email" });
+  fireEvent.click(toggle);
+  expect(mailing.dedupe_email).toBe(true);
+  expect(hs).toHaveBeenCalledWith("dedupe_email");
+  fireEvent.click(f.ui.getByRole("link", { name: "Dedupe by email Help" }));
+  expect(show).toHaveBeenCalledOnce();
+  expect(clone).toHaveBeenCalledWith({}, { title: "Dedupe by email" });
+  const location = f.ui.getByRole("combobox", { name: "Location Type" });
+  expect(location).toHaveAttribute("placeholder", "Automatic");
+  expect(mailing.location_type_id).toBeNull();
+  fireEvent.click(location);
+  fireEvent.click(await f.ui.findByRole("option", { name: "Work" }));
+  expect(mailing.location_type_id).toBe("2");
+  fireEvent.click(f.ui.getByRole("button", { name: "Clear" }));
+  expect(mailing.location_type_id).toBe("");
+  expect(location).toHaveAttribute("placeholder", "Automatic");
+  const method = f.ui.getByRole("combobox", { name: "Selection Method" });
+  fireEvent.click(method);
+  fireEvent.click(await f.ui.findByRole("option", { name: "Only this location" }));
+  expect(mailing.email_selection_method).toBe("only");
+  act(() => {
+    f.scope.$apply(() => {
+      mailing.location_type_id = "missing";
+    });
+  });
+  expect(location).toHaveValue("");
+  expect(mailing.location_type_id).toBe("missing");
+  f.destroy();
+});

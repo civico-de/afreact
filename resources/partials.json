@@ -1,0 +1,77 @@
+{
+  "~/crmMailing/BlockTemplates.html": {
+    "extension": "civi_mail",
+    "module": "crmMailing",
+    "scriptListHash": "210dff83db008c77d67a50d8373917a6a899b9f928a0ec62f25ae06fa7317c66",
+    "scripts": {
+      "ang/crmMailing/BlockTemplates.js": "2e94943b9b4800de1513bab5c85b3bdfc5fc5555f64219d89571a7e741d0e043",
+      "ang/crmMailing/MsgTemplateCtrl.js": "441e10092581f1678d8ced3bae600a821dcf3cd54fc63fddcda44470210b22a8",
+      "ang/crmMailing/Templates.js": "21e4222c57630254c1d184784e6add4bdf25ebe2b21d83ef937351e73037117a",
+      "ang/crmMailing/services.js": "f2bcfd62894b25983d6c9f6fbb28600dee3bbf872a6dc0e343f4abd7d184c0e5"
+    }
+  },
+  "~/crmMsgadm/EditContent.html": {
+    "extension": "message_admin",
+    "module": "crmMsgadm",
+    "scriptListHash": "de1d47acce9d9120de1be56048002c487ea46f2960951818628f527c114eb35c",
+    "scripts": {
+      "ang/crmMsgadm.js": "aa5a652599c94151ff84cb48a268e1c97f0fe140b0695efe2f2e208c02d50a31",
+      "ang/crmMsgadm/Edit.js": "b0707b8632698e036f6c98fbe4ffca58f58acd7d4ae412c6ced657f7b0c498b8",
+      "ang/crmMsgadm/EditContent.js": "6dc92a60692274f8cf526537eb876cc5749aca37c6b11319965fe9f1c7be829d"
+    },
+    "dependencies": [
+      {
+        "extension": "civicrm",
+        "module": "crmMonaco",
+        "scriptListHash": "ef5c731ba9e76128fa97056cf0f1ed316a3cd670cafcf956683a6591d0848bbc",
+        "scripts": {
+          "ang/crmMonaco.js": "9c9e6ff7c007f86da429755230acbbd594aac8d36a4c33f36c726b12c556523a"
+        }
+      }
+    ]
+  },
+  "~/crmMsgadm/Preview.html": {
+    "extension": "message_admin",
+    "module": "crmMsgadm",
+    "scriptListHash": "de1d47acce9d9120de1be56048002c487ea46f2960951818628f527c114eb35c",
+    "scripts": {
+      "ang/crmMsgadm.js": "aa5a652599c94151ff84cb48a268e1c97f0fe140b0695efe2f2e208c02d50a31",
+      "ang/crmMsgadm/Edit.js": "b0707b8632698e036f6c98fbe4ffca58f58acd7d4ae412c6ced657f7b0c498b8",
+      "ang/crmMsgadm/EditContent.js": "6dc92a60692274f8cf526537eb876cc5749aca37c6b11319965fe9f1c7be829d",
+      "ang/crmMsgadm/Preview.js": "a5086ead72e64df1a8484581cbfc8c8708a4d29ba1fb32b00db18c49380a9f53"
+    },
+    "dialogId": "previewMsgDlg",
+    "dependencies": [
+      {
+        "extension": "civicrm",
+        "module": "crmMonaco",
+        "scriptListHash": "ef5c731ba9e76128fa97056cf0f1ed316a3cd670cafcf956683a6591d0848bbc",
+        "scripts": {
+          "ang/crmMonaco.js": "9c9e6ff7c007f86da429755230acbbd594aac8d36a4c33f36c726b12c556523a"
+        }
+      }
+    ]
+  },
+  "~/crmMsgadm/ExpandedEdit.html": {
+    "extension": "message_admin",
+    "module": "crmMsgadm",
+    "scriptListHash": "de1d47acce9d9120de1be56048002c487ea46f2960951818628f527c114eb35c",
+    "scripts": {
+      "ang/crmMsgadm.js": "aa5a652599c94151ff84cb48a268e1c97f0fe140b0695efe2f2e208c02d50a31",
+      "ang/crmMsgadm/Edit.js": "b0707b8632698e036f6c98fbe4ffca58f58acd7d4ae412c6ced657f7b0c498b8",
+      "ang/crmMsgadm/EditContent.js": "6dc92a60692274f8cf526537eb876cc5749aca37c6b11319965fe9f1c7be829d",
+      "ang/crmMsgadm/GenericCtrl.js": "dc3d9383fa39d0f4b904bc452186374588c9b5963584b4ff0b5b9784fdfd3db2"
+    },
+    "dialogId": "expandedEditDlg",
+    "dependencies": [
+      {
+        "extension": "civicrm",
+        "module": "crmMonaco",
+        "scriptListHash": "ef5c731ba9e76128fa97056cf0f1ed316a3cd670cafcf956683a6591d0848bbc",
+        "scripts": {
+          "ang/crmMonaco.js": "9c9e6ff7c007f86da429755230acbbd594aac8d36a4c33f36c726b12c556523a"
+        }
+      }
+    ]
+  }
+}

@@ -2,33 +2,7 @@
   "use strict";
 
   angular
-    .module("afreactDialogs", ["dialogService"])
-    .factory("afreactDialogViews", function () {
-      let pending;
-      return {
-        load: function () {
-          const views = this;
-          // The extension resource URL includes CiviCRM's cache code and may use a configured asset host.
-          const entry = new URL(CRM.afreactDialogs.entry, document.baseURI);
-          if (!["http:", "https:"].includes(entry.protocol))
-            return Promise.reject(new Error("Invalid dialog resource URL"));
-          return (
-            pending ||
-            // oxlint-disable-next-line no-unsanitized/method -- The PHP settings factory resolves this extension-owned module.
-            (pending = import(entry.href).then(
-              function (module) {
-                views.current = module;
-                return module;
-              },
-              function (error) {
-                pending = undefined;
-                throw error;
-              },
-            ))
-          );
-        },
-      };
-    })
+    .module("afreactDialogs", ["dialogService", "afreactPartials"])
     .config([
       "$provide",
       function ($provide) {
@@ -36,7 +10,7 @@
           "$delegate",
           "$templateCache",
           "$q",
-          "afreactDialogViews",
+          "afreactPartialViews",
           function (service, templates, $q, views) {
             const open = service.open;
             const active = new Map();
@@ -48,7 +22,9 @@
                   : $q.reject();
               }
               const allowed = CRM.afreactDialogs?.templates;
-              if (!allowed || !Object.hasOwn(allowed, path) || allowed[path] !== id) {
+              const partials = CRM.afreactPartials?.dialogs;
+              const partial = !!partials && Object.hasOwn(partials, path) && partials[path] === id;
+              if (!partial && (!allowed || !Object.hasOwn(allowed, path) || allowed[path] !== id)) {
                 return open.call(service, id, path, model, options);
               }
               const prepared = $q
@@ -63,14 +39,22 @@
                   ) {
                     throw new Error("Unrecognized compiled dialog module");
                   }
-                  const shell = compiled.wrapper(
-                    path,
-                    typeof template === "string" ? template : template && template.data,
-                  );
-                  if (!shell) return path;
-                  const key = "afreact-dialog:" + path;
-                  templates.put(key, shell);
-                  return key;
+                  const body = (value) => (typeof value === "string" ? value : value && value.data);
+                  const dependencies = compiled.dependencies?.(path) ?? [];
+                  return $q
+                    .all(dependencies.map((key) => templates.get(key)))
+                    .then(function (values) {
+                      const sources = Object.fromEntries(
+                        dependencies.map((key, i) => [key, body(values[i])]),
+                      );
+                      const shell = partial
+                        ? compiled.compiledPartial(path, body(template))
+                        : compiled.wrapper(path, body(template), sources);
+                      if (!shell) return path;
+                      const key = "afreact-dialog:" + path;
+                      templates.put(key, shell);
+                      return key;
+                    });
                 })
                 .catch(function (error) {
                   console.error("Could not prepare the compiled dialog", error);
@@ -103,7 +87,7 @@
       },
     ])
     .directive("afreactDialog", [
-      "afreactDialogViews",
+      "afreactPartialViews",
       function (views) {
         return {
           restrict: "A",
