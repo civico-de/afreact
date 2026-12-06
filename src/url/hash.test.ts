@@ -32,6 +32,29 @@ describe("pageStore", () => {
     setHash("");
   });
 
+  it("keeps a bare flag distinct from an empty string when a search display changes its page", () => {
+    setHash("#/results?event&tag=one&tag&tag=");
+    const params = pageStore.params();
+    params.set("_page", "2");
+    pageStore.write(params);
+    expect(window.location.hash).toBe("#/results?event&tag=one&tag&tag=&_page=2");
+    params.set("event", "two");
+    pageStore.write(params);
+    expect(window.location.hash).toContain("?event=two&");
+  });
+
+  it("keeps the in-page anchor when another search parameter changes", () => {
+    setHash("#?event=a#section");
+    const params = pageStore.params();
+    expect(params.get("event")).toBe("a");
+    params.set("_page", "2");
+    pageStore.write(params);
+    expect(window.location.hash).toBe("#?event=a&_page=2#section");
+    pageStore.write(new URLSearchParams());
+    expect(window.location.hash).toBe("##section");
+    expect(memoryStore("#?event=a#section").params().get("event")).toBe("a#section");
+  });
+
   it("writes with replaceState and keeps the path, the query string and other keys", () => {
     setHash("#/tab?_s=2&Individual1=7");
     const length = window.history.length;

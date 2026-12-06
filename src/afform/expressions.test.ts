@@ -124,6 +124,19 @@ describe("routeTest", () => {
     expect(holds("routeParams.mode !== 'short'", { mode: "short" })).toBe(false);
   });
 
+  it("uses Angular interpolation and comparison for full-page flags and repeated keys", () => {
+    const params: ExpressionContext["routeParams"] = { flag: true, mode: ["basic", "full"] };
+    expect(
+      interpolate("{{routeParams.flag}} {{routeParams.mode}}", { ...context, routeParams: params }),
+    ).toEqual({
+      text: 'true ["basic","full"]',
+    });
+    expect(routeTest("routeParams.flag == '1'")?.(params)).toBe(true);
+    expect(routeTest("routeParams.flag === '1'")?.(params)).toBe(false);
+    expect(routeTest("'basic,full' != routeParams.mode")?.(params)).toBe(false);
+    expect(routeTest("'basic,full' !== routeParams.mode")?.(params)).toBe(true);
+  });
+
   it("leaves every other condition unsupported", () => {
     for (const expression of [
       "::routeParams.event",

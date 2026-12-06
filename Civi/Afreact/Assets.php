@@ -104,6 +104,7 @@ final class Assets {
       ->addPermissions(['administer queues', 'view debug output', ...self::EDIT_MENU_PERMISSIONS]);
     CompiledElements::addAssets();
     ChartKit::addVars();
+    SmartChart::addVars();
     Strings::add();
     // Once per builder: the support report asks both builders' plugins.
     $dispatched = self::class . '::dispatched:' . $builder;

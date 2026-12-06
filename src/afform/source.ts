@@ -1,3 +1,4 @@
+import type { AngularAssets } from "../angular/island";
 import { api4 } from "../api/civi";
 import type { QueryClient } from "@tanstack/react-query";
 import { compileBundle, isModuleFile, type BundleVars, type ModuleFile } from "./bundle";
@@ -47,6 +48,10 @@ export interface AfreactVars {
   similarContacts?: SimilarContactSettings;
   /** chart_kit's scripts and styles in load order, or why they cannot load, while it is enabled. */
   chartKit?: { scripts: string[]; styles: string[] } | { error: string };
+  /** Smart Chart's display module and its ECharts bundle. */
+  smartChart?:
+    | { angular: AngularAssets; bundle: { scripts: string[]; styles: string[] } }
+    | { error: string };
 }
 
 function vars(): AfreactVars {

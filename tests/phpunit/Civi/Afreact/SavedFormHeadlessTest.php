@@ -32,6 +32,50 @@ class SavedFormHeadlessTest extends TestCase implements HeadlessInterface {
     parent::tearDown();
   }
 
+  public function testSelectedPageRetainsBothFormPermissions(): void {
+    $name = 'afsearchAfreactPermissionProbe';
+    $path = 'civicrm/afreact/permission-probe';
+    $required = ['access CiviMember', 'access CiviContribute'];
+    $user = \CRM_Core_Config::singleton()->userPermissionClass;
+    $original = $user->permissions;
+    $settings = \Civi::settings();
+    $forms = $settings->get(Takeover::SETTING);
+    try {
+      Afform::save(checkPermissions: FALSE)
+        ->addRecord([
+          'name' => $name,
+          'type' => 'search',
+          'title' => 'Permission probe',
+          'server_route' => $path,
+          'permission' => $required,
+          'permission_operator' => 'AND',
+          'layout' => '<p>Review</p>',
+        ])
+        ->setLayoutFormat('html')
+        ->execute();
+      $settings->set(Takeover::SETTING, [$name]);
+      $item = \CRM_Core_Menu::get($path);
+      $this->assertSame(FormPage::CALLBACK, $item['page_callback']);
+      foreach ([$required, [$required[0]], [$required[1]], []] as $granted) {
+        $user->permissions = $granted;
+        $allowed = $granted === $required;
+        $this->assertSame($allowed, \CRM_Core_Permission::check("@afform:{$name}"));
+        try {
+          $this->assertSame($name, Afreact::getForm()->setName($name)->execute()->single()['name']);
+          $this->assertTrue($allowed, 'The layout must require both permissions.');
+        }
+        catch (\Civi\API\Exception\UnauthorizedException) {
+          $this->assertFalse($allowed, 'Both permissions must grant access to the layout.');
+        }
+      }
+    }
+    finally {
+      $user->permissions = $original;
+      $settings->set(Takeover::SETTING, $forms);
+      Afform::revert(checkPermissions: FALSE)->addWhere('name', '=', $name)->execute();
+    }
+  }
+
   public function testSavingAFormRefreshesTheCachedLayout(): void {
     $save = static fn (string $text) => Afform::save(checkPermissions: FALSE)
       ->addRecord([

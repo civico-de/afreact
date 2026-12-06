@@ -1140,8 +1140,7 @@ describe("route parameters in the layout", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
-  // deviation:route-params-as-text
-  it("reads a key without value as empty and a repeated key by its last value", async () => {
+  it("reads a popup flag as empty and a repeated key by its last value", async () => {
     renderRouted(
       [{ "#tag": "p", "#children": [{ "#text": "[{{ routeParams.a }}|{{ routeParams.b }}]" }] }],
       "?a&b=1&b=2",

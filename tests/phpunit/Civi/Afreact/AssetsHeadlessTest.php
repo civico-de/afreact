@@ -133,6 +133,36 @@ class AssetsHeadlessTest extends TestCase implements HeadlessInterface {
     $this->assertFalse($snippet['translate']);
   }
 
+  public function testFormsUsingAnInactiveSmartChartProviderStayOnAngular(): void {
+    $chart = ['#tag' => SmartChart::TAG, 'search-name' => 'Options', 'display-name' => 'Chart'];
+    $table = ['#tag' => 'crm-search-display-table', 'search-name' => 'Options', 'display-name' => 'Table'];
+    $html =
+      '<crm-search-display-table search-name="Options" display-name="Table"></crm-search-display-table>'
+      . '<crm-search-display-smart-chart search-name="Options" display-name="Chart"></crm-search-display-smart-chart>';
+    $this->assertFalse(SmartChart::available());
+    $this->assertFalse((new MarkupSupport())->html($html));
+    $this->assertFalse(LayoutSupport::supported([$table, $chart]));
+    Assets::load();
+    $this->assertArrayNotHasKey('smartChart', $this->vars());
+  }
+
+  public function testSmartChartAcceptsOnlyAnEmptyNamedDisplayHost(): void {
+    foreach ([
+      ['search-name="Report" display-name="Chart"', '', TRUE],
+      ['search-name="Report" display-name="Chart" filters="{}"', ' ', TRUE],
+      ['display-name="Chart"', '', FALSE],
+      ['search-name="Report" display-name="{{ controller.display }}"', '', FALSE],
+      ['search-name="Report" display-name="Chart" ng-click="run()"', '', FALSE],
+      ['search-name="Report" display-name="Chart"', '<p>Content</p>', FALSE],
+    ] as [$attributes, $children, $accepted]) {
+      $document = new \DOMDocument();
+      $document->loadXML('<chart ' . $attributes . '>' . $children . '</chart>');
+      $element = $document->documentElement;
+      $this->assertInstanceOf(\DOMElement::class, $element);
+      $this->assertSame($accepted, SmartChartHost::named($element));
+    }
+  }
+
   public function testLoadHandsChartsChartKitsAssetsInBundleOrder(): void {
     Assets::load();
     $chartKit = $this->vars()['chartKit'];

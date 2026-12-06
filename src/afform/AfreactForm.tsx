@@ -9,13 +9,16 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { api4, errorMessage, isApiError } from "../api/civi";
 import { DebugFacts, debugMode, DebugSection } from "../debug/debug";
 import { crmAlert } from "../html";
 import { RouteOptionsContext } from "../search/displayFilters";
 import type { ExpressionContext } from "./expressions";
-import { DisplayCountContext, useHashParams } from "../url/UrlState";
+import { pageStore } from "../url/hash";
+import { pageRoute } from "../url/pageRoute";
+import { DisplayCountContext, useHashParams, useParamStore } from "../url/UrlState";
 import { uploadAll, UploadsContext, type Uploads, type UploadsState } from "./fields/upload";
 import {
   FormContext,
@@ -41,6 +44,7 @@ import {
   type PrefillItem,
   type Submission,
 } from "./model";
+import { scoreChallenge } from "./Captcha";
 import { replacePageTitle, titleWithLabels } from "./pageTitle";
 import { announceSaved } from "./popup";
 import { countDisplays } from "./SearchFieldset";
@@ -60,6 +64,7 @@ interface SubmitResponse {
 
 interface SubmitRequest {
   values: Submission;
+  challenge?: () => Promise<string>;
   /** The response of a submit whose uploads failed: the retry only uploads. */
   saved?: SubmitResponse[];
 }
@@ -177,7 +182,7 @@ async function loadForm(
  */
 export function formExpressions(
   strings: FormDefinition["strings"],
-  params: Record<string, string>,
+  params: ExpressionContext["routeParams"],
 ): ExpressionContext {
   const own = new Map(Array.isArray(strings) ? [] : Object.entries(strings));
   return {
@@ -517,6 +522,12 @@ function LoadedForm(props: LoadedFormProps) {
   const [uploading, setUploading] = useState<string | null>(null);
   /** Counts the files chosen or removed, which change the form without changing its data. */
   const [fileChanges, setFileChanges] = useState(0);
+  const paramStore = useParamStore();
+  const challengeVersion = useRef(0);
+  useLayoutEffect(() => {
+    challengeVersion.current++;
+  }, [data, fileChanges, hashKey]);
+
   /** The captcha's response, and the failed submissions after which it is void. */
   const captchaResponse = useRef<string | null>(null);
   const [submitFailures, setSubmitFailures] = useState(0);
@@ -526,7 +537,7 @@ function LoadedForm(props: LoadedFormProps) {
   /** afForm's submissionResponse: what Afform.submit returned for the submit under way. */
   const submissionResponse = useRef<SubmitResponse[] | undefined>(undefined);
   const save = useMutation({
-    mutationFn: async ({ values, saved }: SubmitRequest) => {
+    mutationFn: async ({ values, saved, challenge }: SubmitRequest) => {
       // deviation:form-error-own-response
       // A failed Afform.submit has no response (upstream bug: afForm's crmFormError sends the last).
       submissionResponse.current = saved;
@@ -534,7 +545,13 @@ function LoadedForm(props: LoadedFormProps) {
         saved ??
         (await withStatus(
           { error: ts("Not Saved") },
-          api4<SubmitResponse>("Afform", "submit", { name, args, values }),
+          api4<SubmitResponse>("Afform", "submit", {
+            name,
+            args,
+            values: challenge
+              ? { ...values, extra: { ...values.extra, recaptcha: await challenge() } }
+              : values,
+          }),
         ));
       submissionResponse.current = response;
       const token = response[0]?.token;
@@ -571,7 +588,8 @@ function LoadedForm(props: LoadedFormProps) {
       }
       if (redirect) window.location.href = redirectUrl(redirect);
     },
-    onError: (error, { values, saved }) => {
+    onError: (error, { values, saved, challenge }) => {
+      if (challenge && !root.current) return;
       // Only a response Afform.submit received is used up; an upload retry sends none.
       if (submissionResponse.current) {
         setFailure(null);
@@ -696,7 +714,13 @@ function LoadedForm(props: LoadedFormProps) {
   // A redirect keeps the form busy until the browser leaves the page.
   const busy = save.isPending || !!saved?.redirect;
   // afCore's watch on $location.search() binds routeParams anew whenever the route changes.
-  const expressions = useMemo(() => formExpressions(form.strings, route), [form, route]);
+  const pageHash = useSyncExternalStore(paramStore.subscribe, () =>
+    paramStore === pageStore ? window.location.hash : null,
+  );
+  const expressions = useMemo(
+    () => formExpressions(form.strings, pageHash === null ? route : pageRoute(pageHash)),
+    [form.strings, pageHash, route],
+  );
   const displays = useMemo(() => countDisplays(form.layout), [form]);
   const [itemKeys] = useState(() => new Map<string, number[]>());
   const [autofilled] = useState(() => new Map<string, Filled>());
@@ -862,7 +886,18 @@ function LoadedForm(props: LoadedFormProps) {
     // deviation:captcha-response-both-keys
     // core's recaptcha extension validates extra.recaptcha2, formprotection extra.recaptcha.
     const captcha = response === null ? {} : { recaptcha2: response, recaptcha: response };
-    save.mutate({ values: submission(data, captcha), saved: retry?.response });
+    const version = challengeVersion.current;
+    save.mutate({
+      values: submission(data, captcha),
+      saved: retry?.response,
+      challenge: scoreChallenge(
+        findElements(form.layout, "crm-recaptcha3"),
+        () =>
+          !!root.current &&
+          challengeVersion.current === version &&
+          paramStore.params().toString() === hashKey,
+      ),
+    });
   }
 
   // Read after every render, also a flushSync(); both hold where the submit button is disabled.

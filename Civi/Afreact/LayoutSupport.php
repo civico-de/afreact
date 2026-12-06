@@ -9,30 +9,6 @@ namespace Civi\Afreact;
  */
 final class LayoutSupport {
 
-  /** @var array<string, int>|null */
-  private static ?array $tags = NULL;
-
-  /** Plain HTML shared with the React renderer and the custom elements it handles. */
-  public static function supportsTag(string $tag): bool {
-    self::$tags ??= array_flip([
-      ...(
-        array_filter(Record::readJsonFile(__DIR__ . '/html-tags.json'), 'is_string')
-        ?: throw new \RuntimeException('Missing supported HTML tags.')
-      ),
-      ...array_keys(DisplaySupport::TAGS),
-      'button',
-      'af-entity',
-      'af-field',
-      'af-form',
-      'af-tab',
-      'af-tabset',
-      'af-search-param-sets',
-      'crm-recaptcha2',
-      'crm-turnstile',
-    ]);
-    return isset(self::$tags[$tag]);
-  }
-
   /** @param array<mixed> $node */
   public static function expandedBlock(string $tag, array $node): bool {
     return str_starts_with($tag, 'afblock-') && is_array($node['#children'] ?? NULL);
@@ -56,7 +32,8 @@ final class LayoutSupport {
   private static function nodeSupported(array $node): bool {
     $tag = Record::string($node, '#tag') ?? '';
     return (
-      ($tag === '' || self::supportsTag($tag) || self::expandedBlock($tag, $node))
+      ($tag === '' || LayoutTags::supported($tag) || self::expandedBlock($tag, $node))
+      && SmartChartHost::compiled($tag, $node)
       && self::displaySupported($tag, $node)
       && self::attributesSupported($tag, $node)
       && self::supported(Record::array($node, '#children'))
@@ -81,7 +58,7 @@ final class LayoutSupport {
    */
   private static function attributesSupported(string $tag, array $node): bool {
     foreach ($node as $attribute => $value) {
-      if (!LayoutAttributes::supported($tag, $attribute, $value)) {
+      if (!LayoutAttributes::supported($tag, $attribute, $value, $node)) {
         return FALSE;
       }
     }

@@ -23,6 +23,15 @@ leaves a form on its classic renderer if a block is missing from its effective
 layout. A React preview names the missing block before opening the form for
 editing. A registered block with an empty layout is valid.
 
+On the normal form URL, a condition such as `ng-if="routeParams.event"`
+can show or hide a text notice, including nested text taken from the URL.
+If the condition wraps a field, action button or another component,
+production mode keeps the original renderer for the whole form.
+
+An Afform can combine a React table with a Smart Chart display. React
+passes the fieldset filters to the installed Smart Chart extension, which
+draws the chart and supplies its controls.
+
 The Site Token form shipped with CiviCRM 6.20.4 references
 `afblock-name-sitetoken`. On installations where that block is absent, its
 normal route uses the classic renderer.
@@ -41,6 +50,7 @@ Elements:
 | a block's directive name (`afblock-contact-email`, …) | another layout embedded |
 | `af-search-param-sets` | saved sets of a search form's filters and columns; inside a search `af-fieldset` |
 | `crm-recaptcha2`, `crm-turnstile` | a captcha inside `af-form`: `recaptchatheme`, and `recaptchakey`, which the providing extension's change set writes (core's recaptcha or formprotection) |
+| `crm-recaptcha3` | FormProtection supplies `recaptchakey`. A valid submission obtains a single-use token and sends it in `extra.recaptcha`. |
 
 Attributes on any element:
 
@@ -96,7 +106,9 @@ Text nodes carry Angular expressions in `{{ }}`. Core's layouts use
 variables their own controllers set (`{{options.client.id}}`). Every form's
 scope also holds afCore's `routeParams`, the route's parameters, so a layout
 can show `{{ routeParams.event }}` or show a part only on some routes
-(`ng-if="routeParams.event"`).
+(`ng-if="routeParams.event"`). On a page, `#?event` means true,
+`#?event=` means an empty string, and `#?event=a&event=b` displays as
+`["a","b"]`. In a popup the same expressions read the last value as text.
 
 ## Three layout formats
 

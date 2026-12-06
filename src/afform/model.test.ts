@@ -32,6 +32,13 @@ describe("routeArgs", () => {
     expect(routeParams({ hash: "" })).toEqual({});
   });
 
+  // deviation:route-params-as-text
+  it("keeps fields and submit arguments as text for bare and repeated keys", () => {
+    const location = { search: "", hash: "#?flag&value=one&value=two" };
+    expect(routeParams(location)).toEqual({ flag: "", value: "two" });
+    expect(routeArgs(location, [])).toEqual({ flag: "", value: "two" });
+  });
+
   // deviation:route-args-query-string
   it("lets the hash win over the query string", () => {
     expect(routeArgs({ search: "?Individual1=1", hash: "#?Individual1=2" }, [])).toEqual({

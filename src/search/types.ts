@@ -181,6 +181,8 @@ export interface DisplaySettings {
   parent_field?: string;
 }
 
+export const SMART_CHART_TAG = "crm-search-display-smart-chart";
+
 /** The SearchKit display types the renderer shows, by the suffix of their element. */
 export const DISPLAY_TYPES = ["table", "list", "grid", "tree", "batch", "chart-kit"] as const;
 export type DisplayType = (typeof DISPLAY_TYPES)[number];

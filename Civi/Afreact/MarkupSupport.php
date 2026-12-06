@@ -11,7 +11,7 @@ namespace Civi\Afreact;
 final class MarkupSupport {
 
   /**
-   * The one ng-if React evaluates itself.
+   * Core condition controlling submit button visibility.
    */
   public const SUBMIT_BUTTON_IF = 'afform.showSubmitButton';
 
@@ -65,15 +65,18 @@ final class MarkupSupport {
   private function supportsElement(\DOMElement $element): bool {
     $tag = $element->tagName;
     foreach ($element->attributes as $attribute) {
-      if (!LayoutAttributes::supported($tag, $attribute->name, $attribute->value)) {
+      if (!LayoutAttributes::supported($tag, $attribute->name, $attribute->value, $element)) {
         return FALSE;
       }
+    }
+    if ($tag === SmartChart::TAG) {
+      return SmartChartHost::named($element) && SmartChart::available();
     }
     if (isset($this->compiled[$tag])) {
       return CompiledLayout::emptyHost($element);
     }
     if (!str_starts_with($tag, 'afblock-')) {
-      return LayoutSupport::supportsTag($tag);
+      return LayoutTags::supported($tag);
     }
     if (!isset($this->checkedBlocks[$tag])) {
       // A reference to a block already being checked is a cycle.

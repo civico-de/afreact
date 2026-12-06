@@ -6,7 +6,12 @@ import { chartKitMissing } from "../search/ElementDisplay";
 import { parseFiltersAttribute, readsOptions, type DisplayFilters } from "../search/displayFilters";
 import { columnNote, settingsOf, unsupportedFeatures } from "../search/rows";
 import { referencedTasks } from "../search/searchTasks";
-import { displayTypeOf, isDisplaySettings, type DisplaySettings } from "../search/types";
+import {
+  SMART_CHART_TAG,
+  displayTypeOf,
+  isDisplaySettings,
+  type DisplaySettings,
+} from "../search/types";
 import { holds } from "./conditions";
 import { parseRowConditions, rowConditionTokens, ROW_CONDITIONS } from "./rowConditions";
 import { interpolate, routeTest, type RouteTest } from "./expressions";
@@ -149,6 +154,7 @@ export type NodeKind =
   | "adminListMenu"
   | "paramSets"
   | "recaptcha"
+  | "recaptcha3"
   | "turnstile"
   | "element";
 
@@ -160,10 +166,14 @@ export interface CaptchaNotes {
 }
 
 /** A captcha's notes; each extension that provides one writes its site key into the markup. */
-export const CAPTCHA_NOTES: Record<"recaptcha" | "turnstile", CaptchaNotes> = {
+export const CAPTCHA_NOTES: Record<"recaptcha" | "recaptcha3" | "turnstile", CaptchaNotes> = {
   recaptcha: {
     outside: "crm-recaptcha2 outside af-form",
     keyless: "ReCaptcha without a site key, which the recaptcha or formprotection extension adds",
+  },
+  recaptcha3: {
+    outside: "crm-recaptcha3 outside af-form",
+    keyless: "ReCaptcha v3 without a site key, which the formprotection extension adds",
   },
   turnstile: {
     outside: "crm-turnstile outside af-form",
@@ -173,7 +183,8 @@ export const CAPTCHA_NOTES: Record<"recaptcha" | "turnstile", CaptchaNotes> = {
 
 /** The site key the providing extension writes into the markup, even where none is set. */
 export function captchaSiteKey(node: ElementNode): string {
-  return typeof node.recaptchakey === "string" ? node.recaptchakey : "";
+  const key = typeof node.recaptchakey === "string" ? node.recaptchakey.trim() : "";
+  return node["#tag"] === "crm-recaptcha3" && key === "foo" ? "" : key;
 }
 
 export const SUBMIT_BUTTON_CONDITION = "afform.showSubmitButton";
@@ -229,6 +240,7 @@ export function renderedKind(
   if (tag === "af-admin-list-menu") return "adminListMenu";
   if (tag === "af-search-param-sets") return "paramSets";
   if (tag === "crm-recaptcha2") return "recaptcha";
+  if (tag === "crm-recaptcha3") return "recaptcha3";
   if (tag === "crm-turnstile") return "turnstile";
   if (tag === "af-entity") return "entity";
   if (tag === "af-field") return "field";
@@ -238,7 +250,7 @@ export function renderedKind(
   if (tag === "button" && node["ng-click"] === "afform.submit()") return "submit";
   if (tag === "button" && node["ng-click"] === "afform.submitDraft()") return "draft";
   if (tag === "button" && isResetButton(node)) return "reset";
-  if (displayTypeOf(tag) !== null) return "search";
+  if (tag === SMART_CHART_TAG || displayTypeOf(tag) !== null) return "search";
   if (tag === "af-tabset") return "tabset";
   // A tab set renders its own tabs; anywhere else a tab has no set.
   if (tag === "af-tab") return "tab";
@@ -544,7 +556,16 @@ function inputProblems(defn: FieldDefn): string[] {
 /** The display's notes, and those its table shows whatever the rows. */
 function searchProblems(node: ElementNode, scope: Scope): string[] {
   const check = searchDisplayCheck(node, scope.options, scope.tab);
-  if (check.filters === null || !check.settings) return check.notes;
+  if (check.filters === null) return check.notes;
+  if (node["#tag"] === SMART_CHART_TAG) {
+    const assets = window.CRM.vars?.afreact?.smartChart;
+    if (!assets) return [...check.notes, ts("Smart Chart is unavailable.")];
+    if ("error" in assets) return [...check.notes, assets.error];
+    return check.settings && typeof node["api-entity"] === "string"
+      ? check.notes
+      : [...check.notes, ts("Smart Chart display settings are unavailable.")];
+  }
+  if (!check.settings) return check.notes;
   const type = displayTypeOf(node["#tag"]) ?? "table";
   // A chart's columns are read by core's own element.
   const columns =
@@ -667,6 +688,7 @@ const KIND_PROBLEMS: Record<NodeKind, (node: ElementNode, scope: Scope) => strin
   ],
   paramSets: (_node, scope) => (scope.filters ? [] : [PARAM_SETS_OUTSIDE_NOTE]),
   recaptcha: captchaProblems(CAPTCHA_NOTES.recaptcha),
+  recaptcha3: captchaProblems(CAPTCHA_NOTES.recaptcha3),
   turnstile: captchaProblems(CAPTCHA_NOTES.turnstile),
   element: (node, scope) => [...elementProblems(node), ...childProblems(node, scope)],
 };
@@ -714,6 +736,7 @@ export function taskDisplays(layout: LayoutNode[]): TaskDisplay[] {
     if (!isElement(node)) return [];
     const children = taskDisplays(node["#children"] ?? []);
     const { "search-name": search, "display-name": display, settings } = node;
+    if (node["#tag"] === SMART_CHART_TAG) return children;
     if (renderedKind(node) !== "search" || typeof search !== "string") return children;
     if (typeof display !== "string" || !isDisplaySettings(settings)) return children;
     const type = displayTypeOf(node["#tag"]) ?? "table";

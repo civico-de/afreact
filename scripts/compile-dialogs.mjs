@@ -126,7 +126,8 @@ export function buildDialogs(core) {
     'import {DialogField, repeatedOptions} from "./fields";\n' +
     'import {ModelSelect} from "../kit/ModelSelect";\n' +
     'import {readKey, TextInput} from "./inputs";\n' +
-    'import {PreviewFrame, PreviewTabs, repeatKey, angularEqual} from "./preview";\n' +
+    'import {angularEqual} from "../angular/equality";\n' +
+    'import {PreviewFrame, PreviewTabs, repeatKey} from "./preview";\n' +
     "export const dialogs = {\n" +
     registrations.join(",\n") +
     "\n};\n";

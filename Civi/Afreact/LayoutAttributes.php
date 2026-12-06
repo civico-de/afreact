@@ -30,9 +30,10 @@ final class LayoutAttributes {
     'crm-ui-editable' => TRUE,
   ];
 
-  public static function supported(string $tag, string|int $attribute, mixed $value): bool {
+  /** @param array<mixed>|\DOMElement $node */
+  public static function supported(string $tag, string|int $attribute, mixed $value, array|\DOMElement $node): bool {
     return match ($attribute) {
-      'ng-if' => self::supportsCondition($tag, $value),
+      'ng-if' => self::supportsCondition($tag, $value) || RouteNotice::supported($node),
       'ng-href' => self::supportsLink($tag, $value),
       default => !isset(self::ANGULAR_ATTRIBUTES[$attribute]),
     };

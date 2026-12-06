@@ -1,21 +1,21 @@
 import { renderQueryString } from "nuqs/adapters/custom";
+import { pageHashParts, popupHash, retainPageFlags } from "./pageRoute";
 
 /**
  * The parameters of a URL hash as Angular's $location reads them: `#?a=1` and `#/path?a=1`
  * carry `a`, the part before `?` is a route path that belongs to someone else.
  */
 export function splitHash(hash: string): { path: string; params: URLSearchParams } {
-  const body = hash.replace(/^#/, "");
-  const query = body.indexOf("?");
-  return query < 0
-    ? { path: body, params: new URLSearchParams() }
-    : { path: body.slice(0, query), params: new URLSearchParams(body.slice(query + 1)) };
+  const { path, query } = pageHashParts(hash);
+  return { path, params: new URLSearchParams(query) };
 }
 
 /** The hash for `path` and `params`, empty when both are. */
-export function joinHash(path: string, params: URLSearchParams): string {
-  const query = renderQueryString(params);
-  return path || query ? `#${path}${query}` : "";
+export function joinHash(path: string, params: URLSearchParams, previousHash = ""): string {
+  const serialized = renderQueryString(params);
+  const query = previousHash ? retainPageFlags(serialized, previousHash) : serialized;
+  const { anchor } = pageHashParts(previousHash);
+  return path || query || anchor ? `#${path}${query}${anchor}` : "";
 }
 
 /** Where the URL state of one custom element lives: the page's hash, or a popup's own copy. */
@@ -66,7 +66,7 @@ function createPageStore(): ParamStore {
     params: () => splitHash(window.location.hash).params,
     write(params, options) {
       const { pathname, search, hash } = window.location;
-      const next = joinHash(splitHash(hash).path, params);
+      const next = joinHash(splitHash(hash).path, params, hash);
       if (next === hash || (next === "" && hash === "#")) return;
       const url = `${pathname}${search}${next}`;
       if (options?.push) window.history.pushState(window.history.state, "", url);
@@ -90,7 +90,7 @@ export const pageStore = createPageStore();
 /** A popup's parameters: its URL's hash, as afCore reads the dialog's urlHash; writes stay in the popup. */
 export function memoryStore(hash: string): ParamStore {
   const { notify, add } = listenerSet();
-  let current = splitHash(hash).params;
+  let current = splitHash(popupHash(hash)).params;
   return {
     params: () => new URLSearchParams(current),
     write(params) {

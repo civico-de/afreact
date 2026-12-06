@@ -70,7 +70,7 @@ function ParamSets() {
   );
 }
 import { CompiledElement } from "./CompiledElement";
-import { Recaptcha2, Turnstile } from "./Captcha";
+import { Recaptcha2, Recaptcha3, Turnstile } from "./Captcha";
 import { Menu } from "../search/Menu";
 import type { ElementNode, EntityItem, FieldDefn, FormData, LayoutNode, Scope } from "./types";
 import { isElement, isFieldDefn } from "./types";
@@ -135,7 +135,10 @@ export interface FormState {
   /** afForm.submitDraft() and the state its buttons show; undefined outside af-form. */
   draft?: { status: DraftStatus; save: () => void };
   /** The captcha's response, sent as extra.recaptcha2 and extra.recaptcha, and the failed submissions that void it. */
-  captcha?: { respond: (response: string | null) => void; failures: number };
+  captcha?: {
+    respond: (response: string | null) => void;
+    failures: number;
+  };
   /** afCore's addTitle(): a search display reports the labels of its filters. */
   addTitle: (labels: string[]) => void;
 }
@@ -229,6 +232,8 @@ const KIND_VIEWS: Record<NodeKind, (props: { node: ElementNode }) => ReactNode> 
   paramSets: ParamSets,
   recaptcha: ({ node }: { node: ElementNode }) =>
     useContext(HiddenContext) !== null ? null : <Recaptcha2 node={node} />,
+  recaptcha3: ({ node }: { node: ElementNode }) =>
+    useContext(HiddenContext) !== null ? null : <Recaptcha3 node={node} />,
   turnstile: ({ node }: { node: ElementNode }) =>
     useContext(HiddenContext) !== null ? null : <Turnstile node={node} />,
   element: Element,
@@ -531,8 +536,10 @@ function SubmitButtonCondition({ node }: { node: ElementNode }) {
 
 /** ngIf on a route parameter: the element renders while the test holds on the route as it is now. */
 function RouteCondition({ node }: { node: ElementNode }) {
-  const { routeParams } = useForm();
-  return routeCondition(node)?.(routeParams) ? <Rendered node={node} after="ng-if" /> : null;
+  const { expressions } = useForm();
+  return routeCondition(node)?.(expressions.routeParams) ? (
+    <Rendered node={node} after="ng-if" />
+  ) : null;
 }
 
 function FieldsetNode({ node }: { node: ElementNode }) {

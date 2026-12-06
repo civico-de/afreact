@@ -46,7 +46,7 @@ final class CompiledManifest {
     return (
       in_array($tag, array_keys($exports, 1, TRUE), TRUE)
       && !isset($exports[$element])
-      && !LayoutSupport::supportsTag($tag)
+      && !LayoutTags::supported($tag)
       && !str_starts_with($tag, 'afblock-')
       && preg_match('/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/D', $tag) === 1
       && preg_match('/^afreact-compiled-[a-z0-9]+(?:-[a-z0-9]+)*$/D', $element) === 1

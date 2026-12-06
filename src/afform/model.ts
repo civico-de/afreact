@@ -98,7 +98,10 @@ export const isExtraScope = (scope: Scope): boolean => scope === EXTRA_SCOPE || 
  * The values afForm submits and announces: extra fields as one record, `extra: {fields}`, beside
  * the values elements add to data.extra, such as a captcha's response.
  */
-export type Submission = Record<string, EntityItem[] | ({ fields: Values } & Values)>;
+type ExtraSubmission = { fields: Values } & Values;
+export type Submission = Record<string, EntityItem[] | ExtraSubmission> & {
+  extra: ExtraSubmission;
+};
 
 export function submission(data: FormData, beside: Values = {}): Submission {
   // Always, as afForm: the server stores what is sent, and prefills a missing entity's definition.
@@ -117,11 +120,8 @@ export function draftValues(data: FormData): Submission {
     const { [CHECKOUT_PARAMS]: _, ...fields } = item.fields;
     return { ...item, fields };
   };
-  return Object.fromEntries(
-    Object.entries(submission(data)).map(([entity, items]) => [
-      entity,
-      Array.isArray(items) ? items.map(without) : without(items),
-    ]),
+  return submission(
+    Object.fromEntries(Object.entries(data).map(([entity, items]) => [entity, items.map(without)])),
   );
 }
 
@@ -136,7 +136,7 @@ function queryParams(query: string): Record<string, string> {
 /** afCore's routeParams: the hash parameters ("#?Individual1=5"), not the page's query string. */
 export function routeParams(location: { hash: string }): Record<string, string> {
   // deviation:route-params-as-text
-  // As afCore reads a popup's: a key without value is "", a repeated key keeps its last value.
+  // Field defaults and submission arguments use the last string value, including in popups.
   return Object.fromEntries(splitHash(location.hash).params);
 }
 

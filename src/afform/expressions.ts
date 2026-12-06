@@ -4,12 +4,15 @@
  * afCore's `routeParams.name`. Anything else is reported as unsupported.
  */
 
+import { angularEqual } from "../angular/equality";
+import type { ExpressionParams } from "../url/pageRoute";
+
 export interface ExpressionContext {
   translate: (text: string) => string;
   /** CRM.url, which takes the query as an object or as a string. */
   url: (path: string, query?: Record<string, string | number> | string) => string;
   /** afCore's routeParams as the route stands now. */
-  routeParams: Record<string, string>;
+  routeParams: ExpressionParams;
 }
 
 const LITERAL = String.raw`'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"`;
@@ -76,15 +79,15 @@ export function routeParamName(expression: string): string | null {
 }
 
 /** A route parameter's value, undefined where the route lacks it. */
-export function routeParam(params: Record<string, string>, name: string): string | undefined {
+function routeParam(params: ExpressionParams, name: string) {
   return Object.hasOwn(params, name) ? params[name] : undefined;
 }
 
-export type RouteTest = (params: Record<string, string>) => boolean;
+export type RouteTest = (params: ExpressionParams) => boolean;
 
 /**
  * An ngIf condition on a route parameter: its truth, its negation, or its (in)equality with a
- * string literal; null for any other condition. Loose and strict equality agree on these.
+ * string literal; null for any other condition.
  */
 export function routeTest(expression: string): RouteTest | null {
   const text = expression.trim();
@@ -107,14 +110,20 @@ export function routeTest(expression: string): RouteTest | null {
     throw error;
   }
   const equal = operator.startsWith("=");
-  return (params) => (routeParam(params, name) === value) === equal;
+  return (params) => {
+    const actual = routeParam(params, name);
+    return (operator.length === 3 ? actual === value : angularEqual(actual, value)) === equal;
+  };
 }
 
 /** One expression between {{ }}; null when it is not one of the supported calls. */
 export function evaluateExpression(expression: string, context: ExpressionContext): string | null {
   const param = routeParamName(expression);
   // $interpolate shows undefined as "".
-  if (param !== null) return routeParam(context.routeParams, param) ?? "";
+  if (param !== null) {
+    const value = routeParam(context.routeParams, param);
+    return Array.isArray(value) ? JSON.stringify(value) : String(value ?? "");
+  }
   const match = CALL.exec(expression.trim());
   if (!match) return null;
   const [, name, argument = "''", query] = match;

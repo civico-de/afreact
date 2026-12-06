@@ -6,6 +6,15 @@ All notable changes to this extension are documented in this file. The format fo
 
 ## [Unreleased]
 
+### Added
+
+- React can render nested form notices that read URL parameters. Conditions around
+  editable fields continue to use the original Afform renderer.
+- Afforms can combine React search tables with Smart Chart displays. The installed
+  Smart Chart extension renders the chart and receives the form's current filters.
+- Forms with FormProtection's score-based reCAPTCHA request a fresh token for each
+  submission attempt after local validation. FormProtection verifies it on the server.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added

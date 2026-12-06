@@ -19,7 +19,8 @@ import { api4, errorMessage, isRecord } from "../api/civi";
 import { AfreactSearch } from "../search/AfreactSearch";
 import { savedColumnsOf } from "../search/ColumnPicker";
 import { evaluateDisplayFilters, routeKeys, RouteOptionsContext } from "../search/displayFilters";
-import { displayTypeOf } from "../search/types";
+import { SmartChart } from "../search/SmartChart";
+import { SMART_CHART_TAG, displayTypeOf } from "../search/types";
 import {
   defaultValues,
   fieldsetReducer,
@@ -499,6 +500,34 @@ export function FieldsetDisplay({ node, formName, onLabels }: FieldsetDisplayPro
     ...(values ? filterValues(values) : {}),
     ...own,
   });
+  const enabled = (fieldset?.ready ?? true) && (tab?.shown ?? true);
+  if (node["#tag"] === SMART_CHART_TAG) {
+    return (
+      <>
+        {notes}
+        {inTab && node["total-count"] === TAB_COUNT && (
+          <TabCount search={search} display={display} afform={formName} filters={own} />
+        )}
+        {enabled && (
+          <SmartChart
+            search={search}
+            display={display}
+            formName={formName}
+            entity={node["api-entity"]}
+            settings={check.settings}
+            ownFilters={own}
+            readFormFilters={() => {
+              if (!fieldset) return {};
+              return filterValues(
+                check.settings?.button ? fieldset.latestValues.current : fieldset.applied,
+              );
+            }}
+            onLabels={fieldset ? onLabels : undefined}
+          />
+        )}
+      </>
+    );
+  }
   return (
     <>
       {notes}
@@ -523,7 +552,7 @@ export function FieldsetDisplay({ node, formName, onLabels }: FieldsetDisplayPro
         afform={formName}
         filters={merged(fieldset?.applied)}
         readTyped={() => merged(fieldset?.latestValues.current)}
-        enabled={(fieldset?.ready ?? true) && (tab?.shown ?? true)}
+        enabled={enabled}
         onLabels={fieldset ? onLabels : undefined}
         onColumns={fieldset?.reportColumns}
       />
