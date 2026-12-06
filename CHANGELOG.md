@@ -6,6 +6,8 @@ All notable changes to this extension are documented in this file. The format fo
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06
+
 ### Added
 
 - React can render nested form notices that read URL parameters. Conditions around
@@ -200,7 +202,8 @@ All notable changes to this extension are documented in this file. The format fo
   the renderer cannot draw in it, and a form notes any part it cannot draw instead of dropping it.
 - Markup and classes follow core's Angular templates, so the CiviCRM theme styles both alike.
 
-[Unreleased]: https://github.com/civico-de/afreact/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/civico-de/afreact/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/civico-de/afreact/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/civico-de/afreact/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/civico-de/afreact/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/civico-de/afreact/compare/v0.3.1...v0.3.2
