@@ -12,7 +12,8 @@ export function ClearButton({
   return (
     <a
       role="button"
-      tabIndex={0}
+      tabIndex={hidden ? -1 : 0}
+      aria-hidden={hidden || undefined}
       className="crm-hover-button"
       title={ts("Clear")}
       aria-label={ts("Clear")}
