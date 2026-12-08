@@ -138,12 +138,14 @@ class GetFormHeadlessTest extends TestCase implements HeadlessInterface, Transac
   public function testStringsCarryTheTranslationsOfTheFormsTexts(): void {
     $this->assertSame([], $this->form('afformAfreactDemoContact')['strings']);
 
+    // From core 6.22 a markup block is one string, translated in the partial; a ts() call in
+    // the markup stays a string of its own on every version.
     WordReplacement::create(checkPermissions: FALSE)
-      ->setValues(['find_word' => 'Learn more...', 'replace_word' => 'Read on', 'match_type' => 'exactMatch'])
+      ->setValues(['find_word' => 'Configure', 'replace_word' => 'Set up', 'match_type' => 'exactMatch'])
       ->execute();
     // ts() keeps the replacements it read in a static.
     unset(\Civi::$statics[\CRM_Core_I18n::class]);
-    $this->assertSame(['Learn more...' => 'Read on'], $this->form('afsearchManageACLs')['strings']);
+    $this->assertSame(['Configure' => 'Set up'], $this->form('afsearchManageACLs')['strings']);
   }
 
   public function testMissingBlockKeepsItsNameAndDoesNotUseInlineChildrenAsABlock(): void {
