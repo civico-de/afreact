@@ -1,0 +1,3534 @@
+{
+    "roots": {
+        "FieldDefn": {
+            "object": {
+                "afform_default": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean",
+                            "string"
+                        ]
+                    }
+                },
+                "data_type": {
+                    "optional": true,
+                    "shape": {
+                        "literal": [
+                            "Boolean",
+                            "Date",
+                            "Integer",
+                            "String",
+                            "Text",
+                            "Timestamp"
+                        ]
+                    }
+                },
+                "dfk_entities": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null"
+                        ]
+                    }
+                },
+                "fk_entity": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "help_post": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "help_pre": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null"
+                        ]
+                    }
+                },
+                "input_attrs": {
+                    "optional": true,
+                    "shape": {
+                        "list": [],
+                        "object": {
+                            "autoOpen": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "autofill": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "cols": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "control_field": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "date": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "end_date_years": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "filter": {
+                                "optional": true,
+                                "shape": {
+                                    "object": {
+                                        "contact_type": {
+                                            "optional": false,
+                                            "shape": {
+                                                "scalar": [
+                                                    "string"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "label": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "max": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "maxlength": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "min": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "multiple": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "placeholder": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "quickAdd": {
+                                "optional": true,
+                                "shape": {
+                                    "list": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            },
+                            "rows": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "size": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "start_date_years": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "step": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "number"
+                                    ]
+                                }
+                            },
+                            "time": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            }
+                        },
+                        "scalar": [
+                            "null"
+                        ]
+                    }
+                },
+                "input_type": {
+                    "optional": true,
+                    "shape": {
+                        "literal": [
+                            "ChainSelect",
+                            "CheckBox",
+                            "Date",
+                            "DisplayOnly",
+                            "Email",
+                            "EntityRef",
+                            "File",
+                            "Hidden",
+                            "Number",
+                            "Radio",
+                            "Range",
+                            "RichTextEditor",
+                            "Select",
+                            "Text",
+                            "TextArea",
+                            "Toggle",
+                            "Url"
+                        ]
+                    }
+                },
+                "is_date": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "label": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "boolean",
+                            "string"
+                        ]
+                    }
+                },
+                "name": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "options": {
+                    "optional": true,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "abbr": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "color": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "description": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "grouping": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "icon": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "id": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean",
+                                            "number",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "label": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "name": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "required": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "search_operator": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "search_range": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "serialize": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null",
+                            "number"
+                        ]
+                    }
+                },
+                "suffix": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "template": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                }
+            }
+        },
+        "GridRun": {
+            "object": {
+                "editable": {
+                    "optional": false,
+                    "shape": {
+                        "map": []
+                    }
+                },
+                "labels": {
+                    "optional": false,
+                    "shape": {
+                        "list": []
+                    }
+                },
+                "rows": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "columns": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "dataType": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "label": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "val": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "data": {
+                                    "optional": false,
+                                    "shape": {
+                                        "map": {
+                                            "scalar": [
+                                                "boolean",
+                                                "number",
+                                                "string"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "number"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "toolbar": {
+                    "optional": false,
+                    "shape": {
+                        "list": []
+                    }
+                }
+            }
+        },
+        "GridSettings": {
+            "object": {
+                "colno": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "columns": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "break": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "label": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "literal": [
+                                            "field"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "limit": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "pager": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "placeholder": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "sort": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "list": {
+                                "scalar": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "ListRun": {
+            "object": {
+                "editable": {
+                    "optional": false,
+                    "shape": {
+                        "map": []
+                    }
+                },
+                "labels": {
+                    "optional": false,
+                    "shape": {
+                        "list": []
+                    }
+                },
+                "rows": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "columns": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "cssClass": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "dataType": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "label": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "val": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "data": {
+                                    "optional": false,
+                                    "shape": {
+                                        "map": {
+                                            "scalar": [
+                                                "boolean",
+                                                "number",
+                                                "string"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "number"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "toolbar": {
+                    "optional": false,
+                    "shape": {
+                        "list": []
+                    }
+                }
+            }
+        },
+        "ListSettings": {
+            "object": {
+                "classes": {
+                    "optional": true,
+                    "shape": {
+                        "list": []
+                    }
+                },
+                "columns": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "break": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "cssRules": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "list": {
+                                                "scalar": [
+                                                    "boolean",
+                                                    "string"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "forceLabel": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "label": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "rewrite": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "literal": [
+                                            "field",
+                                            "html"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "limit": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "noResultsText": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "pager": {
+                    "optional": true,
+                    "shape": {
+                        "object": {
+                            "show_count": {
+                                "optional": false,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "placeholder": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "section_group_by": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "sort": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "list": {
+                                "scalar": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "style": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                }
+            }
+        },
+        "TableRun": {
+            "object": {
+                "editable": {
+                    "optional": false,
+                    "shape": {
+                        "map": {
+                            "object": {
+                                "control_field": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "data_type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "entity": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "explicit_join": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "fk_entity": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "grouping_fields": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": []
+                                    }
+                                },
+                                "id_key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "id_path": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "input_attrs": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": [],
+                                        "object": {
+                                            "cols": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "control_field": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "date": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            },
+                                            "end_date_years": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "filter": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "object": {
+                                                        "contact_type": {
+                                                            "optional": false,
+                                                            "shape": {
+                                                                "scalar": [
+                                                                    "string"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "label": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "multiple": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            },
+                                            "rows": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "size": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "start_date_years": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "step": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number",
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "time": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "input_type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "nullable": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "options": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "color": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "description": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "icon": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "id": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "number",
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "label": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "name": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "serialize": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "value_key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "value_path": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "labels": {
+                    "optional": false,
+                    "shape": {
+                        "list": []
+                    }
+                },
+                "rows": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "columns": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "cssClass": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "dataType": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "null",
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "edit": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "boolean"
+                                                        ]
+                                                    }
+                                                },
+                                                "icons": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": [],
+                                                        "object": {
+                                                            "left": {
+                                                                "optional": false,
+                                                                "shape": {
+                                                                    "list": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "label": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "links": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "object": {
+                                                                "icon": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "style": {
+                                                                    "optional": false,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "target": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "task": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "text": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "title": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "url": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "text": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "title": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "val": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "scalar": [
+                                                                "string"
+                                                            ]
+                                                        },
+                                                        "scalar": [
+                                                            "number",
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "cssClass": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "data": {
+                                    "optional": false,
+                                    "shape": {
+                                        "map": {
+                                            "list": {
+                                                "scalar": [
+                                                    "string"
+                                                ]
+                                            },
+                                            "scalar": [
+                                                "boolean",
+                                                "null",
+                                                "number",
+                                                "string"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "number",
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "subsearch": {
+                    "optional": true,
+                    "shape": {
+                        "map": {
+                            "object": {
+                                "api_entity": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "settings": {
+                                    "optional": false,
+                                    "shape": {
+                                        "object": {
+                                            "actions": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            },
+                                            "classes": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "list": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "columnMode": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "columns": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "list": {
+                                                        "object": {
+                                                            "alignment": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "editable": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "boolean"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "format": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "icon": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "icons": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "list": {
+                                                                        "object": {
+                                                                            "field": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "side": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            "key": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "label": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "links": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "list": {
+                                                                        "object": {
+                                                                            "action": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "conditions": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "list": {
+                                                                                        "list": {
+                                                                                            "scalar": [
+                                                                                                "string"
+                                                                                            ]
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            },
+                                                                            "entity": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "icon": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "join": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "path": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "style": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "target": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "task": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            },
+                                                                            "text": {
+                                                                                "optional": false,
+                                                                                "shape": {
+                                                                                    "scalar": [
+                                                                                        "string"
+                                                                                    ]
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            },
+                                                            "nowrap": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "boolean"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "size": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "sortable": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "boolean"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "style": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "text": {
+                                                                "optional": true,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "type": {
+                                                                "optional": false,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "cssRules": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "list": []
+                                                }
+                                            },
+                                            "description": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "limit": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "pager": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "object": {
+                                                        "hide_single": {
+                                                            "optional": false,
+                                                            "shape": {
+                                                                "scalar": [
+                                                                    "boolean"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "show_count": {
+                                                            "optional": true,
+                                                            "shape": {
+                                                                "scalar": [
+                                                                    "boolean"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "scalar": [
+                                                        "boolean"
+                                                    ]
+                                                }
+                                            },
+                                            "placeholder": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "sort": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "list": {
+                                                        "list": {
+                                                            "scalar": [
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "toolbar": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "autoOpen": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "icon": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "style": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "target": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "text": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "url": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "TableSettings": {
+            "object": {
+                "actions": {
+                    "optional": true,
+                    "shape": {
+                        "list": {
+                            "scalar": [
+                                "string"
+                            ]
+                        },
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "actions_display_mode": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "button": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null"
+                        ]
+                    }
+                },
+                "classes": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "scalar": [
+                                "string"
+                            ]
+                        }
+                    }
+                },
+                "collapsible": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "columnMode": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "columns": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "alignment": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "cssRules": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "list": {
+                                                "scalar": [
+                                                    "boolean",
+                                                    "string"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "dataType": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "editable": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "empty_value": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "format": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "icon": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "icons": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "field": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "icon": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "if": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "scalar": [
+                                                                "boolean",
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "side": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "image": {
+                                    "optional": true,
+                                    "shape": {
+                                        "object": {
+                                            "alt": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "height": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            },
+                                            "width": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "number"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "key": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "label": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "label_hidden": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "link": {
+                                    "optional": true,
+                                    "shape": {
+                                        "object": {
+                                            "action": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "entity": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "join": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "path": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "target": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "task": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "links": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "action": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "condition": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "list": {
+                                                                "scalar": [
+                                                                    "string"
+                                                                ]
+                                                            },
+                                                            "scalar": [
+                                                                "boolean",
+                                                                "number",
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "conditions": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "list": {
+                                                                "list": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                },
+                                                                "scalar": [
+                                                                    "boolean",
+                                                                    "string"
+                                                                ]
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "csrf": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "entity": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "icon": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "join": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "size": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "style": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "target": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "task": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "text": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "title": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "path": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "rewrite": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "show_linebreaks": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "size": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "sortable": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "style": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "subsearch": {
+                                    "optional": true,
+                                    "shape": {
+                                        "object": {
+                                            "display": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "filters": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "list": {
+                                                        "object": {
+                                                            "parent_field": {
+                                                                "optional": false,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "subsearch_field": {
+                                                                "optional": false,
+                                                                "shape": {
+                                                                    "scalar": [
+                                                                        "string"
+                                                                    ]
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "search": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "subsearch_mode": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "tally": {
+                                    "optional": true,
+                                    "shape": {
+                                        "object": {
+                                            "fn": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "label": {
+                                                "optional": true,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "text": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "title": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "null",
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "literal": [
+                                            "buttons",
+                                            "field",
+                                            "html",
+                                            "image",
+                                            "include",
+                                            "links",
+                                            "menu",
+                                            "subsearch"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "cssRules": {
+                    "optional": true,
+                    "shape": {
+                        "list": {
+                            "list": {
+                                "list": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                },
+                                "scalar": [
+                                    "boolean",
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "description": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "null",
+                            "string"
+                        ]
+                    }
+                },
+                "draggable": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "editableRow": {
+                    "optional": true,
+                    "shape": {
+                        "object": {
+                            "create": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "createLabel": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "full": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "headerCount": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "hierarchical": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "limit": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "nested": {
+                    "optional": true,
+                    "shape": {
+                        "object": {
+                            "display": {
+                                "optional": false,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            },
+                            "filters": {
+                                "optional": false,
+                                "shape": {
+                                    "list": {
+                                        "object": {
+                                            "data": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            },
+                                            "field": {
+                                                "optional": false,
+                                                "shape": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            "search": {
+                                "optional": false,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "noResultsText": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "pager": {
+                    "optional": false,
+                    "shape": {
+                        "list": [],
+                        "object": {
+                            "expose_limit": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "hide_single": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            },
+                            "show_count": {
+                                "optional": true,
+                                "shape": {
+                                    "scalar": [
+                                        "boolean"
+                                    ]
+                                }
+                            }
+                        },
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "placeholder": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "sort": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "list": {
+                                "scalar": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "tally": {
+                    "optional": true,
+                    "shape": {
+                        "object": {
+                            "label": {
+                                "optional": false,
+                                "shape": {
+                                    "scalar": [
+                                        "string"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "toggleColumns": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "toolbar": {
+                    "optional": true,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "action": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "autoOpen": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "condition": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "list": {
+                                                "scalar": [
+                                                    "string"
+                                                ]
+                                            },
+                                            "scalar": [
+                                                "string"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "conditions": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "list": {
+                                                "list": {
+                                                    "scalar": [
+                                                        "string"
+                                                    ]
+                                                },
+                                                "scalar": [
+                                                    "string"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "entity": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "icon": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "join": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "path": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "style": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "target": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "task": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "text": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "TreeRun": {
+            "object": {
+                "editable": {
+                    "optional": false,
+                    "shape": {
+                        "map": {
+                            "object": {
+                                "control_field": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "data_type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "entity": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "explicit_join": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "fk_entity": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "grouping_fields": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": []
+                                    }
+                                },
+                                "id_key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "id_path": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "input_attrs": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": []
+                                    }
+                                },
+                                "input_type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "nullable": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "options": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "serialize": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "value_key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "value_path": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "labels": {
+                    "optional": false,
+                    "shape": {
+                        "list": []
+                    }
+                },
+                "rows": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "columns": {
+                                    "optional": false,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "cssClass": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "dataType": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "edit": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "boolean"
+                                                        ]
+                                                    }
+                                                },
+                                                "icons": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": [],
+                                                        "object": {
+                                                            "left": {
+                                                                "optional": false,
+                                                                "shape": {
+                                                                    "list": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "label": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "links": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "object": {
+                                                                "icon": {
+                                                                    "optional": false,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "style": {
+                                                                    "optional": false,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "target": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "task": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "text": {
+                                                                    "optional": false,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "title": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "url": {
+                                                                    "optional": true,
+                                                                    "shape": {
+                                                                        "scalar": [
+                                                                            "string"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                "text": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "val": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "number",
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "cssClass": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "data": {
+                                    "optional": false,
+                                    "shape": {
+                                        "map": {
+                                            "scalar": [
+                                                "boolean",
+                                                "null",
+                                                "number",
+                                                "string"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "key": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "number"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "toolbar": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "icon": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "style": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "target": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "text": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "url": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "TreeSettings": {
+            "object": {
+                "actions": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "boolean"
+                        ]
+                    }
+                },
+                "collapsible": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "columns": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "alignment": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "break": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "cssRules": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "list": {
+                                                "scalar": [
+                                                    "boolean",
+                                                    "string"
+                                                ]
+                                            }
+                                        }
+                                    }
+                                },
+                                "editable": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "forceLabel": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "boolean"
+                                        ]
+                                    }
+                                },
+                                "icon": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "icons": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "field": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "icon": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "if": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": {
+                                                            "scalar": [
+                                                                "boolean",
+                                                                "string"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "side": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "key": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "label": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "links": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": {
+                                            "object": {
+                                                "action": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "condition": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": []
+                                                    }
+                                                },
+                                                "conditions": {
+                                                    "optional": true,
+                                                    "shape": {
+                                                        "list": []
+                                                    }
+                                                },
+                                                "entity": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "icon": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "join": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "style": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "target": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "task": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                },
+                                                "text": {
+                                                    "optional": false,
+                                                    "shape": {
+                                                        "scalar": [
+                                                            "string"
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                "rewrite": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "size": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "style": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "text": {
+                                    "optional": true,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "type": {
+                                    "optional": false,
+                                    "shape": {
+                                        "literal": [
+                                            "field",
+                                            "menu"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "cssRules": {
+                    "optional": true,
+                    "shape": {
+                        "list": {
+                            "list": {
+                                "scalar": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "description": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "draggable": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "limit": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "parent_field": {
+                    "optional": false,
+                    "shape": {
+                        "scalar": [
+                            "string"
+                        ]
+                    }
+                },
+                "placeholder": {
+                    "optional": true,
+                    "shape": {
+                        "scalar": [
+                            "number"
+                        ]
+                    }
+                },
+                "sort": {
+                    "optional": false,
+                    "shape": {
+                        "list": {
+                            "list": {
+                                "scalar": [
+                                    "string"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "toolbar": {
+                    "optional": true,
+                    "shape": {
+                        "list": {
+                            "object": {
+                                "action": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "condition": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": []
+                                    }
+                                },
+                                "conditions": {
+                                    "optional": true,
+                                    "shape": {
+                                        "list": []
+                                    }
+                                },
+                                "entity": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "icon": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "join": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "path": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "style": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "target": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "task": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                },
+                                "text": {
+                                    "optional": false,
+                                    "shape": {
+                                        "scalar": [
+                                            "string"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "unions": {
+        "DirectiveAttribute": [
+            "af-admin-list-menu class",
+            "af-admin-list-menu tab",
+            "af-entity actions",
+            "af-entity contact-dedupe",
+            "af-entity data",
+            "af-entity group-subscription",
+            "af-entity label",
+            "af-entity name",
+            "af-entity security",
+            "af-entity type",
+            "af-entity url-autofill",
+            "af-field af-disabled",
+            "af-field af-if",
+            "af-field af-required",
+            "af-field afreact-disabled",
+            "af-field afreact-required",
+            "af-field class",
+            "af-field defn",
+            "af-field name",
+            "af-form ctrl",
+            "af-form ng-form",
+            "af-tab icon",
+            "af-tab name",
+            "af-tab title",
+            "af-tabset remember-selection",
+            "af-tabset url-arg",
+            "afblock-contact-email actions",
+            "crm-search-display-grid api-entity",
+            "crm-search-display-grid display",
+            "crm-search-display-grid display-label",
+            "crm-search-display-grid display-name",
+            "crm-search-display-grid filters",
+            "crm-search-display-grid search",
+            "crm-search-display-grid search-name",
+            "crm-search-display-grid settings",
+            "crm-search-display-list api-entity",
+            "crm-search-display-list display",
+            "crm-search-display-list display-label",
+            "crm-search-display-list display-name",
+            "crm-search-display-list filters",
+            "crm-search-display-list search",
+            "crm-search-display-list search-name",
+            "crm-search-display-list settings",
+            "crm-search-display-table api-entity",
+            "crm-search-display-table display",
+            "crm-search-display-table display-label",
+            "crm-search-display-table display-name",
+            "crm-search-display-table filters",
+            "crm-search-display-table search",
+            "crm-search-display-table search-name",
+            "crm-search-display-table settings",
+            "crm-search-display-table total-count",
+            "crm-search-display-tree api-entity",
+            "crm-search-display-tree display",
+            "crm-search-display-tree display-label",
+            "crm-search-display-tree display-name",
+            "crm-search-display-tree search",
+            "crm-search-display-tree search-name",
+            "crm-search-display-tree settings"
+        ],
+        "HtmlTag": [
+            "a",
+            "br",
+            "button",
+            "details",
+            "div",
+            "em",
+            "fieldset",
+            "h2",
+            "h3",
+            "hr",
+            "i",
+            "li",
+            "p",
+            "span",
+            "strong",
+            "ul"
+        ]
+    }
+}

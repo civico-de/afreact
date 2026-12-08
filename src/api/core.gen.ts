@@ -503,6 +503,7 @@ export type TreeSettings = {
   actions?: boolean;
   collapsible?: string;
   columns: ({
+    alignment?: string;
     break?: boolean;
     cssRules?: ((boolean | string)[])[];
     editable?: boolean;
@@ -519,6 +520,7 @@ export type TreeSettings = {
     links?: {
       action: string;
       condition?: never[];
+      conditions?: never[];
       entity: string;
       icon: string;
       join: string;
@@ -543,7 +545,8 @@ export type TreeSettings = {
   sort: string[][];
   toolbar?: {
     action: string;
-    condition: never[];
+    condition?: never[];
+    conditions?: never[];
     entity: string;
     icon: string;
     join: string;

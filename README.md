@@ -75,7 +75,7 @@ bun run test                              # unit tests (Vitest, jsdom)
 bun run coverage
 bun run types                             # regenerate src/api/entities.gen.ts from the stack
 bun run inventory                         # what the site's Afforms use, per feature
-bun run core-shape                        # regenerate src/api/core.gen.ts from what core sends
+bun run core-shape                        # add what this stack's core sends to src/api/core.gen.ts
 scripts/core-watch.sh                     # core commits touching scripts/core-watch.txt paths
 ```
 

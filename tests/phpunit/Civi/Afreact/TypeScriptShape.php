@@ -5,24 +5,21 @@ declare(strict_types = 1);
 namespace Civi\Afreact;
 
 /**
- * Writes the shapes CoreShape inferred as TypeScript, sorted so that a change in core shows as a
- * small diff. A key missing from some samples is optional.
+ * Writes a ShapeDocument as TypeScript, sorted so that a change in core shows as a small diff.
  */
 final class TypeScriptShape {
 
   private const SCALARS = ['boolean', 'number', 'string', 'null'];
 
-  public static function file(string $header, CoreShape $shape): string {
+  /**
+   * @param array{roots: array<string, array<string, mixed>>, unions: array<string, list<string>>} $document
+   */
+  public static function file(string $header, array $document): string {
     $out = [$header, ''];
-    $unions = $shape->unions();
-    ksort($unions);
-    foreach ($unions as $type => $values) {
-      sort($values);
+    foreach ($document['unions'] as $type => $values) {
       $out[] = "export type {$type} =\n  | " . implode("\n  | ", array_map(self::literal(...), $values)) . ";\n";
     }
-    $roots = $shape->roots();
-    ksort($roots);
-    foreach ($roots as $type => $root) {
+    foreach ($document['roots'] as $type => $root) {
       $out[] = "export type {$type} = " . self::type($root, '') . ";\n";
     }
     return implode("\n", $out);
@@ -32,33 +29,34 @@ final class TypeScriptShape {
    * @param array<string, mixed> $shape
    */
   private static function type(array $shape, string $indent): string {
-    $parts = array_map(self::literal(...), array_map('strval', array_keys($shape['literal'] ?? [])));
+    $parts = array_map(self::literal(...), ShapeParts::strings($shape['literal'] ?? []));
     sort($parts);
-    $parts = [...$parts, ...array_values(array_intersect(self::SCALARS, array_keys($shape['scalar'] ?? [])))];
+    $parts = [...$parts, ...array_values(array_intersect(self::SCALARS, ShapeParts::strings($shape['scalar'] ?? [])))];
     if (isset($shape['list'])) {
-      $item = self::type($shape['list'], $indent);
+      $item = self::type(ShapeParts::map($shape['list']), $indent);
       $parts[] = str_contains($item, ' | ') ? "({$item})[]" : "{$item}[]";
     }
     if (isset($shape['map'])) {
-      $parts[] = 'Record<string, ' . self::type($shape['map'], $indent) . '>';
+      $parts[] = 'Record<string, ' . self::type(ShapeParts::map($shape['map']), $indent) . '>';
     }
     if (isset($shape['object'])) {
-      $parts[] = self::object($shape['object'], $indent);
+      $parts[] = self::object(ShapeParts::map($shape['object']), $indent);
     }
     return $parts === [] ? 'never' : implode(' | ', $parts);
   }
 
   /**
-   * @param array{count: int, keys: array<string, array{count: int, shape: array<string, mixed>}>} $object
+   * @param array<string, mixed> $keys
    */
-  private static function object(array $object, string $indent): string {
-    $keys = $object['keys'];
-    ksort($keys, SORT_STRING);
+  private static function object(array $keys, string $indent): string {
     $lines = ['{'];
     foreach ($keys as $key => $entry) {
-      $name = preg_match('/^[A-Za-z_$][\w$]*$/', (string) $key) === 1 ? $key : self::literal((string) $key);
-      $optional = $entry['count'] < $object['count'] ? '?' : '';
-      $lines[] = "{$indent}  {$name}{$optional}: " . self::type($entry['shape'], "{$indent}  ") . ';';
+      $entry = ShapeParts::map($entry);
+      $key = (string) $key;
+      $name = preg_match('/^[A-Za-z_$][\w$]*$/', $key) === 1 ? $key : self::literal($key);
+      $optional = ($entry['optional'] ?? FALSE) === TRUE ? '?' : '';
+      $lines[] =
+        "{$indent}  {$name}{$optional}: " . self::type(ShapeParts::map($entry['shape'] ?? []), "{$indent}  ") . ';';
     }
     $lines[] = "{$indent}}";
     return implode("\n", $lines);
