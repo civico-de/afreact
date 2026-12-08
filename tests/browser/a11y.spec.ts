@@ -262,6 +262,8 @@ async function findings(
   await page.goto(url);
   await page.waitForFunction(pair.ready);
   await page.waitForLoadState("networkidle");
+  // Angular's form keeps its loading overlay a moment past network idle; axe under it sees no colours.
+  await page.locator(".blockUI").first().waitFor({ state: "detached" });
   if (pair.open) {
     if (pair.open.click) await page.locator(pair.open.target).first().click();
     else {
