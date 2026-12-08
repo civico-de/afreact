@@ -311,7 +311,7 @@ test.describe("FormBuilder editor", () => {
     const search = page.getByRole("combobox", { name: "Insert Token" });
     await expect(search).toBeFocused();
     const list = page.getByRole("listbox", { name: "Insert Token" });
-    await expect(list.getByRole("group", { name: "Individual1" })).toBeVisible();
+    await expect(list.getByRole("group", { name: "Individual1", exact: true })).toBeVisible();
     await search.pressSequentially("last");
     await list.getByRole("option", { name: "Last Name" }).click();
     await expect(label).toHaveText("First Name [Individual1.0.last_name]");
