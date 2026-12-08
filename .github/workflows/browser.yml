@@ -46,4 +46,3 @@ jobs:
       playwright: true
       # GitHub's hosted arm64 runners; a public repository gets no self-hosted ones.
       runs_on: ubuntu-24.04-arm
-      playwright_timeout_minutes: 240
