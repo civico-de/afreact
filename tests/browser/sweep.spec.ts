@@ -519,7 +519,9 @@ async function supportReport(page: Page): Promise<Map<string, Reported>> {
  * as written (upstream-bugs.md). Per form and rule, React may have as many findings as
  * Angular; an entry that excuses nothing fails.
  */
-const SHARED_CONTENT: Record<string, { rule: string; reason: string }[]> = {
+type SharedEntry = { rule: string; reason: string; applies?: (page: Page) => Promise<boolean> };
+
+const SHARED_CONTENT: Record<string, SharedEntry[]> = {
   ...Object.fromEntries(
     ["afformTabMember", "afsearchTabMember", "afsearchTabRel"].map((name) => [
       name,
@@ -535,9 +537,39 @@ const SHARED_CONTENT: Record<string, { rule: string; reason: string }[]> = {
     ),
   ),
   afsearchSettingsDatePreferences: [
-    { rule: "link-name", reason: "the display's edit link has an icon and neither text nor title" },
+    {
+      rule: "link-name",
+      reason: "the display's edit link has an icon and neither text nor title",
+      // Newer core names the link in its managed display.
+      applies: async (page) => {
+        const displays = await api<{ settings: { columns: { links?: { text?: string }[] }[] } }>(
+          page,
+          "SearchDisplay",
+          "get",
+          {
+            select: ["settings"],
+            where: [["saved_search_id.name", "=", "Settings_Date_Preferences"]],
+          },
+        );
+        return displays.some(({ settings }) =>
+          settings.columns.some((column) => column.links?.some((link) => !link.text)),
+        );
+      },
+    },
   ],
 };
+
+/** SHARED_CONTENT without the entries whose cause the running core no longer has. */
+async function sharedContentHere(page: Page): Promise<Record<string, SharedEntry[]>> {
+  const here: Record<string, SharedEntry[]> = {};
+  for (const [name, entries] of Object.entries(SHARED_CONTENT)) {
+    const kept: SharedEntry[] = [];
+    for (const entry of entries)
+      if (!entry.applies || (await entry.applies(page))) kept.push(entry);
+    here[name] = kept;
+  }
+  return here;
+}
 
 /**
  * Displays whose rows differ by a documented deviation, which a spec of its own pins. An entry
@@ -571,10 +603,10 @@ function deviatingDisplays(name: string, found: string[]) {
 
 const ruleOf = (finding: string) => finding.slice(0, finding.indexOf(":"));
 
-function sharedContent(name: string, reactOnly: string[], ng: string[]) {
+function sharedContent(entries: SharedEntry[], reactOnly: string[], ng: string[]) {
   const rules = new Map<string, string>();
   const stale: string[] = [];
-  for (const { rule, reason } of SHARED_CONTENT[name] ?? []) {
+  for (const { rule, reason } of entries) {
     const count = (findings: string[]) => findings.filter((f) => ruleOf(f) === rule).length;
     if (!count(reactOnly)) stale.push(rule);
     else if (count(reactOnly) <= count(ng)) rules.set(rule, reason);
@@ -590,6 +622,7 @@ async function sweepForm(
   page: Page,
   row: SweptRow,
   reported: Reported | undefined,
+  sharedHere: Record<string, SharedEntry[]>,
 ): Promise<Result> {
   const options = checkedOptions(row);
   const urls = {
@@ -620,7 +653,11 @@ async function sweepForm(
   const found = deviating.rest;
   const shared =
     react.observed && angularLoad.observed
-      ? sharedContent(row.name, ownFindings(react.axe, angularLoad.axe), angularLoad.axe)
+      ? sharedContent(
+          sharedHere[row.name] ?? [],
+          ownFindings(react.axe, angularLoad.axe),
+          angularLoad.axe,
+        )
       : { reactOnly: [], excused: [], stale: [] };
   const { reactOnly, stale } = shared;
   const status: Status = errors.length
@@ -741,6 +778,7 @@ test("every form renders alike on both renderers", async ({ page }, testInfo) =>
     (name) => !forms.some((f) => f.name === name),
   );
   expect(goneDisplays, "forms in DEVIATING_DISPLAYS that are no form or a block").toEqual([]);
+  const shared = await sharedContentHere(page);
   const swept = only.length ? forms.filter((form) => only.includes(form.name)) : forms;
   expect(swept.length, "forms to sweep").toBeGreaterThan(0);
   test.setTimeout(300_000 + swept.length * 4 * LOAD_MS);
@@ -748,7 +786,7 @@ test("every form renders alike on both renderers", async ({ page }, testInfo) =>
   const results: Result[] = [];
   for (const row of swept)
     await test.step(row.name, async () => {
-      const result = await sweepForm(page, row, reported.get(row.name));
+      const result = await sweepForm(page, row, reported.get(row.name), shared);
       results.push(result);
       await write(testInfo, results, forms.length);
       expect
