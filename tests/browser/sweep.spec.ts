@@ -341,12 +341,12 @@ function fieldDifferences(react: Field[], ng: Field[]): string[] {
 const MAX_ROW_LINES = 20;
 
 /**
- * Columns whose value changes between the two loads: core stamps the logged-in user's last access
- * at most once a minute, and the sweep's user is row 1. Only their length is compared.
+ * Columns whose value in the logged-in user's row changes between the two loads: core stamps
+ * that user's last access at most once a minute. Only its length is compared.
  */
 const VOLATILE_COLUMNS = new Set(["Last Accessed"]);
 
-function displayDifferences(react: Display[], ng: Display[]): string[] {
+function displayDifferences(react: Display[], ng: Display[], self: string): string[] {
   if (react.length !== ng.length)
     return [`search displays: ${react.length} on React, ${ng.length} on Angular`];
   return react.flatMap((mine, index) => {
@@ -364,7 +364,9 @@ function displayDifferences(react: Display[], ng: Display[]): string[] {
         return [`${at}: ${row.cells.length} cells on React, ${other.cells.length} on Angular`];
       return row.cells.flatMap((cell, k) =>
         cell === other.cells[k] ||
-        (VOLATILE_COLUMNS.has(mine.headers[k] ?? "") && cell.length === other.cells[k]?.length)
+        (row.id === self &&
+          VOLATILE_COLUMNS.has(mine.headers[k] ?? "") &&
+          cell.length === other.cells[k]?.length)
           ? []
           : [
               `${at} (id ${row.id}) column "${mine.headers[k] ?? k + 1}": React ${shape([cell])}, Angular ${shape([other.cells[k] ?? ""])}`,
@@ -392,7 +394,7 @@ const CLOSED_ALERTS = [
  * On a form closed for submissions React shows the reason and disables every control, where
  * Angular only disables the submit button (docs/comparison.md); that difference is expected.
  */
-function differences(react: Observed, ng: Observed, closed: boolean): string[] {
+function differences(react: Observed, ng: Observed, closed: boolean, self: string): string[] {
   const alerts = closed
     ? react.alerts.filter((alert) => !CLOSED_ALERTS.includes(alert))
     : react.alerts;
@@ -408,7 +410,7 @@ function differences(react: Observed, ng: Observed, closed: boolean): string[] {
     ...listed("alerts", alerts, ng.alerts),
     ...fieldDifferences(fields, ng.fields),
     ...listed("buttons", react.buttons, ng.buttons),
-    ...displayDifferences(react.displays, ng.displays),
+    ...displayDifferences(react.displays, ng.displays, self),
   ];
 }
 
@@ -623,6 +625,7 @@ async function sweepForm(
   row: SweptRow,
   reported: Reported | undefined,
   sharedHere: Record<string, SharedEntry[]>,
+  self: string,
 ): Promise<Result> {
   const options = checkedOptions(row);
   const urls = {
@@ -647,7 +650,7 @@ async function sweepForm(
   const deviating = deviatingDisplays(
     row.name,
     react.observed && angularLoad.observed
-      ? differences(react.observed, angularLoad.observed, row.submit_currently_open === false)
+      ? differences(react.observed, angularLoad.observed, row.submit_currently_open === false, self)
       : [],
   );
   const found = deviating.rest;
@@ -779,6 +782,12 @@ test("every form renders alike on both renderers", async ({ page }, testInfo) =>
   );
   expect(goneDisplays, "forms in DEVIATING_DISPLAYS that are no form or a block").toEqual([]);
   const shared = await sharedContentHere(page);
+  const [me] = await api<{ id: number }>(page, "User", "get", {
+    select: ["id"],
+    where: [["contact_id", "=", "user_contact_id"]],
+  });
+  if (!me) throw Error("No user account for the logged-in contact");
+  const self = String(me.id);
   const swept = only.length ? forms.filter((form) => only.includes(form.name)) : forms;
   expect(swept.length, "forms to sweep").toBeGreaterThan(0);
   test.setTimeout(300_000 + swept.length * 4 * LOAD_MS);
@@ -786,7 +795,7 @@ test("every form renders alike on both renderers", async ({ page }, testInfo) =>
   const results: Result[] = [];
   for (const row of swept)
     await test.step(row.name, async () => {
-      const result = await sweepForm(page, row, reported.get(row.name), shared);
+      const result = await sweepForm(page, row, reported.get(row.name), shared, self);
       results.push(result);
       await write(testInfo, results, forms.length);
       expect
