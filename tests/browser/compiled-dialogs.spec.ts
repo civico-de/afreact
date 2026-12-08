@@ -321,10 +321,14 @@ test("advanced recipient options apply to an unsent draft and retain the same va
       await expect(checkbox).not.toBeChecked();
       await checkbox.check();
       await dialog.locator(".helpicon").click();
-      await expect(
-        page.locator("#crm-notification-container .crm-help .notify-content").last(),
-      ).toContainText("To send only one message to the shared address");
+      const help = page.locator("#crm-notification-container .crm-help");
+      await expect(help.locator(".notify-content").last()).toContainText(
+        "To send only one message to the shared address",
+      );
+      // CRM.help toggles the popup closed only once its fade-in has finished.
+      await expect(help).toHaveCSS("opacity", "1");
       await dialog.locator(".helpicon").click();
+      await expect(help).toHaveCount(0);
       const native = renderer === "classic";
       const location = dialog.getByRole("combobox", { name: "Location Type" });
       const method = dialog.getByRole("combobox", { name: "Selection Method" });
