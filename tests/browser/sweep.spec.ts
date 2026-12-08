@@ -340,6 +340,12 @@ function fieldDifferences(react: Field[], ng: Field[]): string[] {
 
 const MAX_ROW_LINES = 20;
 
+/**
+ * Columns whose value changes between the two loads: core stamps the logged-in user's last access
+ * at most once a minute, and the sweep's user is row 1. Only their length is compared.
+ */
+const VOLATILE_COLUMNS = new Set(["Last Accessed"]);
+
 function displayDifferences(react: Display[], ng: Display[]): string[] {
   if (react.length !== ng.length)
     return [`search displays: ${react.length} on React, ${ng.length} on Angular`];
@@ -357,7 +363,8 @@ function displayDifferences(react: Display[], ng: Display[]): string[] {
       if (row.cells.length !== other.cells.length)
         return [`${at}: ${row.cells.length} cells on React, ${other.cells.length} on Angular`];
       return row.cells.flatMap((cell, k) =>
-        cell === other.cells[k]
+        cell === other.cells[k] ||
+        (VOLATILE_COLUMNS.has(mine.headers[k] ?? "") && cell.length === other.cells[k]?.length)
           ? []
           : [
               `${at} (id ${row.id}) column "${mine.headers[k] ?? k + 1}": React ${shape([cell])}, Angular ${shape([other.cells[k] ?? ""])}`,
