@@ -11,6 +11,8 @@ import { test } from "./coverage";
 import { api, API_PAGE, axeFindings, isRecord, quietApi, setReactForms } from "./harness";
 
 const RUN = Date.now().toString(36);
+// The first page after a renderer switch recompiles the Angular modules.
+const LOAD = { timeout: 30_000 };
 const TITLE = `Afreact matrix ${RUN} `;
 const made: string[] = [];
 /** afreact_forms as the run found it; afterAll puts it back. */
@@ -131,7 +133,7 @@ async function build(page: Page, type: "form" | "block", entity: string): Promis
 async function renderedFields(page: Page, route: string) {
   await page.goto(`/${route}`);
   const fields = page.locator("af-form af-field[name]");
-  await expect(fields.first()).toBeVisible();
+  await expect(fields.first()).toBeVisible(LOAD);
   return fields.evaluateAll((all) =>
     all.map((field) => {
       const label = field.querySelector("label")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
@@ -349,7 +351,7 @@ test("embeds a block of several fields in a form of two entities of one type", a
 async function renderedStates(page: Page, route: string) {
   await page.goto(`/${route}`);
   const fields = page.locator("af-form af-field[name]");
-  await expect(fields.first()).toBeVisible();
+  await expect(fields.first()).toBeVisible(LOAD);
   return fields.evaluateAll((all) =>
     all.map((field) => {
       const input = field.querySelector("input:not([type=hidden])");
