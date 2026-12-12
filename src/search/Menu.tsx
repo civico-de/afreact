@@ -300,15 +300,19 @@ function placeMenu(list: HTMLElement, anchor: HTMLElement, alignRight: boolean) 
   const below = height - box.bottom - 8;
   const above = box.top - 8;
   const flip = list.scrollHeight > below && above > below;
+  // Keep the preferred edge when there is room, otherwise slide the menu inside the viewport.
+  const menuWidth = list.offsetWidth;
   const right =
     alignRight ||
     (width > 0 &&
-      list.offsetWidth > 0 &&
-      box.left + list.offsetWidth > width - 8 &&
+      menuWidth > 0 &&
+      box.left + menuWidth > width - 8 &&
       box.right > width - box.left);
   list.style.top = flip ? "auto" : `${String(box.bottom)}px`;
   list.style.bottom = flip ? `${String(height - box.top)}px` : "auto";
   list.style.maxHeight = `${String(Math.max(flip ? above : below, 0))}px`;
-  list.style.left = right ? "auto" : `${String(box.left)}px`;
-  list.style.right = right ? `${String(width - box.right)}px` : "auto";
+  const edge = right ? width - box.right : box.left;
+  const inset = width && menuWidth ? Math.max(8, Math.min(edge, width - menuWidth - 8)) : edge;
+  list.style.left = right ? "auto" : `${String(inset)}px`;
+  list.style.right = right ? `${String(inset)}px` : "auto";
 }

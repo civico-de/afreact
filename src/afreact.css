@@ -17,7 +17,9 @@
 .crm-container .crm-form-date-wrapper > input.crm-form-date { width: auto; }
 /* Row and toolbar menus are popovers in the top layer; the script places them under their button. */
 .crm-container .dropdown-menu.afreact-menu:popover-open,
-#bootstrap-theme .dropdown-menu.afreact-menu:popover-open { position: fixed; margin: 0; bottom: auto; overflow-y: auto; }
+#bootstrap-theme .dropdown-menu.afreact-menu:popover-open { position: fixed; margin: 0; bottom: auto; overflow-y: auto; max-width: calc(100vw - 16px); }
+.crm-container .dropdown-menu.afreact-menu > li > a,
+#bootstrap-theme .dropdown-menu.afreact-menu > li > a { white-space: normal; overflow-wrap: anywhere; }
 .afreact-support-table { width: 100%; }
 .afreact-support-table th code, .afreact-support-table td { overflow-wrap: anywhere; }
 .afreact-support-kind { margin: 0; font-weight: 600; }

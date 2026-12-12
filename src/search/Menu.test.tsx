@@ -52,6 +52,16 @@ describe("Menu", () => {
   });
 
   // deviation:actions-menu-in-viewport
+  it("keeps a wide menu on screen when neither edge fits its button", async () => {
+    const { button, list } = menu();
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(182, 0, 36, 32));
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(320);
+    vi.spyOn(list, "offsetWidth", "get").mockReturnValue(238);
+    await userEvent.click(button);
+    expect(list.style.right).toBe("74px");
+  });
+
+  // deviation:actions-menu-in-viewport
   it("sits under its button and scrolls within the space below it", async () => {
     const { button, list } = menu();
     // A button at (20, 0), 100 px tall: its bottom is at 100.
