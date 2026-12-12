@@ -15,14 +15,6 @@ final class MarkupSupport {
    */
   public const SUBMIT_BUTTON_IF = 'afform.showSubmitButton';
 
-  /**
-   * The admin list menu and the directives that need the Angular runtime.
-   */
-  private const ANGULAR_ONLY = [
-    '/<af-admin-list-menu\b/i',
-    '/\b(?:ng-(?:model|repeat|show|hide|switch|include|controller|init|change|submit|options|form|src|style|class)|crm-monaco|crm-ui-editable)\b/i',
-  ];
-
   /** @var array<string, bool> */
   private array $checkedBlocks = [];
 
@@ -37,16 +29,7 @@ final class MarkupSupport {
     private array $compiled = [],
   ) {}
 
-  /**
-   * A failed match, such as an exhausted backtrack limit, counts against the markup: the form
-   * stays on Angular.
-   */
   public function html(string $html): bool {
-    foreach (self::ANGULAR_ONLY as $pattern) {
-      if (preg_match($pattern, $html) !== 0) {
-        return FALSE;
-      }
-    }
     $document = new \DOMDocument();
     if (!$document->loadHTML(
       '<meta charset="utf-8"><body>' . $html . '</body>',

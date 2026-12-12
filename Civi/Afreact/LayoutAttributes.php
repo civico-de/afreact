@@ -10,32 +10,24 @@ final class LayoutAttributes {
   /**
    * AngularJS attributes that require the Angular runtime.
    */
-  private const ANGULAR_ATTRIBUTES = [
-    'ng-model' => TRUE,
-    'ng-repeat' => TRUE,
-    'ng-show' => TRUE,
-    'ng-hide' => TRUE,
-    'ng-switch' => TRUE,
-    'ng-include' => TRUE,
-    'ng-controller' => TRUE,
-    'ng-init' => TRUE,
-    'ng-change' => TRUE,
-    'ng-submit' => TRUE,
-    'ng-options' => TRUE,
-    'ng-form' => TRUE,
-    'ng-src' => TRUE,
-    'ng-style' => TRUE,
-    'ng-class' => TRUE,
-    'crm-monaco' => TRUE,
-    'crm-ui-editable' => TRUE,
-  ];
+  private const ANGULAR_DIRECTIVE = '/\b(?:ng-(?:model|repeat|show|hide|switch|include|controller|init|change|submit|options|form|src|style|class)|crm-monaco|crm-ui-editable)\b/i';
 
   /** @param array<mixed>|\DOMElement $node */
   public static function supported(string $tag, string|int $attribute, mixed $value, array|\DOMElement $node): bool {
+    // Check parsed directives, including data-ng-* and class directives. A failed match stays on Angular.
+    if (
+      is_string($attribute)
+      && preg_match(self::ANGULAR_DIRECTIVE, $attribute) !== 0
+      || $attribute === 'class'
+      && is_string($value)
+      && preg_match(self::ANGULAR_DIRECTIVE, $value) !== 0
+    ) {
+      return FALSE;
+    }
     return match ($attribute) {
       'ng-if' => self::supportsCondition($tag, $value) || RouteNotice::supported($node),
       'ng-href' => self::supportsLink($tag, $value),
-      default => !isset(self::ANGULAR_ATTRIBUTES[$attribute]),
+      default => TRUE,
     };
   }
 
