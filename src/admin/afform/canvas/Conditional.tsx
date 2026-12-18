@@ -737,7 +737,7 @@ function Condition({
   const between = op === "BETWEEN" || op === "NOT BETWEEN";
   // A field no longer on the form is compared as text, as core's input does without a field.
   const input = field ?? { name: typeof clause[0] === "string" ? clause[0] : "" };
-  const pair = Array.isArray(value) ? value : ["", ""];
+  const pair: unknown[] = Array.isArray(value) ? value : ["", ""];
   return (
     <span className="form-group">
       <select

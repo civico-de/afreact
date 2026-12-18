@@ -1316,9 +1316,7 @@ describe("AfreactSearch bulk actions", () => {
 
     // deviation:download-dialog-status
     it("keeps the dialog open while the file loads and closes it once, when done", async () => {
-      let answer = (response: Response) => {
-        void response;
-      };
+      let answer: (response: Response) => void = () => {};
       const fetchMock = vi.fn<typeof fetch>(
         () =>
           new Promise<Response>((resolve) => {

@@ -65,7 +65,7 @@ export function SearchInput(props: SearchInputProps) {
     onChange(formatValue(field, op, optionKey, next));
   };
   if (op === "BETWEEN" || op === "NOT BETWEEN") {
-    const pair = Array.isArray(value) ? value : [];
+    const pair: unknown[] = Array.isArray(value) ? value : [];
     return (
       <span className="form-group afreact-between">
         <InputVal

@@ -50,7 +50,7 @@ async function settledReady(element: Element, ended: () => boolean): Promise<voi
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-  if (!ended()) return settledReady(element, ended);
+  if (!ended()) await settledReady(element, ended);
 }
 
 /** How long a save waits for a plugin's `ready` before refusing. */
