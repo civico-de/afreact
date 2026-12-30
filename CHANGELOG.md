@@ -6,6 +6,14 @@ All notable changes to this extension are documented in this file. The format fo
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-30
+
+### Fixed
+
+- SearchKit keeps field references in nested HAVING conditions when an alias changes and names removed database entities in the save confirmation.
+- Incomplete NOT BETWEEN conditions give the same result in the browser and on submission.
+- SearchKit menus and long labels fit narrow screens. Commented-out Angular directives no longer prevent a React editor from opening.
+
 ## [0.5.0] - 2026-12-06
 
 ### Added
@@ -202,7 +210,8 @@ All notable changes to this extension are documented in this file. The format fo
   the renderer cannot draw in it, and a form notes any part it cannot draw instead of dropping it.
 - Markup and classes follow core's Angular templates, so the CiviCRM theme styles both alike.
 
-[Unreleased]: https://github.com/civico-de/afreact/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/civico-de/afreact/compare/v0.5.1...HEAD
+[0.5.1]: https://github.com/civico-de/afreact/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/civico-de/afreact/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/civico-de/afreact/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/civico-de/afreact/compare/v0.3.2...v0.3.3
