@@ -359,11 +359,11 @@ function renameAlias(search: EditorSearch, params: ApiParams, from: string, to: 
     typeof value === "string"
       ? value.replace(new RegExp(`\\[${escaped(from)}([:\\]])`, "g"), `[${to}$1`)
       : value;
-  const condition = ([field, op, ...rest]: unknown[]): unknown[] => [
-    key(field),
-    Array.isArray(op) ? op.map(clause) : op,
-    ...rest,
-  ];
+  const condition = ([field, op, ...rest]: unknown[]): unknown[] => {
+    const [value, isField, ...tail] = rest;
+    const args = isField === true ? [key(value), isField, ...tail] : rest;
+    return [key(field), Array.isArray(op) ? op.map(clause) : op, ...args];
+  };
   const clause = (value: unknown): unknown => (Array.isArray(value) ? condition(value) : value);
   const record = (value: unknown) => (isRecord(value) ? value : undefined);
   const column = (value: unknown) => {

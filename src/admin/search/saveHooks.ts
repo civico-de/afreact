@@ -42,7 +42,9 @@ const columnNames = (display: EditorDisplay) => {
 /** searchAdminDisplayEntity's findCriticalChanges: removing a DB entity or its columns. */
 function entityCriticalChanges({ original, updated }: DisplayChange, messages: string[]) {
   if (original?.type !== "entity") return;
-  const label = [updated?.label, updated?.name].find((text) => !!text) ?? ts("(Unnamed)");
+  const label =
+    [updated?.label, updated?.name, original.label, original.name].find((text) => !!text) ??
+    ts("(Unnamed)");
   if (!updated || updated.trashed) {
     messages.push(ts('Remove DB entity "%1".', { 1: label }));
     return;

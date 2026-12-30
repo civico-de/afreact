@@ -27,6 +27,12 @@ describe("findCriticalChanges", () => {
     expect(
       findCriticalChanges(target, displayChanges([entity()], [entity({ trashed: true })])),
     ).toEqual(['Remove DB entity "Members".']);
+    expect(findCriticalChanges(target, displayChanges([entity()], []))).toEqual([
+      'Remove DB entity "Members".',
+    ]);
+    expect(
+      findCriticalChanges(target, displayChanges([entity({ label: "", name: "" })], [])),
+    ).toEqual(['Remove DB entity "(Unnamed)".']);
     expect(findCriticalChanges(target, displayChanges([entity()], [entity()]))).toEqual([]);
     const table = entity({ type: "table" });
     expect(

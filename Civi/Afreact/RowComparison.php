@@ -42,7 +42,7 @@ final class RowComparison {
 
   private static function between(mixed $left, mixed $right, bool $yes): bool {
     if (!is_array($right) || !array_is_list($right) || count($right) !== 2) {
-      return FALSE;
+      return !$yes;
     }
     return (RowOrder::of($left, $right[0]) >= 0 && RowOrder::of($left, $right[1]) <= 0) === $yes;
   }

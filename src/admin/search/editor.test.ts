@@ -271,7 +271,16 @@ describe("editing", () => {
         version: 4,
         select: ["id", "COUNT(id) AS n", "status_id:label"],
         orderBy: { n: "DESC" },
-        having: [["OR", [["n", ">", 1]]]],
+        having: [
+          [
+            "OR",
+            [
+              ["n", ">", 1],
+              ["id", "=", "n", true],
+            ],
+          ],
+          ["id", "!=", "n"],
+        ],
       },
       displays: [
         {
@@ -294,7 +303,16 @@ describe("editing", () => {
       version: 4,
       select,
       orderBy: { total: "DESC" },
-      having: [["OR", [["total", ">", 1]]]],
+      having: [
+        [
+          "OR",
+          [
+            ["total", ">", 1],
+            ["id", "=", "total", true],
+          ],
+        ],
+        ["id", "!=", "n"],
+      ],
     });
     expect(next.displays[0]?.settings).toEqual({
       columns: [
